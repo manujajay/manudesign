@@ -16,6 +16,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedStudioRouteImport } from './routes/_authenticated/studio'
 import { Route as ApiPublicVariantsRouteImport } from './routes/api/public/variants'
 import { Route as ApiPublicGenerateRouteImport } from './routes/api/public/generate'
+import { Route as ApiPublicArchiveRouteImport } from './routes/api/public/archive'
 
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
@@ -51,12 +52,18 @@ const ApiPublicGenerateRoute = ApiPublicGenerateRouteImport.update({
   path: '/api/public/generate',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicArchiveRoute = ApiPublicArchiveRouteImport.update({
+  id: '/api/public/archive',
+  path: '/api/public/archive',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/docs': typeof DocsRoute
   '/login': typeof LoginRoute
   '/studio': typeof AuthenticatedStudioRoute
+  '/api/public/archive': typeof ApiPublicArchiveRoute
   '/api/public/generate': typeof ApiPublicGenerateRoute
   '/api/public/variants': typeof ApiPublicVariantsRoute
 }
@@ -65,6 +72,7 @@ export interface FileRoutesByTo {
   '/docs': typeof DocsRoute
   '/login': typeof LoginRoute
   '/studio': typeof AuthenticatedStudioRoute
+  '/api/public/archive': typeof ApiPublicArchiveRoute
   '/api/public/generate': typeof ApiPublicGenerateRoute
   '/api/public/variants': typeof ApiPublicVariantsRoute
 }
@@ -75,6 +83,7 @@ export interface FileRoutesById {
   '/docs': typeof DocsRoute
   '/login': typeof LoginRoute
   '/_authenticated/studio': typeof AuthenticatedStudioRoute
+  '/api/public/archive': typeof ApiPublicArchiveRoute
   '/api/public/generate': typeof ApiPublicGenerateRoute
   '/api/public/variants': typeof ApiPublicVariantsRoute
 }
@@ -85,6 +94,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/login'
     | '/studio'
+    | '/api/public/archive'
     | '/api/public/generate'
     | '/api/public/variants'
   fileRoutesByTo: FileRoutesByTo
@@ -93,6 +103,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/login'
     | '/studio'
+    | '/api/public/archive'
     | '/api/public/generate'
     | '/api/public/variants'
   id:
@@ -102,6 +113,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/login'
     | '/_authenticated/studio'
+    | '/api/public/archive'
     | '/api/public/generate'
     | '/api/public/variants'
   fileRoutesById: FileRoutesById
@@ -111,6 +123,7 @@ export interface RootRouteChildren {
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   DocsRoute: typeof DocsRoute
   LoginRoute: typeof LoginRoute
+  ApiPublicArchiveRoute: typeof ApiPublicArchiveRoute
   ApiPublicGenerateRoute: typeof ApiPublicGenerateRoute
   ApiPublicVariantsRoute: typeof ApiPublicVariantsRoute
 }
@@ -166,6 +179,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicGenerateRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/archive': {
+      id: '/api/public/archive'
+      path: '/api/public/archive'
+      fullPath: '/api/public/archive'
+      preLoaderRoute: typeof ApiPublicArchiveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -186,19 +206,10 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   DocsRoute: DocsRoute,
   LoginRoute: LoginRoute,
+  ApiPublicArchiveRoute: ApiPublicArchiveRoute,
   ApiPublicGenerateRoute: ApiPublicGenerateRoute,
   ApiPublicVariantsRoute: ApiPublicVariantsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

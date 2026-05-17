@@ -47,7 +47,7 @@ export type ComposeInput = z.infer<typeof ComposeSchema>;
 export type ComposeCopy = z.infer<typeof ComposeCopySchema>;
 export type ComposeStep = z.infer<typeof ComposeStepSchema>;
 
-const ASPECT_DIM: Record<AspectRatio, { w: number; h: number }> = {
+export const ASPECT_DIM: Record<AspectRatio, { w: number; h: number }> = {
   "4:5": { w: 1080, h: 1350 },
   "1:1": { w: 1080, h: 1080 },
   "16:9": { w: 1920, h: 1080 },

@@ -20,7 +20,7 @@ export async function logGeneration(r: LogRecord): Promise<void> {
     await supabaseAdmin.from("generation_logs").insert({
       source: r.source,
       user_email: r.userEmail ?? null,
-      prompt: r.input.prompt,
+      prompt: r.input.prompt ?? "[recompose:no-prompt]",
       role: r.input.role,
       style_preset: r.input.stylePreset,
       marketing_style: r.input.marketingStyle,

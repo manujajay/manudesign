@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { STYLE_MAP, type MarketingStyleId } from "./marketing-styles";
-import { ComposeSchema, composeFromImageUrl, type ComposeInput } from "./composers";
+import { ASPECT_DIM, ComposeSchema, composeFromImageUrl, type ComposeInput } from "./composers";
 export { COMPOSE_TEMPLATES, COMPOSE_TEMPLATE_DESCRIPTIONS } from "./composers";
 
 export const ASPECTS = ["4:5", "1:1", "16:9", "9:16", "3:4"] as const;
@@ -47,7 +47,12 @@ export const OverlaySchema = z.object({
 });
 
 export const SlideInputSchema = z.object({
-  prompt: z.string().min(1).max(500),
+  // When `bgImageUrl` is provided, the AI image step is skipped entirely and
+  // the composer renders text/branding directly over that existing image.
+  // Use this to re-text a previously generated asset without re-spending on
+  // the model — pass the same compose.copy with edited text.
+  bgImageUrl: z.string().url().max(2000).optional(),
+  prompt: z.string().min(1).max(500).optional(),
   role: z.string().min(1).max(80).default("Hero"),
   roleDescription: z.string().min(1).max(240).default("Primary marketing asset"),
   stylePreset: z.enum(STYLE_PRESETS).default("editorial"),
@@ -58,6 +63,12 @@ export const SlideInputSchema = z.object({
   mediaType: z.enum(["image", "video"]).default("image"),
   overlay: OverlaySchema.optional(),
   compose: ComposeSchema.optional(),
+  // Render the composed slide to PNG server-side and return it as a base64
+  // data URL on `composed.pngDataUrl`. SVG is always included regardless.
+  renderPng: z.boolean().default(false),
+}).refine((d) => d.bgImageUrl || d.prompt, {
+  message: "Either prompt or bgImageUrl is required",
+  path: ["prompt"],
 });
 
 export type SlideInput = z.infer<typeof SlideInputSchema>;
@@ -185,7 +196,7 @@ export async function runSlideGeneration(data: SlideInput) {
   const composedPrompt = [
     marketingClause,
     `${data.role}: ${data.roleDescription}.`,
-    `Subject: ${data.prompt}.`,
+    data.prompt ? `Subject: ${data.prompt}.` : "",
     styleClause,
     `Aspect ratio ${resolvedAspect}. No text, no logos, no watermarks. Premium art direction.`,
   ]
@@ -202,7 +213,14 @@ export async function runSlideGeneration(data: SlideInput) {
   const callStart = Date.now();
 
   try {
-    if (data.mediaType === "video") {
+    if (data.bgImageUrl) {
+      // Skip AI generation — reuse the provided image and only run compose/text.
+      providerUsed = "bg-passthrough";
+      modelUsed = "n/a";
+      media = data.bgImageUrl;
+      kind = "image";
+      log("info", `Passthrough bgImageUrl (no AI generation): ${data.bgImageUrl}`);
+    } else if (data.mediaType === "video") {
       const motion = motionHint ?? "Subtle cinematic motion, slow push-in.";
       finalPrompt = `${composedPrompt} ${motion}`;
       providerUsed = "fal-ai/kling-video/v2.5-turbo/pro/text-to-video";
@@ -235,6 +253,7 @@ export async function runSlideGeneration(data: SlideInput) {
   // on failure so the caller still gets the raw media URL.
   let composedSvg: string | undefined;
   let composedDataUrl: string | undefined;
+  let composedPngDataUrl: string | undefined;
   let composeError: string | undefined;
   if (data.compose && kind === "image") {
     try {
@@ -246,6 +265,28 @@ export async function runSlideGeneration(data: SlideInput) {
       composedSvg = out.svg;
       composedDataUrl = out.dataUrl;
       log("info", `Composition rendered (${data.compose.template})`);
+      if (data.renderPng) {
+        try {
+          const { rasterizeSvgToPng } = await import("./rasterize.server");
+          const w = ASPECT_DIM[resolvedAspect].w;
+          const png = await rasterizeSvgToPng(out.svg, w);
+          let b64: string;
+          if (typeof btoa === "function") {
+            let bin = "";
+            const chunk = 0x8000;
+            for (let i = 0; i < png.length; i += chunk) {
+              bin += String.fromCharCode.apply(null, Array.from(png.subarray(i, i + chunk)));
+            }
+            b64 = btoa(bin);
+          } else {
+            b64 = Buffer.from(png).toString("base64");
+          }
+          composedPngDataUrl = `data:image/png;base64,${b64}`;
+          log("info", `PNG rasterized (${png.length} bytes)`);
+        } catch (err) {
+          log("warn", `PNG rasterize failed: ${err instanceof Error ? err.message : String(err)}`);
+        }
+      }
     } catch (err) {
       composeError = err instanceof Error ? err.message : String(err);
       log("warn", `Composition failed: ${composeError}`);
@@ -264,6 +305,7 @@ export async function runSlideGeneration(data: SlideInput) {
           copy: data.compose.copy,
           svg: composedSvg ?? null,
           dataUrl: composedDataUrl ?? null,
+          pngDataUrl: composedPngDataUrl ?? null,
           error: composeError ?? null,
         }
       : null,
