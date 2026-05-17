@@ -1,0 +1,65 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { SlideInputSchema, runSlideGeneration } from "@/lib/generate.core";
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+};
+
+function unauthorized(msg: string) {
+  return new Response(JSON.stringify({ error: msg }), {
+    status: 401,
+    headers: { "Content-Type": "application/json", ...CORS },
+  });
+}
+
+function checkAuth(request: Request): Response | null {
+  const expected = process.env.MAVEY_API_KEY;
+  if (!expected) return unauthorized("Server missing MAVEY_API_KEY");
+  const header = request.headers.get("authorization") ?? "";
+  const token = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
+  if (!token || token !== expected) return unauthorized("Invalid or missing bearer token");
+  return null;
+}
+
+export const Route = createFileRoute("/api/public/generate")({
+  server: {
+    handlers: {
+      OPTIONS: async () => new Response(null, { status: 204, headers: CORS }),
+      POST: async ({ request }) => {
+        const auth = checkAuth(request);
+        if (auth) return auth;
+        let body: unknown;
+        try {
+          body = await request.json();
+        } catch {
+          return new Response(JSON.stringify({ error: "Invalid JSON body" }), {
+            status: 400,
+            headers: { "Content-Type": "application/json", ...CORS },
+          });
+        }
+        const parsed = SlideInputSchema.safeParse(body);
+        if (!parsed.success) {
+          return new Response(
+            JSON.stringify({ error: "Validation failed", issues: parsed.error.issues }),
+            { status: 422, headers: { "Content-Type": "application/json", ...CORS } },
+          );
+        }
+        try {
+          const result = await runSlideGeneration(parsed.data);
+          return new Response(JSON.stringify({ ok: true, ...result }), {
+            status: 200,
+            headers: { "Content-Type": "application/json", ...CORS },
+          });
+        } catch (err) {
+          const message = err instanceof Error ? err.message : "Generation failed";
+          return new Response(JSON.stringify({ ok: false, error: message }), {
+            status: 500,
+            headers: { "Content-Type": "application/json", ...CORS },
+          });
+        }
+      },
+    },
+  },
+});

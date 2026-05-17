@@ -10,33 +10,53 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiPublicVariantsRouteImport } from './routes/api/public/variants'
+import { Route as ApiPublicGenerateRouteImport } from './routes/api/public/generate'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicVariantsRoute = ApiPublicVariantsRouteImport.update({
+  id: '/api/public/variants',
+  path: '/api/public/variants',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGenerateRoute = ApiPublicGenerateRouteImport.update({
+  id: '/api/public/generate',
+  path: '/api/public/generate',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/public/generate': typeof ApiPublicGenerateRoute
+  '/api/public/variants': typeof ApiPublicVariantsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/public/generate': typeof ApiPublicGenerateRoute
+  '/api/public/variants': typeof ApiPublicVariantsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/public/generate': typeof ApiPublicGenerateRoute
+  '/api/public/variants': typeof ApiPublicVariantsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/api/public/generate' | '/api/public/variants'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/api/public/generate' | '/api/public/variants'
+  id: '__root__' | '/' | '/api/public/generate' | '/api/public/variants'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiPublicGenerateRoute: typeof ApiPublicGenerateRoute
+  ApiPublicVariantsRoute: typeof ApiPublicVariantsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +68,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/variants': {
+      id: '/api/public/variants'
+      path: '/api/public/variants'
+      fullPath: '/api/public/variants'
+      preLoaderRoute: typeof ApiPublicVariantsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/generate': {
+      id: '/api/public/generate'
+      path: '/api/public/generate'
+      fullPath: '/api/public/generate'
+      preLoaderRoute: typeof ApiPublicGenerateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiPublicGenerateRoute: ApiPublicGenerateRoute,
+  ApiPublicVariantsRoute: ApiPublicVariantsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
