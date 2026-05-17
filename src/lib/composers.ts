@@ -9,6 +9,7 @@
 import { z } from "zod";
 import type { AspectRatio } from "./slide-types";
 import { EMBEDDED_FONT_CSS } from "./fonts";
+import { planAndFit, type FitViolation, type LayoutPlan } from "./layout-fit";
 
 export const COMPOSE_TEMPLATES = [
   "hero_light",
