@@ -51,6 +51,20 @@ function DocsPage() {
 Content-Type: application/json`}</Pre>
         </section>
 
+        <section className="rounded-lg border border-border bg-muted/30 p-4 text-sm">
+          <h2 className="font-semibold">Verified providers (last QA run)</h2>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
+            <li><code>lovable-gemini</code> · <code>google/gemini-2.5-flash-image</code> — image ✓</li>
+            <li><code>fal-seedream</code> · <code>fal-ai/bytedance/seedream/v4/text-to-image</code> — image ✓</li>
+            <li><code>fal-ai/flux-pro/v1.1-ultra</code> — image ✓ (use with <code>provider: "fal-seedream"</code>)</li>
+            <li>Video · <code>fal-ai/kling-video/v2.5-turbo/pro/text-to-video</code> — set <code>mediaType: "video"</code></li>
+          </ul>
+          <p className="mt-3 text-xs text-muted-foreground">
+            All three editorial composer templates (<code>hero_light</code>, <code>problem_dark</code>, <code>cta_light</code>)
+            verified end-to-end with Seedream v4 + <code>editorial-chromatic</code> / <code>warm-analog-film</code> styles.
+          </p>
+        </section>
+
         <Endpoint
           method="POST"
           path="/api/public/generate"

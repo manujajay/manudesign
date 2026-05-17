@@ -103,11 +103,19 @@ function splitHeadline(
   });
 }
 
+function sniffMime(buf: Uint8Array, fallback: string): string {
+  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return "image/jpeg";
+  if (buf.length >= 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return "image/png";
+  if (buf.length >= 6 && buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46) return "image/gif";
+  if (buf.length >= 12 && buf[0] === 0x52 && buf[1] === 0x49 && buf[2] === 0x46 && buf[8] === 0x57) return "image/webp";
+  return fallback.startsWith("image/") ? fallback : "image/png";
+}
+
 async function fetchAsDataUrl(url: string): Promise<string> {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`Background fetch failed: ${r.status}`);
   const buf = new Uint8Array(await r.arrayBuffer());
-  const ct = r.headers.get("content-type") ?? "image/png";
+  const ct = sniffMime(buf, r.headers.get("content-type") ?? "image/png");
   let bin = "";
   const chunk = 0x8000;
   for (let i = 0; i < buf.length; i += chunk) {
@@ -124,10 +132,19 @@ const FONT_DEFS = `<defs><style type="text/css"><![CDATA[
 
 function brandMark(x: number, y: number, t: ComposeTemplate, lead: string, label: string) {
   const c = themeFor(t).text;
+  const leadW = Math.max(28, lead.length * 14);
   return `<g transform="translate(${x} ${y})">
     <text x="0" y="0" font-family="Instrument Serif, Georgia, serif" font-style="italic" font-size="26" fill="${c}">${esc(lead)}</text>
-    <text x="44" y="0" font-family="Inter, system-ui, sans-serif" font-weight="600" font-size="20" letter-spacing="0.18em" fill="${c}">${esc(label)}</text>
+    <text x="${leadW}" y="0" font-family="Inter, system-ui, sans-serif" font-weight="600" font-size="20" letter-spacing="0.18em" fill="${c}">${esc(label)}</text>
   </g>`;
+}
+
+function fitHeadlineSize(headline: string, maxWidth: number, basePx: number): number {
+  // Rough char-width estimate for Inter 700 at given size: ~0.55em.
+  const longest = headline.split("\n").reduce((m, l) => Math.max(m, l.length), 0);
+  if (longest === 0) return basePx;
+  const approx = (maxWidth / longest) / 0.55;
+  return Math.max(48, Math.min(basePx, Math.floor(approx)));
 }
 
 function eyebrow(x: number, y: number, t: ComposeTemplate, text: string) {
@@ -164,7 +181,7 @@ function headlineBlock(
       return `<tspan x="${x}" dy="${dy}">${pre}${mid}${post}</tspan>`;
     })
     .join("");
-  return `<text x="${x}" y="${y}" font-size="${sizePx}" letter-spacing="-0.02em">${tspans}</text>`;
+  return `<text x="${x}" y="${y}" xml:space="preserve" font-size="${sizePx}" letter-spacing="-0.02em">${tspans}</text>`;
 }
 
 function subText(x: number, y: number, t: ComposeTemplate, text: string, sizePx = 22) {
@@ -222,7 +239,8 @@ export function renderCompositionSvg(
   const HEAD_Y = PAD + 22;
   const EYE_Y = HEAD_Y + 60;
   const HEAD_TOP = EYE_Y + (isStory ? 80 : 70);
-  const HEAD_SIZE = isStory ? 86 : 92;
+  const HEAD_SIZE_BASE = isStory ? 86 : 92;
+  const HEAD_SIZE = fitHeadlineSize(copy.headline, w - PAD * 2, HEAD_SIZE_BASE);
 
   const bg = `<image href="${bgDataUrl}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>`;
   const brand = brandMark(PAD, HEAD_Y, template, copy.brandLead, copy.brandLabel);
