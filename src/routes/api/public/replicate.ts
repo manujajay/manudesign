@@ -101,6 +101,10 @@ const Body = z.object({
     provider: z.enum(["fal-seedream", "lovable-gemini"]).optional(),
     model: z.string().optional(),
     renderPng: z.boolean().optional(),
+    // Set true to skip the compose/text-overlay layer entirely and return the
+    // raw generated image. Useful when the brand accents (e.g. periwinkle in
+    // the editorial set) clash with the requested aesthetic.
+    noCompose: z.boolean().optional(),
     compose: z.object({
       template: z.string().optional(),
       copy: z.record(z.string(), z.any()).optional(),
