@@ -22,6 +22,7 @@ import { Route as ApiPublicRecomposeRouteImport } from './routes/api/public/reco
 import { Route as ApiPublicQaRouteImport } from './routes/api/public/qa'
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
 import { Route as ApiPublicGenerateRouteImport } from './routes/api/public/generate'
+import { Route as ApiPublicDiscoverRouteImport } from './routes/api/public/discover'
 import { Route as ApiPublicCarouselRouteImport } from './routes/api/public/carousel'
 import { Route as ApiPublicArchiveRouteImport } from './routes/api/public/archive'
 
@@ -89,6 +90,11 @@ const ApiPublicGenerateRoute = ApiPublicGenerateRouteImport.update({
   path: '/api/public/generate',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicDiscoverRoute = ApiPublicDiscoverRouteImport.update({
+  id: '/api/public/discover',
+  path: '/api/public/discover',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicCarouselRoute = ApiPublicCarouselRouteImport.update({
   id: '/api/public/carousel',
   path: '/api/public/carousel',
@@ -107,6 +113,7 @@ export interface FileRoutesByFullPath {
   '/studio': typeof AuthenticatedStudioRoute
   '/api/public/archive': typeof ApiPublicArchiveRoute
   '/api/public/carousel': typeof ApiPublicCarouselRoute
+  '/api/public/discover': typeof ApiPublicDiscoverRoute
   '/api/public/generate': typeof ApiPublicGenerateRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/qa': typeof ApiPublicQaRoute
@@ -123,6 +130,7 @@ export interface FileRoutesByTo {
   '/studio': typeof AuthenticatedStudioRoute
   '/api/public/archive': typeof ApiPublicArchiveRoute
   '/api/public/carousel': typeof ApiPublicCarouselRoute
+  '/api/public/discover': typeof ApiPublicDiscoverRoute
   '/api/public/generate': typeof ApiPublicGenerateRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/qa': typeof ApiPublicQaRoute
@@ -141,6 +149,7 @@ export interface FileRoutesById {
   '/_authenticated/studio': typeof AuthenticatedStudioRoute
   '/api/public/archive': typeof ApiPublicArchiveRoute
   '/api/public/carousel': typeof ApiPublicCarouselRoute
+  '/api/public/discover': typeof ApiPublicDiscoverRoute
   '/api/public/generate': typeof ApiPublicGenerateRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/qa': typeof ApiPublicQaRoute
@@ -159,6 +168,7 @@ export interface FileRouteTypes {
     | '/studio'
     | '/api/public/archive'
     | '/api/public/carousel'
+    | '/api/public/discover'
     | '/api/public/generate'
     | '/api/public/health'
     | '/api/public/qa'
@@ -175,6 +185,7 @@ export interface FileRouteTypes {
     | '/studio'
     | '/api/public/archive'
     | '/api/public/carousel'
+    | '/api/public/discover'
     | '/api/public/generate'
     | '/api/public/health'
     | '/api/public/qa'
@@ -192,6 +203,7 @@ export interface FileRouteTypes {
     | '/_authenticated/studio'
     | '/api/public/archive'
     | '/api/public/carousel'
+    | '/api/public/discover'
     | '/api/public/generate'
     | '/api/public/health'
     | '/api/public/qa'
@@ -209,6 +221,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   ApiPublicArchiveRoute: typeof ApiPublicArchiveRoute
   ApiPublicCarouselRoute: typeof ApiPublicCarouselRoute
+  ApiPublicDiscoverRoute: typeof ApiPublicDiscoverRoute
   ApiPublicGenerateRoute: typeof ApiPublicGenerateRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
   ApiPublicQaRoute: typeof ApiPublicQaRoute
@@ -312,6 +325,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicGenerateRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/discover': {
+      id: '/api/public/discover'
+      path: '/api/public/discover'
+      fullPath: '/api/public/discover'
+      preLoaderRoute: typeof ApiPublicDiscoverRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/carousel': {
       id: '/api/public/carousel'
       path: '/api/public/carousel'
@@ -348,6 +368,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   ApiPublicArchiveRoute: ApiPublicArchiveRoute,
   ApiPublicCarouselRoute: ApiPublicCarouselRoute,
+  ApiPublicDiscoverRoute: ApiPublicDiscoverRoute,
   ApiPublicGenerateRoute: ApiPublicGenerateRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,
   ApiPublicQaRoute: ApiPublicQaRoute,
