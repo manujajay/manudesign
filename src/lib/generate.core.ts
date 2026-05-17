@@ -47,7 +47,12 @@ export const OverlaySchema = z.object({
 });
 
 export const SlideInputSchema = z.object({
-  prompt: z.string().min(1).max(500),
+  // When `bgImageUrl` is provided, the AI image step is skipped entirely and
+  // the composer renders text/branding directly over that existing image.
+  // Use this to re-text a previously generated asset without re-spending on
+  // the model — pass the same compose.copy with edited text.
+  bgImageUrl: z.string().url().max(2000).optional(),
+  prompt: z.string().min(1).max(500).optional(),
   role: z.string().min(1).max(80).default("Hero"),
   roleDescription: z.string().min(1).max(240).default("Primary marketing asset"),
   stylePreset: z.enum(STYLE_PRESETS).default("editorial"),
@@ -58,6 +63,12 @@ export const SlideInputSchema = z.object({
   mediaType: z.enum(["image", "video"]).default("image"),
   overlay: OverlaySchema.optional(),
   compose: ComposeSchema.optional(),
+  // Render the composed slide to PNG server-side and return it as a base64
+  // data URL on `composed.pngDataUrl`. SVG is always included regardless.
+  renderPng: z.boolean().default(false),
+}).refine((d) => d.bgImageUrl || d.prompt, {
+  message: "Either prompt or bgImageUrl is required",
+  path: ["prompt"],
 });
 
 export type SlideInput = z.infer<typeof SlideInputSchema>;
