@@ -16,6 +16,23 @@ import {
 } from "@/lib/composers";
 import type { AutoComposeTrace } from "@/lib/generate.core";
 import { previewCompose } from "@/lib/compose-preview.functions";
+import { analyzeContrast, type ContrastReport, type ZoneReport } from "@/lib/contrast-check";
+
+// Suggested template to flip to when contrast against the current theme fails.
+// Most light templates fall back to problem_dark (the only general-purpose
+// dark template); story_* and quote_card have their own natural pairs.
+const THEME_FLIP: Record<ComposeTemplate, ComposeTemplate> = {
+  hero_light: "problem_dark",
+  problem_dark: "hero_light",
+  modules_grid: "problem_dark",
+  cta_light: "problem_dark",
+  story_light: "story_dark",
+  story_dark: "story_light",
+  stat_card: "problem_dark",
+  trusted_by: "problem_dark",
+  quote_card: "hero_light",
+  linkedin_wide: "problem_dark",
+};
 
 export const Route = createFileRoute("/_authenticated/compose-editor")({
   component: ComposeEditorPage,
