@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import data from "@/data/assets.json";
+import { generateWorkflowAssets } from "@/lib/generate.functions";
 
 export const Route = createFileRoute("/")({
   component: Gallery,
@@ -48,6 +50,8 @@ function Gallery() {
           </nav>
         </div>
       </header>
+
+      <WorkflowGenerator />
 
       <main className="mx-auto max-w-6xl px-6 py-20 space-y-32">
         {data.batches.map((b) => (
