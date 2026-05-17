@@ -218,15 +218,24 @@ async function generateFalVideo(prompt: string, aspect: (typeof ASPECTS)[number]
   return url;
 }
 
-async function generateGeminiImage(prompt: string, model: string) {
+async function generateGeminiImage(prompt: string, model: string, referenceImages?: string[]) {
   const key = process.env.LOVABLE_API_KEY;
   if (!key) throw new Error("Missing LOVABLE_API_KEY");
+  // Build multimodal content: text + any reference image URLs (Hermes
+  // forwards WhatsApp photos this way — { prompt, referenceImages: [url] }).
+  const userContent: unknown =
+    referenceImages && referenceImages.length
+      ? [
+          { type: "text", text: prompt },
+          ...referenceImages.map((url) => ({ type: "image_url", image_url: { url } })),
+        ]
+      : prompt;
   const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
     method: "POST",
     headers: { "Content-Type": "application/json", "Lovable-API-Key": key },
     body: JSON.stringify({
       model,
-      messages: [{ role: "user", content: prompt }],
+      messages: [{ role: "user", content: userContent }],
       modalities: ["image", "text"],
     }),
   });
