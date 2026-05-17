@@ -43,6 +43,110 @@ function DocsPage() {
           </p>
         </section>
 
+        <section className="space-y-4 rounded-lg border-2 border-primary/40 bg-primary/5 p-5">
+          <div>
+            <h2 className="text-xl font-semibold">Brand text overlays — start here</h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              <strong>By default you almost always want text on the image.</strong>{" "}
+              <code>/generate</code> without a <code>compose</code> block returns a bare
+              AI image — useful as raw stock, but not a finished marketing asset. To get
+              the archive look (brand mark, eyebrow tag, sans+italic-serif headline, sub,
+              CTA, footer URL all burned in), always send a <code>compose</code> block.
+              Every field below has a brand-compliant default, so you can pass as little
+              as <code>headline</code> + <code>accent</code> and still get on-brand output.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-sm font-semibold">Locked brand defaults (don't override unless asked)</h3>
+            <FieldTable
+              rows={{
+                "Brand mark": "'the/' (italic Instrument Serif) + 'AI INTERNSHIP' (Inter 600, tracked +0.18em). Override via compose.copy.brandLead / brandLabel.",
+                "Headline font": "Inter 700, -0.02em tracking, auto-sized to fit the canvas width.",
+                "Accent font": "Instrument Serif Italic 400 — rendered inline inside the headline wherever the `accent` substring matches (case-insensitive).",
+                "Light theme color": "text #0B1230, accent #5B6BFF, CTA bg #0B1230 / fg #F4F0E6 (templates ending in _light)",
+                "Dark theme color": "text #FFFFFF, accent #B8C0FF, CTA bg #3A45D8 (templates ending in _dark)",
+                "Fonts embedded": "Inter 700 + Instrument Serif Italic ship as base64 woff2 inside the SVG — rasterisation is pixel-stable across any environment. Verify via GET /health.",
+              }}
+            />
+          </div>
+
+          <div>
+            <h3 className="text-sm font-semibold">Pick a template by intent</h3>
+            <FieldTable
+              rows={{
+                hero_light: "Opening / brand intro on a soft light scene. Eyebrow + big headline + sub + footer URL.",
+                problem_dark: "Tension / problem framing on a moody dark scene. Same structure as hero_light.",
+                modules_grid: "3-step explainer at the bottom of a light scene. Requires `steps: [{num,title,sub}, …]`.",
+                cta_light: "Closer with a tappable CTA pill. Set `ctaLabel` (e.g. 'theaiinternship.com').",
+                story_dark: "9:16 vertical story cover, dark. Big headline + optional CTA.",
+                story_light: "9:16 vertical story cover, light. Big headline + optional CTA.",
+              }}
+            />
+          </div>
+
+          <div>
+            <h3 className="text-sm font-semibold">Minimum brand-compliant call</h3>
+            <p className="text-xs text-muted-foreground">
+              Only <code>headline</code> is required inside <code>copy</code>. Everything
+              else falls back to brand defaults. <code>accent</code> must be a literal
+              substring of <code>headline</code> — that's the part rendered italic-serif inline.
+            </p>
+            <Pre>{`curl -X POST ${BASE}/api/public/generate \\
+  -H "Authorization: Bearer $MAVEY_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "prompt": "Founder against soft window light, holding a notebook",
+    "stylePreset": "analog",
+    "marketingStyle": "warm-analog-film",
+    "aspect": "4:5",
+    "renderPng": true,
+    "compose": {
+      "template": "hero_light",
+      "copy": {
+        "eyebrow": "Training the AI-native workforce",
+        "headline": "We train ambitious people to build with AI.",
+        "accent": "with AI",
+        "sub": "Custom programs built around your stack, your goals, and your team.",
+        "footerUrl": "theaiinternship.com"
+      }
+    }
+  }'`}</Pre>
+            <p className="text-xs text-muted-foreground">
+              → response includes <code>composed.pngDataUrl</code> (full base64 PNG) and
+              <code>composed.svg</code>. Iterate the text for free via{" "}
+              <code>POST /recompose</code> with <code>bgImageUrl</code> set to the original{" "}
+              <code>media</code> URL.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-sm font-semibold">What's customizable per call</h3>
+            <FieldTable
+              rows={{
+                "compose.copy.headline": "Required. ≤200 chars. Use \\n for line breaks. Auto-sized to fit.",
+                "compose.copy.accent": "Optional but recommended — substring of headline rendered italic-serif.",
+                "compose.copy.eyebrow": "Optional small uppercase tag with dash. ≤60 chars.",
+                "compose.copy.sub": "Optional supporting line. ≤240 chars (≤140 is safe — /qa flags longer).",
+                "compose.copy.ctaLabel": "Optional CTA pill text (cta_light + story_* only). ≤40 chars.",
+                "compose.copy.footerUrl": "Optional footer URL line. ≤80 chars.",
+                "compose.copy.steps": "Required for modules_grid: [{num,title,sub?}, …] up to 4 items.",
+                "compose.copy.brandLead": "Override brand-mark lead (default 'the/'). ≤20 chars.",
+                "compose.copy.brandLabel": "Override brand-mark label (default 'AI INTERNSHIP'). ≤40 chars.",
+                "compose.template": "Switch template — see table above.",
+                "aspect": "4:5 (default) | 1:1 | 16:9 | 9:16 | 3:4. story_* templates assume 9:16.",
+                "renderPng": "true → server returns composed.pngDataUrl (base64). Adds ~300–600 ms.",
+              }}
+            />
+            <p className="text-xs text-muted-foreground">
+              Want to fully off-brand? Pass <code>brandLead</code>/<code>brandLabel</code> to swap the
+              wordmark, or use the legacy single-element <code>overlay</code> block (documented
+              below) for total typographic freedom. Pre-flight any composition for free with{" "}
+              <code>POST /qa</code> — it checks fonts, accent-in-headline, and width fit.
+            </p>
+          </div>
+        </section>
+
         <section>
           <h2 className="text-xl font-semibold">Endpoint map</h2>
           <Pre>{`GET   /api/public/health           # public — provider + font status
