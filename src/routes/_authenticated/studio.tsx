@@ -35,6 +35,7 @@ import {
   type MarketingStyleId,
 } from "@/lib/marketing-styles";
 import { StyleGrid, StyleThumb, HelpTip } from "@/components/studio/StyleThumb";
+import { HistoryPanel } from "@/components/studio/HistoryPanel";
 import {
   DEFAULT_OVERLAY,
   FONT_OPTIONS,
@@ -113,6 +114,7 @@ function Page() {
     <div className="min-h-screen bg-[#0d0a1f] text-[#f1eef8]">
       <Studio />
       <Gallery />
+      <HistoryPanel />
     </div>
   );
 }
