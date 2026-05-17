@@ -28,6 +28,8 @@ function batchIdToStyleId(id: string): MarketingStyleId {
 
 import data from "@/data/assets.json";
 import { generateSlide } from "@/lib/generate.functions";
+import { generatePromptVariants } from "@/lib/prompt-variants.functions";
+import { PROMPT_STARTERS } from "@/lib/prompt-starters";
 import {
   MARKETING_STYLES,
   type MarketingStyleId,
