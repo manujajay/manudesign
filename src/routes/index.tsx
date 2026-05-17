@@ -141,7 +141,13 @@ function AssetCard({ a }: { a: Asset }) {
           <Meta label="Height" value={`${a.height}px`} />
         </dl>
 
-        <CopyBlock label="Prompt" value={a.prompt} />
+        {a.prompt ? (
+          <CopyBlock label="Prompt" value={a.prompt} />
+        ) : (
+          <p className="text-xs text-white/40 italic">
+            No prompt — composed entirely from real client logos + brand type.
+          </p>
+        )}
 
         <div className="space-y-2 text-sm">
           <p className="text-[10px] uppercase tracking-[0.18em] text-[#a99fc6]">
