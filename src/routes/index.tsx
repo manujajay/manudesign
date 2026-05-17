@@ -464,9 +464,8 @@ function WorkflowGenerator() {
               </Field>
             )}
           </div>
-
-          </p>
         </div>
+
 
         {error && (
           <div className="mt-6 rounded-lg border border-red-400/30 bg-red-400/5 px-4 py-3 text-sm text-red-200">
