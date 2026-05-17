@@ -114,8 +114,8 @@ export function newSlideSpec(partial?: Partial<SlideSpec>): SlideSpec {
   return {
     id: crypto.randomUUID(),
     role: "Hero",
-    prompt: "mobile editing club",
-    marketingStyle: "mobile-editing-club",
+    prompt: "",
+    marketingStyle: "editorial-chromatic",
     stylePreset: "editorial",
     aspect: "4:5",
     provider: "fal-seedream",
