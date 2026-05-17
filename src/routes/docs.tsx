@@ -643,6 +643,8 @@ Content-Type: application/json`}</Pre>
         </section>
 
 
+        <section className="space-y-3 border-t border-border pt-8">
+          <h2 className="text-xl font-semibold">Text overlay schema (legacy, single element)</h2>
           <p className="text-sm text-muted-foreground">
             Pass <code>overlay</code> with any generate request. We echo the resolved overlay
             back in <code>settings.resolved.overlay</code> so your caller can rasterize it
