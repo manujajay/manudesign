@@ -49,6 +49,7 @@ function DocsPage() {
 GET   /api/public/templates        # public — list compose templates + sample copy
 GET   /api/public/archive          # public — every archive asset + ready-to-POST body
 GET   /api/public/archive?id=…     # public — single archive item
+POST  /api/public/upload           # auth — upload a reference/background image, get a public URL
 POST  /api/public/variants         # auth — expand a seed prompt into N prompts
 POST  /api/public/generate         # auth — full generation (AI image/video + compose)
 POST  /api/public/recompose        # auth — text-only edit over an existing image (no AI spend)
