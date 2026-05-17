@@ -118,6 +118,8 @@ function ComposeEditorPage() {
       });
       setPngUrl(res.composed.pngDataUrl);
       setSvg(res.composed.svg);
+      setAutoTrace(res.composed.autoComposeTrace ?? null);
+      setAutoFilled(!!res.composed.autoFilled);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load job");
     } finally {
