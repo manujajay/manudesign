@@ -368,6 +368,14 @@ function ComposeEditorPage() {
             </div>
           </div>
 
+          <DebugPanel
+            autoFilled={autoFilled}
+            trace={autoTrace}
+            currentCopy={copy}
+            currentTemplate={template}
+            hydrated={hydratedSnapshot}
+          />
+
           <details className="rounded-xl border border-border bg-muted/20 p-4 text-sm">
             <summary className="cursor-pointer font-medium">
               Equivalent <code>POST /api/public/recompose</code> body
