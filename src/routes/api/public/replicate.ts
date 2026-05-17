@@ -28,8 +28,11 @@ function checkAuth(request: Request): Response | null {
   return null;
 }
 
+// Accent = the word(s) inside the headline that should render in italic serif.
+// Matches the archive aesthetic — short, single concept (often 1–2 words), not
+// a whole clause. Used as a default; callers can override via compose.copy.accent.
 const ACCENTS: Record<string, string> = {
-  "01_hero": "with AI",
+  "01_hero": "AI",
   "02_problem": "talking",
   "03_stat": "10K+",
   "04_modules": "your stack",
@@ -58,7 +61,11 @@ function baseBodyFor(id: string): any | null {
       role: a.title?.split("—")[0]?.trim() ?? "Asset",
       roleDescription: a.title ?? "Marketing asset",
       stylePreset: "editorial",
-      marketingStyle: b.id === "editorial_chromatic" ? "editorial-chromatic" : "warm-analog-film",
+      marketingStyle:
+        b.id === "editorial_chromatic" ? "editorial-chromatic"
+        : b.id === "brutalist_mono" ? "apple-minimal"
+        : b.id === "vapor_chrome" ? "editorial-chromatic"
+        : "warm-analog-film",
       aspect: aspectOf(a),
       provider: "fal-seedream",
       // Only honor batch.model when it looks like a real FAL slug (contains "/"
@@ -77,7 +84,9 @@ function baseBodyFor(id: string): any | null {
           brandLabel: "AI INTERNSHIP",
           eyebrow: a.copy?.eyebrow,
           headline: a.copy?.headline,
-          accent: ACCENTS[id],
+          // Archive ids may be prefixed by batch (e.g. "warm_analog_01_hero_light").
+          // Match by canonical suffix to pick the right italic-serif accent word.
+          accent: ACCENTS[id] ?? ACCENTS[Object.keys(ACCENTS).find((k) => id.includes(k)) ?? ""],
           sub: a.copy?.sub,
           footerUrl: "theaiinternship.com",
           ctaLabel: a.composer === "cta_light" ? "Book a call" : undefined,

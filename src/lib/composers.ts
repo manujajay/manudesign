@@ -94,10 +94,10 @@ function esc(s: string) {
 }
 
 function splitHeadline(
-  headline: string,
+  lines: string[],
   accent?: string,
 ): Array<{ pre: string; mid?: string; post?: string }> {
-  return headline.split("\n").map((line) => {
+  return lines.map((line) => {
     if (!accent) return { pre: line };
     const idx = line.toLowerCase().indexOf(accent.toLowerCase());
     if (idx < 0) return { pre: line };
@@ -146,11 +146,33 @@ function brandMark(x: number, y: number, t: ComposeTemplate, lead: string, label
 }
 
 function fitHeadlineSize(headline: string, maxWidth: number, basePx: number): number {
-  // Rough char-width estimate for Inter 700 at given size: ~0.55em.
+  // Legacy single-line shrink. Kept for backward compat but no longer used
+  // by hero/cta — those now use wrapHeadline to match the archive aesthetic
+  // (large size, 2–3 line wrap, never tiny).
   const longest = headline.split("\n").reduce((m, l) => Math.max(m, l.length), 0);
   if (longest === 0) return basePx;
   const approx = (maxWidth / longest) / 0.55;
   return Math.max(48, Math.min(basePx, Math.floor(approx)));
+}
+
+// Greedy word-wrap. Returns the original lines split on \n, each one wrapped
+// to fit `maxWidth` at `sizePx` (Inter 700 ≈ 0.55em char width). This is what
+// produces the archive's big 2–3 line stacked headline instead of one tiny line.
+function wrapHeadline(headline: string, maxWidth: number, sizePx: number): string[] {
+  const charW = sizePx * 0.55;
+  const maxChars = Math.max(8, Math.floor(maxWidth / charW));
+  const out: string[] = [];
+  for (const rawLine of headline.split("\n")) {
+    const words = rawLine.split(/\s+/).filter(Boolean);
+    let cur = "";
+    for (const w of words) {
+      const candidate = cur ? `${cur} ${w}` : w;
+      if (candidate.length <= maxChars) cur = candidate;
+      else { if (cur) out.push(cur); cur = w; }
+    }
+    if (cur) out.push(cur);
+  }
+  return out.length ? out : [headline];
 }
 
 function eyebrow(x: number, y: number, t: ComposeTemplate, text: string) {
@@ -168,9 +190,13 @@ function headlineBlock(
   headline: string,
   accent: string | undefined,
   sizePx: number,
+  maxWidth: number,
   lineHeight = 1.05,
-) {
-  const lines = splitHeadline(headline, accent);
+): { svg: string; lineCount: number; sizePx: number } {
+  // Wrap to the canvas width at the requested size. This is what gives the
+  // archive its big stacked headline instead of one shrunken line.
+  const rawLines = headline.split("\n").flatMap((l) => wrapHeadline(l, maxWidth, sizePx));
+  const lines = splitHeadline(rawLines, accent);
   const th = themeFor(t);
   const tspans = lines
     .map((ln, i) => {
@@ -187,7 +213,11 @@ function headlineBlock(
       return `<tspan x="${x}" dy="${dy}">${pre}${mid}${post}</tspan>`;
     })
     .join("");
-  return `<text x="${x}" y="${y}" xml:space="preserve" font-size="${sizePx}" letter-spacing="-0.02em">${tspans}</text>`;
+  return {
+    svg: `<text x="${x}" y="${y}" xml:space="preserve" font-size="${sizePx}" letter-spacing="-0.02em">${tspans}</text>`,
+    lineCount: lines.length,
+    sizePx,
+  };
 }
 
 function subText(x: number, y: number, t: ComposeTemplate, text: string, sizePx = 22) {
@@ -245,19 +275,34 @@ export function renderCompositionSvg(
   const HEAD_Y = PAD + 22;
   const EYE_Y = HEAD_Y + 60;
   const HEAD_TOP = EYE_Y + (isStory ? 80 : 70);
-  const HEAD_SIZE_BASE = isStory ? 86 : 92;
-  const HEAD_SIZE = fitHeadlineSize(copy.headline, w - PAD * 2, HEAD_SIZE_BASE);
+  // Big archive-grade headline. We wrap rather than shrink, so the size stays
+  // near the base regardless of copy length. Cap at 3 lines tall — if it
+  // overflows, drop the size in 8px steps until it fits.
+  const LINE_HEIGHT = 1.05;
+  const HEAD_MAX_LINES = 3;
+  const HEAD_SIZE_BASE = isStory ? 140 : 150;
+  const innerW = w - PAD * 2;
+  let trySize = HEAD_SIZE_BASE;
+  let headOut = headlineBlock(PAD, HEAD_TOP, template, copy.headline, copy.accent, trySize, innerW, LINE_HEIGHT);
+  while (headOut.lineCount > HEAD_MAX_LINES && trySize > 72) {
+    trySize -= 8;
+    headOut = headlineBlock(PAD, HEAD_TOP, template, copy.headline, copy.accent, trySize, innerW, LINE_HEIGHT);
+  }
+  const HEAD_SIZE = headOut.sizePx;
+  const headlineHeight = headOut.lineCount * HEAD_SIZE * LINE_HEIGHT;
+  const headlineEndY = HEAD_TOP + headlineHeight;
 
   const bg = `<image href="${bgDataUrl}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>`;
   const brand = brandMark(PAD, HEAD_Y, template, copy.brandLead, copy.brandLabel);
   const eye = copy.eyebrow ? eyebrow(PAD, EYE_Y, template, copy.eyebrow) : "";
-  const head = headlineBlock(PAD, HEAD_TOP, template, copy.headline, copy.accent, HEAD_SIZE);
+  const head = headOut.svg;
 
   let extra = "";
   switch (template) {
     case "hero_light":
     case "problem_dark": {
-      if (copy.sub) extra += subText(PAD, h - 130, template, copy.sub, 22);
+      // Archive: sub sits right under the headline, not pinned to the bottom.
+      if (copy.sub) extra += subText(PAD, headlineEndY + 36, template, copy.sub, 26);
       if (copy.footerUrl) extra += footerUrl(PAD, h - 60, template, copy.footerUrl);
       break;
     }
@@ -268,9 +313,8 @@ export function renderCompositionSvg(
       break;
     }
     case "cta_light": {
-      const headEnd = HEAD_TOP + HEAD_SIZE * 2.3;
-      if (copy.sub) extra += subText(PAD, headEnd + 24, template, copy.sub, 22);
-      if (copy.ctaLabel) extra += ctaPill(PAD, headEnd + 64, template, copy.ctaLabel);
+      if (copy.sub) extra += subText(PAD, headlineEndY + 36, template, copy.sub, 26);
+      if (copy.ctaLabel) extra += ctaPill(PAD, headlineEndY + 96, template, copy.ctaLabel);
       if (copy.footerUrl) extra += footerUrl(PAD, h - 60, template, copy.footerUrl);
       break;
     }
