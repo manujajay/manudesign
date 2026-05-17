@@ -397,6 +397,43 @@ done`}</Pre>
 
         <Endpoint
           method="POST"
+          path="/api/public/upload"
+          summary="Upload a reference or background image and get back a public URL. Use the returned `url` as `bgImageUrl` on /generate or /recompose, or as a visual reference fed into prompt text. Accepts multipart/form-data (preferred) or JSON with a data URL / base64 payload. Limit: 15 MB. Allowed: png, jpeg, webp, gif."
+          body={{
+            "(multipart) file": "binary — the image file. Field name must be `file`.",
+            "(json) dataUrl": "string starting with `data:image/…;base64,…` — full data URL",
+            "(json) base64": "string — raw base64 (no data: prefix); requires `mimeType`",
+            "(json) mimeType": "string — e.g. `image/png` (only with `base64`)",
+            "(json) filename": "string optional — used to derive the storage path",
+          }}
+          response={{
+            ok: "true",
+            url: "string — public https URL, drop straight into `bgImageUrl`",
+            path: "string — storage object key",
+            bucket: "string — always 'uploads'",
+            size: "number — bytes",
+            mimeType: "string",
+          }}
+          curl={`# Multipart (preferred — works with any local file)
+curl -X POST ${BASE}/api/public/upload \\
+  -H "Authorization: Bearer $MAVEY_API_KEY" \\
+  -F "file=@./my-photo.jpg"
+
+# JSON with base64
+curl -X POST ${BASE}/api/public/upload \\
+  -H "Authorization: Bearer $MAVEY_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d "{\\"base64\\":\\"$(base64 -i ./my-photo.jpg)\\",\\"mimeType\\":\\"image/jpeg\\"}"
+
+# → then re-text it for free
+UPLOAD_URL=$(curl -sS ... | jq -r '.url')
+curl -X POST ${BASE}/api/public/recompose \\
+  -H "Authorization: Bearer $MAVEY_API_KEY" -H "Content-Type: application/json" \\
+  -d "{\\"bgImageUrl\\":\\"$UPLOAD_URL\\",\\"aspect\\":\\"4:5\\",\\"compose\\":{\\"template\\":\\"hero_light\\",\\"copy\\":{\\"eyebrow\\":\\"new tag\\",\\"headline\\":\\"new headline\\",\\"accent\\":\\"headline\\",\\"sub\\":\\"new sub\\",\\"footerUrl\\":\\"theaiinternship.com\\"}}}"`}
+        />
+
+        <Endpoint
+          method="POST"
           path="/api/public/replicate"
           summary="Clone an archive item's exact settings, optionally merge overrides (copy edits, swap composer/aspect/style/bgImageUrl), and run generate in one call. Set run:false to inspect the merged body without executing."
           body={{
