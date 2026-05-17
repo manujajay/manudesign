@@ -213,7 +213,14 @@ export async function runSlideGeneration(data: SlideInput) {
   const callStart = Date.now();
 
   try {
-    if (data.mediaType === "video") {
+    if (data.bgImageUrl) {
+      // Skip AI generation — reuse the provided image and only run compose/text.
+      providerUsed = "bg-passthrough";
+      modelUsed = "n/a";
+      media = data.bgImageUrl;
+      kind = "image";
+      log("info", `Passthrough bgImageUrl (no AI generation): ${data.bgImageUrl}`);
+    } else if (data.mediaType === "video") {
       const motion = motionHint ?? "Subtle cinematic motion, slow push-in.";
       finalPrompt = `${composedPrompt} ${motion}`;
       providerUsed = "fal-ai/kling-video/v2.5-turbo/pro/text-to-video";
