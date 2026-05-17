@@ -16,7 +16,10 @@ export const Route = createFileRoute("/docs")({
   }),
 });
 
-const BASE = "https://taicreative.lovable.app";
+// IMPORTANT: use the custom domain. The *.lovable.app host 302-redirects to
+// this domain, and HTTP clients drop POST bodies across redirects — Mavey
+// then sees the landing-page HTML instead of JSON.
+const BASE = "https://manudesign.theaiinternship.com";
 
 function DocsPage() {
   return (
