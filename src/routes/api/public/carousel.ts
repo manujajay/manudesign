@@ -13,6 +13,7 @@ import {
 } from "@/lib/generate.core";
 import { ComposeSchema } from "@/lib/composers";
 import { logGeneration, extractRequestMeta, artifactFromResult } from "@/lib/generation-log.server";
+import { bundleAndUpload } from "@/lib/asset-bundle.server";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
