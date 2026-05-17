@@ -253,6 +253,7 @@ export async function runSlideGeneration(data: SlideInput) {
   // on failure so the caller still gets the raw media URL.
   let composedSvg: string | undefined;
   let composedDataUrl: string | undefined;
+  let composedPngDataUrl: string | undefined;
   let composeError: string | undefined;
   if (data.compose && kind === "image") {
     try {
@@ -264,6 +265,22 @@ export async function runSlideGeneration(data: SlideInput) {
       composedSvg = out.svg;
       composedDataUrl = out.dataUrl;
       log("info", `Composition rendered (${data.compose.template})`);
+      if (data.renderPng) {
+        try {
+          const { rasterizeSvgToPng } = await import("./rasterize.server");
+          const { w } = await import("./composers").then((m) => ({
+            w: (m as unknown as { ASPECT_DIM?: Record<string, { w: number }> }).ASPECT_DIM?.[resolvedAspect]?.w ?? 1080,
+          }));
+          const png = await rasterizeSvgToPng(out.svg, w);
+          const b64 = typeof btoa === "function"
+            ? btoa(String.fromCharCode(...png))
+            : Buffer.from(png).toString("base64");
+          composedPngDataUrl = `data:image/png;base64,${b64}`;
+          log("info", `PNG rasterized (${png.length} bytes)`);
+        } catch (err) {
+          log("warn", `PNG rasterize failed: ${err instanceof Error ? err.message : String(err)}`);
+        }
+      }
     } catch (err) {
       composeError = err instanceof Error ? err.message : String(err);
       log("warn", `Composition failed: ${composeError}`);
@@ -282,6 +299,7 @@ export async function runSlideGeneration(data: SlideInput) {
           copy: data.compose.copy,
           svg: composedSvg ?? null,
           dataUrl: composedDataUrl ?? null,
+          pngDataUrl: composedPngDataUrl ?? null,
           error: composeError ?? null,
         }
       : null,
