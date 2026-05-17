@@ -89,6 +89,51 @@ const STYLE_CLAUSES: Record<(typeof STYLE_PRESETS)[number], string> = {
     "Clean studio photography, soft seamless paper backdrop, controlled key light, premium clarity.",
 };
 
+// Mirrors the archive build (src/data/assets.json). Appended to every prompt
+// when the caller selects an archive-grade marketing style so we reproduce
+// the same "no text, no logos, museum-quality" guardrails Seedream was tuned
+// against during the archive shoot.
+const ARCHIVE_BASE_PROMPT =
+  "Editorial fine-art photograph for a premium AI education brand. Award-winning, cinematic, museum-quality, magazine cover energy. Crisp medium-format detail, subtle natural grain. Absolutely no text, no letters, no numbers, no signs, no logos, no posters, no watermarks anywhere in the image.";
+
+// Per-composer typography-space hint. This is what makes the archive shots
+// actually leave room for the headline — without it, models fill the canvas
+// and the overlaid text sits on top of the subject's face.
+const TEMPLATE_COMPOSITION_HINT: Record<string, string> = {
+  hero_light:
+    "Large empty area in the upper-left third of the frame for typography. Subject offset to the lower-right. Shallow depth of field.",
+  problem_dark:
+    "Pitch-black negative space in the upper third for typography. Subject low and recessed.",
+  modules_grid:
+    "Lots of clean negative space at the top half for typography. Compositional weight at the bottom.",
+  cta_light:
+    "Soft empty backdrop on the left for typography and a CTA pill. Subject framed on the right.",
+  story_dark:
+    "Vertical 9:16. Lots of dark calm space top and bottom for typography.",
+  story_light:
+    "Vertical 9:16. Lots of clean wall space above the figure for typography.",
+};
+
+// When these marketing styles are selected, replicate the archive build:
+// default provider → fal Seedream v4, append the archive base prompt,
+// add the per-template typography-space hint.
+const ARCHIVE_REPLICATION_STYLES = new Set([
+  "editorial-chromatic",
+  "warm-analog-film",
+]);
+
+const ARCHIVE_DEFAULT_MODEL = "fal-ai/bytedance/seedream/v4/text-to-image";
+const GEMINI_DEFAULT_MODEL = "google/gemini-2.5-flash-image";
+
+function resolveProviderAndModel(data: SlideInput): { provider: "fal-seedream" | "lovable-gemini"; model: string } {
+  const wantsArchive = ARCHIVE_REPLICATION_STYLES.has(data.marketingStyle);
+  const provider = data.provider ?? (wantsArchive ? "fal-seedream" : "lovable-gemini");
+  const model =
+    data.model ??
+    (provider === "fal-seedream" ? ARCHIVE_DEFAULT_MODEL : GEMINI_DEFAULT_MODEL);
+  return { provider, model };
+}
+
 const FAL_IMAGE_SIZE: Record<(typeof ASPECTS)[number], string> = {
   "1:1": "square_hd",
   "4:5": "portrait_4_3",
