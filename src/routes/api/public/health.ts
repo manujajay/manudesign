@@ -29,16 +29,20 @@ export const Route = createFileRoute("/api/public/health")({
             faces: (EMBEDDED_FONT_CSS.match(/@font-face/g) ?? []).length,
           },
           composer: { templates: COMPOSE_TEMPLATES },
+          discover: "GET /api/public/discover — full agent tour (styles, templates, archive, examples).",
           endpoints: [
+            "GET  /api/public/discover",
             "GET  /api/public/health",
             "GET  /api/public/templates",
             "GET  /api/public/archive",
-            "GET  /api/public/archive?id=01_hero",
+            "GET  /api/public/archive?id=warm_analog_01_hero_light",
             "POST /api/public/variants",
             "POST /api/public/generate",
+            "POST /api/public/carousel",
             "POST /api/public/recompose",
             "POST /api/public/replicate",
             "POST /api/public/qa",
+            "POST /api/public/upload",
           ],
         };
         return new Response(JSON.stringify(body), {
