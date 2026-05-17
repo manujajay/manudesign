@@ -15,6 +15,11 @@ import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedStudioRouteImport } from './routes/_authenticated/studio'
 import { Route as ApiPublicVariantsRouteImport } from './routes/api/public/variants'
+import { Route as ApiPublicTemplatesRouteImport } from './routes/api/public/templates'
+import { Route as ApiPublicReplicateRouteImport } from './routes/api/public/replicate'
+import { Route as ApiPublicRecomposeRouteImport } from './routes/api/public/recompose'
+import { Route as ApiPublicQaRouteImport } from './routes/api/public/qa'
+import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
 import { Route as ApiPublicGenerateRouteImport } from './routes/api/public/generate'
 import { Route as ApiPublicArchiveRouteImport } from './routes/api/public/archive'
 
@@ -47,6 +52,31 @@ const ApiPublicVariantsRoute = ApiPublicVariantsRouteImport.update({
   path: '/api/public/variants',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicTemplatesRoute = ApiPublicTemplatesRouteImport.update({
+  id: '/api/public/templates',
+  path: '/api/public/templates',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicReplicateRoute = ApiPublicReplicateRouteImport.update({
+  id: '/api/public/replicate',
+  path: '/api/public/replicate',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicRecomposeRoute = ApiPublicRecomposeRouteImport.update({
+  id: '/api/public/recompose',
+  path: '/api/public/recompose',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicQaRoute = ApiPublicQaRouteImport.update({
+  id: '/api/public/qa',
+  path: '/api/public/qa',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicHealthRoute = ApiPublicHealthRouteImport.update({
+  id: '/api/public/health',
+  path: '/api/public/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicGenerateRoute = ApiPublicGenerateRouteImport.update({
   id: '/api/public/generate',
   path: '/api/public/generate',
@@ -65,6 +95,11 @@ export interface FileRoutesByFullPath {
   '/studio': typeof AuthenticatedStudioRoute
   '/api/public/archive': typeof ApiPublicArchiveRoute
   '/api/public/generate': typeof ApiPublicGenerateRoute
+  '/api/public/health': typeof ApiPublicHealthRoute
+  '/api/public/qa': typeof ApiPublicQaRoute
+  '/api/public/recompose': typeof ApiPublicRecomposeRoute
+  '/api/public/replicate': typeof ApiPublicReplicateRoute
+  '/api/public/templates': typeof ApiPublicTemplatesRoute
   '/api/public/variants': typeof ApiPublicVariantsRoute
 }
 export interface FileRoutesByTo {
@@ -74,6 +109,11 @@ export interface FileRoutesByTo {
   '/studio': typeof AuthenticatedStudioRoute
   '/api/public/archive': typeof ApiPublicArchiveRoute
   '/api/public/generate': typeof ApiPublicGenerateRoute
+  '/api/public/health': typeof ApiPublicHealthRoute
+  '/api/public/qa': typeof ApiPublicQaRoute
+  '/api/public/recompose': typeof ApiPublicRecomposeRoute
+  '/api/public/replicate': typeof ApiPublicReplicateRoute
+  '/api/public/templates': typeof ApiPublicTemplatesRoute
   '/api/public/variants': typeof ApiPublicVariantsRoute
 }
 export interface FileRoutesById {
@@ -85,6 +125,11 @@ export interface FileRoutesById {
   '/_authenticated/studio': typeof AuthenticatedStudioRoute
   '/api/public/archive': typeof ApiPublicArchiveRoute
   '/api/public/generate': typeof ApiPublicGenerateRoute
+  '/api/public/health': typeof ApiPublicHealthRoute
+  '/api/public/qa': typeof ApiPublicQaRoute
+  '/api/public/recompose': typeof ApiPublicRecomposeRoute
+  '/api/public/replicate': typeof ApiPublicReplicateRoute
+  '/api/public/templates': typeof ApiPublicTemplatesRoute
   '/api/public/variants': typeof ApiPublicVariantsRoute
 }
 export interface FileRouteTypes {
@@ -96,6 +141,11 @@ export interface FileRouteTypes {
     | '/studio'
     | '/api/public/archive'
     | '/api/public/generate'
+    | '/api/public/health'
+    | '/api/public/qa'
+    | '/api/public/recompose'
+    | '/api/public/replicate'
+    | '/api/public/templates'
     | '/api/public/variants'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -105,6 +155,11 @@ export interface FileRouteTypes {
     | '/studio'
     | '/api/public/archive'
     | '/api/public/generate'
+    | '/api/public/health'
+    | '/api/public/qa'
+    | '/api/public/recompose'
+    | '/api/public/replicate'
+    | '/api/public/templates'
     | '/api/public/variants'
   id:
     | '__root__'
@@ -115,6 +170,11 @@ export interface FileRouteTypes {
     | '/_authenticated/studio'
     | '/api/public/archive'
     | '/api/public/generate'
+    | '/api/public/health'
+    | '/api/public/qa'
+    | '/api/public/recompose'
+    | '/api/public/replicate'
+    | '/api/public/templates'
     | '/api/public/variants'
   fileRoutesById: FileRoutesById
 }
@@ -125,6 +185,11 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   ApiPublicArchiveRoute: typeof ApiPublicArchiveRoute
   ApiPublicGenerateRoute: typeof ApiPublicGenerateRoute
+  ApiPublicHealthRoute: typeof ApiPublicHealthRoute
+  ApiPublicQaRoute: typeof ApiPublicQaRoute
+  ApiPublicRecomposeRoute: typeof ApiPublicRecomposeRoute
+  ApiPublicReplicateRoute: typeof ApiPublicReplicateRoute
+  ApiPublicTemplatesRoute: typeof ApiPublicTemplatesRoute
   ApiPublicVariantsRoute: typeof ApiPublicVariantsRoute
 }
 
@@ -172,6 +237,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicVariantsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/templates': {
+      id: '/api/public/templates'
+      path: '/api/public/templates'
+      fullPath: '/api/public/templates'
+      preLoaderRoute: typeof ApiPublicTemplatesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/replicate': {
+      id: '/api/public/replicate'
+      path: '/api/public/replicate'
+      fullPath: '/api/public/replicate'
+      preLoaderRoute: typeof ApiPublicReplicateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/recompose': {
+      id: '/api/public/recompose'
+      path: '/api/public/recompose'
+      fullPath: '/api/public/recompose'
+      preLoaderRoute: typeof ApiPublicRecomposeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/qa': {
+      id: '/api/public/qa'
+      path: '/api/public/qa'
+      fullPath: '/api/public/qa'
+      preLoaderRoute: typeof ApiPublicQaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/health': {
+      id: '/api/public/health'
+      path: '/api/public/health'
+      fullPath: '/api/public/health'
+      preLoaderRoute: typeof ApiPublicHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/generate': {
       id: '/api/public/generate'
       path: '/api/public/generate'
@@ -208,6 +308,11 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   ApiPublicArchiveRoute: ApiPublicArchiveRoute,
   ApiPublicGenerateRoute: ApiPublicGenerateRoute,
+  ApiPublicHealthRoute: ApiPublicHealthRoute,
+  ApiPublicQaRoute: ApiPublicQaRoute,
+  ApiPublicRecomposeRoute: ApiPublicRecomposeRoute,
+  ApiPublicReplicateRoute: ApiPublicReplicateRoute,
+  ApiPublicTemplatesRoute: ApiPublicTemplatesRoute,
   ApiPublicVariantsRoute: ApiPublicVariantsRoute,
 }
 export const routeTree = rootRouteImport

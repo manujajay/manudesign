@@ -4,9 +4,9 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { SlideInput } from "./generate.core";
 
 export type LogRecord = {
-  source: "studio" | "mavey-api";
+  source: "studio" | "mavey-api" | "mavey-api-recompose" | "mavey-api-replicate";
   userEmail?: string | null;
-  input: SlideInput;
+  input: Partial<SlideInput> & Record<string, unknown>;
   status: "ok" | "error";
   error?: string | null;
   totalMs?: number | null;
@@ -20,14 +20,14 @@ export async function logGeneration(r: LogRecord): Promise<void> {
     await supabaseAdmin.from("generation_logs").insert({
       source: r.source,
       user_email: r.userEmail ?? null,
-      prompt: r.input.prompt ?? "[recompose:no-prompt]",
-      role: r.input.role,
-      style_preset: r.input.stylePreset,
-      marketing_style: r.input.marketingStyle,
-      aspect: r.input.aspect,
-      provider: r.provider ?? r.input.provider,
-      model: r.model ?? r.input.model,
-      media_type: r.input.mediaType,
+      prompt: (r.input.prompt as string | undefined) ?? "[recompose:no-prompt]",
+      role: (r.input.role as string | undefined) ?? null,
+      style_preset: (r.input.stylePreset as string | undefined) ?? null,
+      marketing_style: (r.input.marketingStyle as string | undefined) ?? null,
+      aspect: (r.input.aspect as string | undefined) ?? null,
+      provider: r.provider ?? (r.input.provider as string | undefined) ?? null,
+      model: r.model ?? (r.input.model as string | undefined) ?? null,
+      media_type: (r.input.mediaType as string | undefined) ?? null,
       status: r.status,
       error: r.error ?? null,
       total_ms: r.totalMs ?? null,

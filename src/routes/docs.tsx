@@ -37,15 +37,30 @@ function DocsPage() {
         <section>
           <h1 className="text-4xl font-semibold tracking-tight">API Documentation</h1>
           <p className="mt-3 text-muted-foreground">
-            Public REST endpoints for generating brand assets, with optional text overlays,
-            video, and multi-slide carousels. Designed for agent callers (e.g. Mavey).
+            Public REST endpoints for generating brand assets, editing text on existing
+            assets, QA-checking compositions, and replicating the canonical archive.
+            Designed for agent callers (Mavey / Hermes).
           </p>
+        </section>
+
+        <section>
+          <h2 className="text-xl font-semibold">Endpoint map</h2>
+          <Pre>{`GET   /api/public/health           # public — provider + font status
+GET   /api/public/templates        # public — list compose templates + sample copy
+GET   /api/public/archive          # public — every archive asset + ready-to-POST body
+GET   /api/public/archive?id=…     # public — single archive item
+POST  /api/public/variants         # auth — expand a seed prompt into N prompts
+POST  /api/public/generate         # auth — full generation (AI image/video + compose)
+POST  /api/public/recompose        # auth — text-only edit over an existing image (no AI spend)
+POST  /api/public/replicate        # auth — clone an archive item + apply overrides + run
+POST  /api/public/qa               # auth — structural QA of a composition (fonts, fit, accent)`}</Pre>
         </section>
 
         <section>
           <h2 className="text-xl font-semibold">Authentication</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            All <code>/api/public/*</code> endpoints require a bearer token.
+            All <code>POST /api/public/*</code> endpoints require a bearer token. The
+            three <code>GET</code> endpoints are open so agents can discover the surface.
           </p>
           <Pre>{`Authorization: Bearer $MAVEY_API_KEY
 Content-Type: application/json`}</Pre>
@@ -60,8 +75,13 @@ Content-Type: application/json`}</Pre>
             <li>Video · <code>fal-ai/kling-video/v2.5-turbo/pro/text-to-video</code> — set <code>mediaType: "video"</code></li>
           </ul>
           <p className="mt-3 text-xs text-muted-foreground">
-            All three editorial composer templates (<code>hero_light</code>, <code>problem_dark</code>, <code>cta_light</code>)
-            verified end-to-end with Seedream v4 + <code>editorial-chromatic</code> / <code>warm-analog-film</code> styles.
+            All six composer templates (<code>hero_light</code>, <code>problem_dark</code>,
+            <code>modules_grid</code>, <code>cta_light</code>, <code>story_dark</code>,
+            <code>story_light</code>) verified end-to-end with Seedream v4 +
+            <code>editorial-chromatic</code> / <code>warm-analog-film</code>.
+            Inter 700 + Instrument Serif Italic are embedded as base64 woff2 inside the SVG
+            so PNG rasterisation is pixel-stable across environments — verify with{" "}
+            <code>GET /api/public/health</code>.
           </p>
         </section>
 
@@ -338,6 +358,180 @@ for ID in 01_hero 02_problem 04_modules 05_cta 08_story_hero 09_story_course; do
 done`}</Pre>
         </section>
 
+        <Endpoint
+          method="POST"
+          path="/api/public/recompose"
+          summary="Re-text an existing image with no AI spend. Slimmer than /generate — only takes bgImageUrl + compose + aspect. Returns SVG + PNG data URI."
+          body={{
+            bgImageUrl: "string url — the existing asset to re-text",
+            aspect: "enum (default '4:5') — must match the source image's aspect",
+            compose: "object — { template, copy } — same shape as /generate",
+            renderPng: "boolean (default: true) — server returns base64 PNG data URI",
+          }}
+          response={{
+            ok: "true",
+            media: "string — echoes bgImageUrl",
+            composed: "{ template, copy, svg, dataUrl, pngDataUrl }",
+            timing: "{ totalMs }",
+          }}
+          curl={`curl -X POST ${BASE}/api/public/recompose \\
+  -H "Authorization: Bearer $MAVEY_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "bgImageUrl": "https://v3b.fal.media/files/.../hero.png",
+    "aspect": "4:5",
+    "renderPng": true,
+    "compose": {
+      "template": "hero_light",
+      "copy": {
+        "eyebrow": "Updated tagline",
+        "headline": "Same image, new words.",
+        "accent": "new words",
+        "sub": "Re-text as many times as you want — no model spend.",
+        "footerUrl": "theaiinternship.com"
+      }
+    }
+  }'`}
+        />
+
+        <Endpoint
+          method="POST"
+          path="/api/public/replicate"
+          summary="Clone an archive item's exact settings, optionally merge overrides (copy edits, swap composer/aspect/style/bgImageUrl), and run generate in one call. Set run:false to inspect the merged body without executing."
+          body={{
+            id: "string — archive id (e.g. '01_hero', '05_cta')",
+            run: "boolean (default: true) — false returns the merged body without spending",
+            overrides: "object (optional) — { prompt?, bgImageUrl?, aspect?, provider?, model?, stylePreset?, marketingStyle?, renderPng?, compose: { template?, copy?: { headline?, accent?, sub?, ctaLabel?, ... } } }",
+          }}
+          response={{
+            ok: "true",
+            id: "string — echoes input id",
+            generate: "object — the merged body that was (or would be) sent to /generate",
+            "...rest": "all fields from /generate (media, composed, settings, timing, logs) when run:true",
+          }}
+          curl={`# Replicate the hero, but with custom copy:
+curl -X POST ${BASE}/api/public/replicate \\
+  -H "Authorization: Bearer $MAVEY_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "id": "01_hero",
+    "overrides": {
+      "compose": {
+        "copy": {
+          "headline": "We train ambitious people\\nto build with AI.",
+          "accent": "with AI",
+          "sub": "New sub line, same hero aesthetic."
+        }
+      }
+    }
+  }'`}
+        />
+
+        <Endpoint
+          method="POST"
+          path="/api/public/qa"
+          summary="Structural QA of a composition — font-embed status, accent-in-headline check, headline fit ratio, line count, per-template required fields. Pass renderSvg/renderPng to also get the visual."
+          body={{
+            template: "enum — one of the compose templates",
+            copy: "object — same shape as compose.copy in /generate",
+            aspect: "enum (default '4:5')",
+            maxWidthRatio: "number 0.5–1 (default 0.96) — comfort threshold for headline width",
+            renderSvg: "boolean (default false) — include SVG markup in response",
+            renderPng: "boolean (default false) — include PNG data URI in response",
+            bgImageUrl: "string url (optional) — real background; otherwise uses neutral placeholder",
+          }}
+          response={{
+            ok: "boolean — true when errors[] is empty",
+            "report.fontsEmbedded": "boolean — woff2 data URIs present in SVG @font-face",
+            "report.accent": "{ provided, matchesHeadline } — flags silent disappearance",
+            "report.headline": "{ basePx, autoSizedTo, fitsAtBase, lines, widthRatio, comfortable }",
+            "report.canvas": "{ w, h, padPx, maxTextWidth }",
+            "report.warnings": "string[] — soft issues (long sub, no eyebrow, auto-shrink, …)",
+            "report.errors": "string[] — hard issues (missing fonts, accent not in headline)",
+            svg: "string | null",
+            pngDataUrl: "string | null",
+          }}
+          curl={`curl -X POST ${BASE}/api/public/qa \\
+  -H "Authorization: Bearer $MAVEY_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "template": "hero_light",
+    "aspect": "4:5",
+    "copy": {
+      "eyebrow": "Training the AI-native workforce",
+      "headline": "We train ambitious people to build with AI.",
+      "accent": "with AI",
+      "sub": "Custom programs built around your stack.",
+      "footerUrl": "theaiinternship.com"
+    }
+  }'`}
+        />
+
+        <Endpoint
+          method="GET"
+          path="/api/public/templates"
+          summary="Lists every compose template with theme, default aspect, canvas dims, required + optional copy fields, and a ready-to-use sampleCopy block. No auth."
+          body={{}}
+          response={{
+            ok: "true",
+            count: "number",
+            items: "array — [{ template, theme, description, defaultAspect, canvas:{w,h}, required[], optional[], sampleCopy }]",
+          }}
+          curl={`curl ${BASE}/api/public/templates | jq '.items[] | {template, required, defaultAspect}'`}
+        />
+
+        <Endpoint
+          method="GET"
+          path="/api/public/health"
+          summary="No auth. Reports provider configuration, embedded font status, and the full endpoint map. Call on agent boot to fail fast."
+          body={{}}
+          response={{
+            ok: "true",
+            time: "ISO timestamp",
+            providers: "{ falConfigured, lovableConfigured, authConfigured }",
+            fonts: "{ embedded: boolean, faces: number }",
+            "composer.templates": "string[]",
+            endpoints: "string[] — full method+path list",
+          }}
+          curl={`curl ${BASE}/api/public/health`}
+        />
+
+        <section className="space-y-3 border-t border-border pt-8">
+          <h2 className="text-xl font-semibold">Recommended agent flow (Mavey / Hermes)</h2>
+          <Pre>{`# 1. Boot — verify providers + fonts
+curl ${BASE}/api/public/health
+
+# 2. Discover composer surface (once, cache)
+curl ${BASE}/api/public/templates
+
+# 3. (Optional) Brainstorm prompts
+curl -X POST ${BASE}/api/public/variants \\
+  -H "Authorization: Bearer $MAVEY_API_KEY" -H "Content-Type: application/json" \\
+  -d '{"prompt":"founder shipping their first product","count":4}'
+
+# 4. Pre-flight QA on the copy (free, no AI spend)
+curl -X POST ${BASE}/api/public/qa \\
+  -H "Authorization: Bearer $MAVEY_API_KEY" -H "Content-Type: application/json" \\
+  -d '{"template":"hero_light","copy":{"headline":"…","accent":"…","sub":"…","footerUrl":"theaiinternship.com"}}'
+
+# 5. Generate (or replicate an archive item with overrides)
+curl -X POST ${BASE}/api/public/generate \\
+  -H "Authorization: Bearer $MAVEY_API_KEY" -H "Content-Type: application/json" \\
+  -d '{"prompt":"…","compose":{"template":"hero_light","copy":{…}},"renderPng":true}'
+
+# 6. If text needs a tweak after seeing the result — recompose for free
+curl -X POST ${BASE}/api/public/recompose \\
+  -H "Authorization: Bearer $MAVEY_API_KEY" -H "Content-Type: application/json" \\
+  -d '{"bgImageUrl":"<media url from step 5>","aspect":"4:5","compose":{"template":"hero_light","copy":{…}}}'`}</Pre>
+          <p className="text-xs text-muted-foreground">
+            <strong>PNG raster:</strong> set <code>renderPng: true</code> on
+            <code>/generate</code>, <code>/recompose</code>, <code>/replicate</code>, or
+            <code>/qa</code>. The response contains <code>composed.pngDataUrl</code> (or
+            top-level <code>pngDataUrl</code> on <code>/qa</code>) — a complete
+            <code>data:image/png;base64,…</code> string ready to write to disk.
+          </p>
+        </section>
+
         <section className="space-y-3 border-t border-border pt-8">
           <h2 className="text-xl font-semibold">Recipes</h2>
 
@@ -392,14 +586,15 @@ const results = await Promise.all(slides.map(s =>
         </section>
 
         <section className="space-y-3 border-t border-border pt-8">
-          <h2 className="text-xl font-semibold">Mavey quick-start</h2>
+          <h2 className="text-xl font-semibold">Mavey / Hermes quick-start</h2>
           <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
-            <li>Store <code>MAVEY_API_KEY</code> in Mavey's secret store.</li>
-            <li>Call <code>/api/public/variants</code> to brainstorm prompts.</li>
-            <li>Pick one and call <code>/api/public/generate</code> (with optional <code>overlay</code>).</li>
-            <li>For carousels, call generate per slide in parallel.</li>
-            <li>Download <code>media</code> URL — it's a temporary signed link; persist if needed.</li>
-            <li>If using overlays, rasterize client-side with the helper above.</li>
+            <li>Store <code>MAVEY_API_KEY</code> in the agent's secret store.</li>
+            <li>On boot, ping <code>GET /api/public/health</code> and abort if any provider is unconfigured.</li>
+            <li>Cache <code>GET /api/public/templates</code> output for composer schema discovery.</li>
+            <li>Pre-flight copy with <code>POST /api/public/qa</code> — free, catches accent / overflow / font issues before spending.</li>
+            <li>Generate via <code>POST /api/public/generate</code> with <code>renderPng:true</code>, or one-shot an archive variant with <code>POST /api/public/replicate</code>.</li>
+            <li>For text iterations, save the original <code>media</code> URL and re-call <code>POST /api/public/recompose</code> with new copy — no model spend.</li>
+            <li>Decode <code>composed.pngDataUrl</code> (or <code>pngDataUrl</code> on /qa) — strip the <code>data:image/png;base64,</code> prefix and base64-decode to disk.</li>
           </ol>
         </section>
 
