@@ -133,34 +133,105 @@ async function generateGeminiImage(prompt: string, model: string) {
 }
 
 export async function runSlideGeneration(data: SlideInput) {
+  const startedAt = Date.now();
+  const logs: Array<{ t: number; level: "info" | "warn" | "error"; msg: string }> = [];
+  const log = (level: "info" | "warn" | "error", msg: string) =>
+    logs.push({ t: Date.now() - startedAt, level, msg });
+
   const styleClause = STYLE_CLAUSES[data.stylePreset];
   const marketing = STYLE_MAP[data.marketingStyle as MarketingStyleId];
   const marketingClause = marketing && marketing.id !== "none" ? marketing.stylePrompt : "";
   const negativePrompt = marketing?.negativePrompt;
-  const aspect = marketing?.suggestedAspect ?? data.aspect;
+  const resolvedAspect = marketing?.suggestedAspect ?? data.aspect;
+  const aspectOverridden = !!marketing?.suggestedAspect && marketing.suggestedAspect !== data.aspect;
   const motionHint = marketing?.motionHint;
+
+  log("info", `Input parsed. mediaType=${data.mediaType} provider=${data.provider} model=${data.model}`);
+  log(
+    "info",
+    `Style: preset=${data.stylePreset} marketing=${data.marketingStyle}${marketing && marketing.id !== "none" ? ` (${marketing.label})` : ""}`,
+  );
+  if (aspectOverridden) {
+    log("warn", `Aspect overridden by marketing style: ${data.aspect} → ${resolvedAspect}`);
+  }
 
   const composedPrompt = [
     marketingClause,
     `${data.role}: ${data.roleDescription}.`,
     `Subject: ${data.prompt}.`,
     styleClause,
-    `Aspect ratio ${aspect}. No text, no logos, no watermarks. Premium art direction.`,
+    `Aspect ratio ${resolvedAspect}. No text, no logos, no watermarks. Premium art direction.`,
   ]
     .filter(Boolean)
     .join(" ");
 
+  log("info", `Composed prompt (${composedPrompt.length} chars)`);
+
   let media: string;
   let kind: "image" | "video" = "image";
-  if (data.mediaType === "video") {
-    const motion = motionHint ?? "Subtle cinematic motion, slow push-in.";
-    media = await generateFalVideo(`${composedPrompt} ${motion}`, aspect);
-    kind = "video";
-  } else if (data.provider === "fal-seedream") {
-    media = await generateFalImage(composedPrompt, aspect, data.model, negativePrompt);
-  } else {
-    media = await generateGeminiImage(composedPrompt, data.model);
+  let providerUsed: string;
+  let modelUsed: string;
+  let finalPrompt = composedPrompt;
+  const callStart = Date.now();
+
+  try {
+    if (data.mediaType === "video") {
+      const motion = motionHint ?? "Subtle cinematic motion, slow push-in.";
+      finalPrompt = `${composedPrompt} ${motion}`;
+      providerUsed = "fal-ai/kling-video/v2.5-turbo/pro/text-to-video";
+      modelUsed = "kling-v2.5-turbo-pro";
+      log("info", `Calling fal video → ${providerUsed}`);
+      media = await generateFalVideo(finalPrompt, resolvedAspect);
+      kind = "video";
+    } else if (data.provider === "fal-seedream") {
+      providerUsed = "fal";
+      modelUsed = data.model;
+      log("info", `Calling fal image → ${data.model}`);
+      media = await generateFalImage(composedPrompt, resolvedAspect, data.model, negativePrompt);
+    } else {
+      providerUsed = "lovable-gateway";
+      modelUsed = data.model;
+      log("info", `Calling Lovable AI gateway → ${data.model}`);
+      media = await generateGeminiImage(composedPrompt, data.model);
+    }
+    log("info", `Generation succeeded in ${Date.now() - callStart}ms`);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    log("error", `Provider call failed after ${Date.now() - callStart}ms: ${message}`);
+    throw err;
   }
 
-  return { media, kind, composedPrompt, aspect, generatedAt: Date.now() };
+  const finishedAt = Date.now();
+
+  return {
+    media,
+    kind,
+    composedPrompt,
+    finalPrompt,
+    aspect: resolvedAspect,
+    settings: {
+      input: data,
+      resolved: {
+        stylePreset: data.stylePreset,
+        styleClause,
+        marketingStyle: data.marketingStyle,
+        marketingLabel: marketing?.label ?? null,
+        marketingClause: marketingClause || null,
+        negativePrompt: negativePrompt ?? null,
+        motionHint: motionHint ?? null,
+        aspect: resolvedAspect,
+        aspectOverridden,
+      },
+      provider: providerUsed,
+      model: modelUsed,
+    },
+    timing: {
+      startedAt,
+      finishedAt,
+      totalMs: finishedAt - startedAt,
+      providerMs: finishedAt - callStart,
+    },
+    logs,
+    generatedAt: finishedAt,
+  };
 }
