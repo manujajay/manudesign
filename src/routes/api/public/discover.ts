@@ -196,6 +196,7 @@ export const Route = createFileRoute("/api/public/discover")({
               { method: "GET", path: "/api/public/discover", description: "This endpoint — full agent tour." },
               { method: "GET", path: "/api/public/health", description: "Liveness + provider config." },
               { method: "GET", path: "/api/public/templates", description: "Composer templates with required/optional fields." },
+              { method: "GET", path: "/api/public/templates/history", description: "Versioning view — every archive asset grouped by composer with a ready-to-POST replicate body. ?template=… or ?id=… to filter." },
               { method: "GET", path: "/api/public/archive", description: "Every flagship asset. Pass ?id=… for one." },
             ],
             generation: [

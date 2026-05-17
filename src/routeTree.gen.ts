@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as TemplatesHistoryRouteImport } from './routes/templates-history'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as DocsRouteImport } from './routes/docs'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
@@ -27,8 +28,14 @@ import { Route as ApiPublicDocsRouteImport } from './routes/api/public/docs'
 import { Route as ApiPublicDiscoverRouteImport } from './routes/api/public/discover'
 import { Route as ApiPublicCarouselRouteImport } from './routes/api/public/carousel'
 import { Route as ApiPublicArchiveRouteImport } from './routes/api/public/archive'
+import { Route as ApiPublicTemplatesHistoryRouteImport } from './routes/api/public/templates.history'
 import { Route as ApiPublicJobsIdRouteImport } from './routes/api/public/jobs.$id'
 
+const TemplatesHistoryRoute = TemplatesHistoryRouteImport.update({
+  id: '/templates-history',
+  path: '/templates-history',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -118,6 +125,12 @@ const ApiPublicArchiveRoute = ApiPublicArchiveRouteImport.update({
   path: '/api/public/archive',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicTemplatesHistoryRoute =
+  ApiPublicTemplatesHistoryRouteImport.update({
+    id: '/history',
+    path: '/history',
+    getParentRoute: () => ApiPublicTemplatesRoute,
+  } as any)
 const ApiPublicJobsIdRoute = ApiPublicJobsIdRouteImport.update({
   id: '/api/public/jobs/$id',
   path: '/api/public/jobs/$id',
@@ -128,6 +141,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/docs': typeof DocsRoute
   '/login': typeof LoginRoute
+  '/templates-history': typeof TemplatesHistoryRoute
   '/studio': typeof AuthenticatedStudioRoute
   '/api/public/archive': typeof ApiPublicArchiveRoute
   '/api/public/carousel': typeof ApiPublicCarouselRoute
@@ -139,15 +153,17 @@ export interface FileRoutesByFullPath {
   '/api/public/qa': typeof ApiPublicQaRoute
   '/api/public/recompose': typeof ApiPublicRecomposeRoute
   '/api/public/replicate': typeof ApiPublicReplicateRoute
-  '/api/public/templates': typeof ApiPublicTemplatesRoute
+  '/api/public/templates': typeof ApiPublicTemplatesRouteWithChildren
   '/api/public/upload': typeof ApiPublicUploadRoute
   '/api/public/variants': typeof ApiPublicVariantsRoute
   '/api/public/jobs/$id': typeof ApiPublicJobsIdRoute
+  '/api/public/templates/history': typeof ApiPublicTemplatesHistoryRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/docs': typeof DocsRoute
   '/login': typeof LoginRoute
+  '/templates-history': typeof TemplatesHistoryRoute
   '/studio': typeof AuthenticatedStudioRoute
   '/api/public/archive': typeof ApiPublicArchiveRoute
   '/api/public/carousel': typeof ApiPublicCarouselRoute
@@ -159,10 +175,11 @@ export interface FileRoutesByTo {
   '/api/public/qa': typeof ApiPublicQaRoute
   '/api/public/recompose': typeof ApiPublicRecomposeRoute
   '/api/public/replicate': typeof ApiPublicReplicateRoute
-  '/api/public/templates': typeof ApiPublicTemplatesRoute
+  '/api/public/templates': typeof ApiPublicTemplatesRouteWithChildren
   '/api/public/upload': typeof ApiPublicUploadRoute
   '/api/public/variants': typeof ApiPublicVariantsRoute
   '/api/public/jobs/$id': typeof ApiPublicJobsIdRoute
+  '/api/public/templates/history': typeof ApiPublicTemplatesHistoryRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -170,6 +187,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/docs': typeof DocsRoute
   '/login': typeof LoginRoute
+  '/templates-history': typeof TemplatesHistoryRoute
   '/_authenticated/studio': typeof AuthenticatedStudioRoute
   '/api/public/archive': typeof ApiPublicArchiveRoute
   '/api/public/carousel': typeof ApiPublicCarouselRoute
@@ -181,10 +199,11 @@ export interface FileRoutesById {
   '/api/public/qa': typeof ApiPublicQaRoute
   '/api/public/recompose': typeof ApiPublicRecomposeRoute
   '/api/public/replicate': typeof ApiPublicReplicateRoute
-  '/api/public/templates': typeof ApiPublicTemplatesRoute
+  '/api/public/templates': typeof ApiPublicTemplatesRouteWithChildren
   '/api/public/upload': typeof ApiPublicUploadRoute
   '/api/public/variants': typeof ApiPublicVariantsRoute
   '/api/public/jobs/$id': typeof ApiPublicJobsIdRoute
+  '/api/public/templates/history': typeof ApiPublicTemplatesHistoryRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -192,6 +211,7 @@ export interface FileRouteTypes {
     | '/'
     | '/docs'
     | '/login'
+    | '/templates-history'
     | '/studio'
     | '/api/public/archive'
     | '/api/public/carousel'
@@ -207,11 +227,13 @@ export interface FileRouteTypes {
     | '/api/public/upload'
     | '/api/public/variants'
     | '/api/public/jobs/$id'
+    | '/api/public/templates/history'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/docs'
     | '/login'
+    | '/templates-history'
     | '/studio'
     | '/api/public/archive'
     | '/api/public/carousel'
@@ -227,12 +249,14 @@ export interface FileRouteTypes {
     | '/api/public/upload'
     | '/api/public/variants'
     | '/api/public/jobs/$id'
+    | '/api/public/templates/history'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/docs'
     | '/login'
+    | '/templates-history'
     | '/_authenticated/studio'
     | '/api/public/archive'
     | '/api/public/carousel'
@@ -248,6 +272,7 @@ export interface FileRouteTypes {
     | '/api/public/upload'
     | '/api/public/variants'
     | '/api/public/jobs/$id'
+    | '/api/public/templates/history'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -255,6 +280,7 @@ export interface RootRouteChildren {
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   DocsRoute: typeof DocsRoute
   LoginRoute: typeof LoginRoute
+  TemplatesHistoryRoute: typeof TemplatesHistoryRoute
   ApiPublicArchiveRoute: typeof ApiPublicArchiveRoute
   ApiPublicCarouselRoute: typeof ApiPublicCarouselRoute
   ApiPublicDiscoverRoute: typeof ApiPublicDiscoverRoute
@@ -265,7 +291,7 @@ export interface RootRouteChildren {
   ApiPublicQaRoute: typeof ApiPublicQaRoute
   ApiPublicRecomposeRoute: typeof ApiPublicRecomposeRoute
   ApiPublicReplicateRoute: typeof ApiPublicReplicateRoute
-  ApiPublicTemplatesRoute: typeof ApiPublicTemplatesRoute
+  ApiPublicTemplatesRoute: typeof ApiPublicTemplatesRouteWithChildren
   ApiPublicUploadRoute: typeof ApiPublicUploadRoute
   ApiPublicVariantsRoute: typeof ApiPublicVariantsRoute
   ApiPublicJobsIdRoute: typeof ApiPublicJobsIdRoute
@@ -273,6 +299,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/templates-history': {
+      id: '/templates-history'
+      path: '/templates-history'
+      fullPath: '/templates-history'
+      preLoaderRoute: typeof TemplatesHistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
@@ -399,6 +432,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicArchiveRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/templates/history': {
+      id: '/api/public/templates/history'
+      path: '/history'
+      fullPath: '/api/public/templates/history'
+      preLoaderRoute: typeof ApiPublicTemplatesHistoryRouteImport
+      parentRoute: typeof ApiPublicTemplatesRoute
+    }
     '/api/public/jobs/$id': {
       id: '/api/public/jobs/$id'
       path: '/api/public/jobs/$id'
@@ -421,11 +461,23 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
   AuthenticatedRouteChildren,
 )
 
+interface ApiPublicTemplatesRouteChildren {
+  ApiPublicTemplatesHistoryRoute: typeof ApiPublicTemplatesHistoryRoute
+}
+
+const ApiPublicTemplatesRouteChildren: ApiPublicTemplatesRouteChildren = {
+  ApiPublicTemplatesHistoryRoute: ApiPublicTemplatesHistoryRoute,
+}
+
+const ApiPublicTemplatesRouteWithChildren =
+  ApiPublicTemplatesRoute._addFileChildren(ApiPublicTemplatesRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   DocsRoute: DocsRoute,
   LoginRoute: LoginRoute,
+  TemplatesHistoryRoute: TemplatesHistoryRoute,
   ApiPublicArchiveRoute: ApiPublicArchiveRoute,
   ApiPublicCarouselRoute: ApiPublicCarouselRoute,
   ApiPublicDiscoverRoute: ApiPublicDiscoverRoute,
@@ -436,7 +488,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicQaRoute: ApiPublicQaRoute,
   ApiPublicRecomposeRoute: ApiPublicRecomposeRoute,
   ApiPublicReplicateRoute: ApiPublicReplicateRoute,
-  ApiPublicTemplatesRoute: ApiPublicTemplatesRoute,
+  ApiPublicTemplatesRoute: ApiPublicTemplatesRouteWithChildren,
   ApiPublicUploadRoute: ApiPublicUploadRoute,
   ApiPublicVariantsRoute: ApiPublicVariantsRoute,
   ApiPublicJobsIdRoute: ApiPublicJobsIdRoute,
