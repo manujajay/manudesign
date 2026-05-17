@@ -1098,6 +1098,7 @@ function Gallery() {
 }
 
 function BatchSection({ b }: { b: Batch }) {
+  const styleId = batchIdToStyleId(b.id);
   return (
     <section id={b.id} className="scroll-mt-12">
       <div className="mb-8 border-b border-white/10 pb-5">
@@ -1106,24 +1107,87 @@ function BatchSection({ b }: { b: Batch }) {
         </p>
         <h3 className="mt-2 text-3xl font-medium tracking-[-0.02em]">{b.name}</h3>
         <p className="mt-2 text-white/60 max-w-xl text-sm">{b.tagline}</p>
+        <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[10px] uppercase tracking-[0.15em] text-white/50">
+          <span><span className="text-white/30">Provider</span> <span className="font-mono normal-case tracking-normal text-white/80">{b.provider}</span></span>
+          <span><span className="text-white/30">Model</span> <span className="font-mono normal-case tracking-normal text-white/80">{b.model.split("/").pop()}</span></span>
+        </div>
+        <details className="mt-3 group">
+          <summary className="cursor-pointer text-[10px] uppercase tracking-[0.18em] text-[#c9b8ff]/70 hover:text-[#c9b8ff]">
+            Base prompt ▾
+          </summary>
+          <pre className="mt-2 text-[11px] font-mono text-white/60 whitespace-pre-wrap leading-relaxed max-w-3xl">
+            {b.base_prompt}
+          </pre>
+        </details>
       </div>
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {b.assets.map((a) => (
-          <AssetThumb key={a.id} a={a as Asset} />
+          <AssetCard key={a.id} a={a as Asset} batch={b} styleId={styleId} />
         ))}
       </div>
     </section>
   );
 }
 
-function AssetThumb({ a }: { a: Asset }) {
+function AssetCard({ a, batch, styleId }: { a: Asset; batch: Batch; styleId: MarketingStyleId }) {
+  const aspect = deriveAspect(a.width, a.height);
+  const copy = (a as Asset & { copy?: { eyebrow?: string; headline?: string; sub?: string } }).copy;
   return (
-    <a
-      href={a.image}
-      download
-      className="block rounded-lg overflow-hidden ring-1 ring-white/5 hover:ring-[#c9b8ff]/40 transition"
-    >
-      <img src={a.image} alt={a.title} loading="lazy" className="w-full h-auto block" />
-    </a>
+    <div className="rounded-lg overflow-hidden ring-1 ring-white/5 bg-black/30 flex flex-col">
+      <a href={a.image} download className="block group relative">
+        <img src={a.image} alt={a.title} loading="lazy" className="w-full h-auto block group-hover:opacity-90 transition" />
+        <div className="absolute top-2 right-2 text-[9px] uppercase tracking-[0.15em] font-mono bg-black/60 backdrop-blur px-1.5 py-0.5 rounded text-white/80">
+          {a.format}
+        </div>
+      </a>
+      <div className="p-3 space-y-2 text-xs">
+        <div className="flex items-center gap-2">
+          <h4 className="font-medium text-white/90 truncate flex-1">{a.title}</h4>
+          <span className="text-[9px] font-mono text-white/40">{aspect}</span>
+        </div>
+        {(a as Asset & { composer?: string }).composer && (
+          <span className="inline-block text-[9px] uppercase tracking-[0.15em] px-1.5 py-0.5 rounded bg-white/5 text-[#c9b8ff]/80 font-mono normal-case tracking-normal">
+            {(a as Asset & { composer?: string }).composer}
+          </span>
+        )}
+        {copy && (copy.headline || copy.eyebrow || copy.sub) && (
+          <div className="rounded border border-white/5 bg-black/40 p-2 space-y-0.5">
+            {copy.eyebrow && <p className="text-[9px] uppercase tracking-[0.18em] text-[#ff5a3d]/80">{copy.eyebrow}</p>}
+            {copy.headline && <p className="text-[11px] text-white/90 leading-snug">{copy.headline}</p>}
+            {copy.sub && <p className="text-[10px] text-white/50 leading-snug">{copy.sub}</p>}
+          </div>
+        )}
+        <details>
+          <summary className="text-[9px] uppercase tracking-[0.18em] text-white/40 cursor-pointer hover:text-white/70">Prompt ▾</summary>
+          <p className="mt-1.5 text-[10px] font-mono text-white/60 whitespace-pre-wrap leading-relaxed max-h-40 overflow-y-auto">{a.prompt}</p>
+        </details>
+        <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 text-[9px] uppercase tracking-[0.12em] text-white/35 pt-1 border-t border-white/5">
+          <div><span>Prov</span> <span className="font-mono normal-case tracking-normal text-white/65">{batch.provider}</span></div>
+          <div className="truncate"><span>Model</span> <span className="font-mono normal-case tracking-normal text-white/65">{batch.model.split("/").pop()}</span></div>
+        </div>
+        <div className="flex gap-1.5 pt-1">
+          <button
+            onClick={() => navigator.clipboard.writeText(a.prompt)}
+            className="flex-1 text-[10px] uppercase tracking-[0.15em] px-2 py-1.5 rounded border border-white/15 hover:border-white/40 transition-colors"
+          >
+            ⧉ Copy prompt
+          </button>
+          <button
+            onClick={() => dispatchPrefill({ prompt: a.prompt, styleId, aspect })}
+            className="flex-1 text-[10px] uppercase tracking-[0.15em] px-2 py-1.5 rounded border border-[#ff5a3d]/40 text-[#ff5a3d] hover:bg-[#ff5a3d]/10 transition-colors"
+          >
+            ↑ Use in Studio
+          </button>
+          <a
+            href={a.image}
+            download
+            className="text-[10px] px-2 py-1.5 rounded border border-white/15 hover:border-white/40 transition-colors"
+            aria-label="Download"
+          >
+            ↓
+          </a>
+        </div>
+      </div>
+    </div>
   );
 }
