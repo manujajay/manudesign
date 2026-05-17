@@ -65,7 +65,8 @@ Content-Type: application/json`}</Pre>
             provider: "enum: fal-seedream | lovable-gemini (default)",
             model: "string (default: google/gemini-2.5-flash-image)",
             mediaType: "enum: image (default) | video",
-            overlay: "object (optional) — see Text Overlay schema below",
+            overlay: "object (optional) — single-element text overlay (legacy)",
+            compose: "object (optional) — full editorial template. See Composer below.",
           }}
           response={{
             ok: "true",
@@ -107,7 +108,41 @@ Content-Type: application/json`}</Pre>
         />
 
         <section className="space-y-3 border-t border-border pt-8">
-          <h2 className="text-xl font-semibold">Text overlay schema</h2>
+          <h2 className="text-xl font-semibold">Composer (finished editorial slides)</h2>
+          <p className="text-sm text-muted-foreground">
+            Pass a <code>compose</code> block to get a ready-to-post slide with brand mark,
+            eyebrow tag, sans + italic-serif headline, sub, optional CTA pill, and footer URL —
+            burned onto the generated background. Response gains a <code>composed</code> field
+            with <code>svg</code> (markup) and <code>dataUrl</code> (base64 data URI). Convert
+            SVG → PNG with one line of ImageMagick: <code>magick slide.svg slide.png</code>.
+          </p>
+          <Pre>{`"compose": {
+  "template": "problem_dark",   // hero_light | problem_dark | modules_grid | cta_light | story_dark | story_light
+  "copy": {
+    "brandLead": "the/",                // default "the/"
+    "brandLabel": "AI INTERNSHIP",      // default "AI INTERNSHIP"
+    "eyebrow": "The problem",           // small uppercase tag with dash
+    "headline": "Most teams are stuck\\nabout AI.",  // use \\n for line breaks
+    "accent": "talking",                // rendered italic-serif inside the headline
+    "sub": "We get them shipping in weeks, not quarters.",
+    "footerUrl": "theaiinternship.com",
+    "ctaLabel": "theaiinternship.com",  // adds CTA pill (cta_light, story_*)
+    "steps": [                          // for modules_grid only
+      { "num": "01", "title": "Assess", "sub": "Map team gaps" },
+      { "num": "02", "title": "Build",  "sub": "Hands-on with your codebase" },
+      { "num": "03", "title": "Ship",   "sub": "Production AI in weeks" }
+    ]
+  }
+}`}</Pre>
+          <p className="text-xs text-muted-foreground">
+            Templates ending in <code>_dark</code> use white text + lavender accent; <code>_light</code> use
+            deep-navy text + indigo accent. <code>story_*</code> templates assume 9:16; others use the request's
+            <code>aspect</code> (4:5 default). Aspect is also overridden by <code>marketingStyle</code> when set.
+          </p>
+        </section>
+
+        <section className="space-y-3 border-t border-border pt-8">
+          <h2 className="text-xl font-semibold">Text overlay schema (legacy, single element)</h2>
           <p className="text-sm text-muted-foreground">
             Pass <code>overlay</code> with any generate request. We echo the resolved overlay
             back in <code>settings.resolved.overlay</code> so your caller can rasterize it
