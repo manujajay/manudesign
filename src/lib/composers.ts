@@ -283,8 +283,8 @@ export function renderCompositionSvg(
   const innerW = w - PAD * 2;
   let trySize = HEAD_SIZE_BASE;
   let headOut = headlineBlock(PAD, HEAD_TOP, template, copy.headline, copy.accent, trySize, innerW, LINE_HEIGHT);
-  while (headOut.lineCount > HEAD_MAX_LINES && trySize > 72) {
-    trySize -= 8;
+  while (headOut.lineCount > HEAD_MAX_LINES && trySize > 56) {
+    trySize -= 6;
     headOut = headlineBlock(PAD, HEAD_TOP, template, copy.headline, copy.accent, trySize, innerW, LINE_HEIGHT);
   }
   const HEAD_SIZE = headOut.sizePx;
