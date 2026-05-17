@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SlideInputSchema, runSlideGeneration } from "@/lib/generate.core";
-import { logGeneration } from "@/lib/generation-log.server";
+import { logGeneration, extractRequestMeta, artifactFromResult } from "@/lib/generation-log.server";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
