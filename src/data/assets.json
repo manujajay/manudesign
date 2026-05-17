@@ -1,166 +1,422 @@
 {
-  "base_prompt_suffix": "Editorial fine-art photograph for a premium AI education brand. Award-winning, cinematic, museum-quality, magazine cover energy. Crisp medium-format detail, subtle natural grain. Absolutely no text, no letters, no numbers, no signs, no logos, no posters, no watermarks anywhere in the image.",
-  "provider": "fal.ai",
-  "assets": [
+  "batches": [
     {
-      "id": "01_hero",
-      "title": "Hero \u2014 brand statement",
-      "width": 1080,
-      "height": 1350,
-      "format": "1080\u00d71350",
-      "composer": "hero_light",
-      "model": "seedream/v4/text-to-image",
-      "prompt": "Sculptural editorial portrait of a young woman in profile, eyes closed, bathed in painterly chromatic light \u2014 a soft gradient of peach, lavender and cream washes across her face like a James Turrell installation. Pale concrete backdrop, large empty area top-left for typography, shallow depth of field, soft skin texture, fashion editorial in the style of Pieter Hugo meets Tim Walker. Editorial fine-art photograph for a premium AI education brand. Award-winning, cinematic, museum-quality, magazine cover energy. Crisp medium-format detail, subtle natural grain. Absolutely no text, no letters, no numbers, no signs, no logos, no posters, no watermarks anywhere in the image.",
-      "image": "/assets/gallery/01_hero.png",
-      "copy": {
-        "eyebrow": "Training the AI-native workforce",
-        "headline": "We train ambitious people to build with AI.",
-        "sub": "Custom programs built around your stack, your goals, and your team."
-      }
+      "id": "editorial_chromatic",
+      "name": "Editorial Chromatic",
+      "tagline": "Painterly light, soft pastels, cinematic portraits.",
+      "model": "fal-ai/bytedance/seedream/v4/text-to-image",
+      "provider": "fal.ai",
+      "base_prompt": "Editorial fine-art photograph for a premium AI education brand. Award-winning, cinematic, museum-quality, magazine cover energy. Crisp medium-format detail, subtle natural grain. Absolutely no text, no letters, no numbers, no signs, no logos, no posters, no watermarks anywhere in the image.",
+      "assets": [
+        {
+          "id": "01_hero",
+          "title": "Hero \u2014 brand statement",
+          "format": "1080\u00d71350",
+          "width": 1080,
+          "height": 1350,
+          "composer": "hero_light",
+          "prompt": "Sculptural editorial portrait of a young woman in profile, eyes closed, bathed in painterly chromatic light \u2014 a soft gradient of peach, lavender and cream washes across her face like a James Turrell installation. Pale concrete backdrop, large empty area top-left for typography, shallow depth of field, soft skin texture, fashion editorial in the style of Pieter Hugo meets Tim Walker. Editorial fine-art photograph for a premium AI education brand. Award-winning, cinematic, museum-quality, magazine cover energy. Crisp medium-format detail, subtle natural grain. Absolutely no text, no letters, no numbers, no signs, no logos, no posters, no watermarks anywhere in the image.",
+          "image": "/assets/gallery/01_hero.png",
+          "copy": {
+            "eyebrow": "Training the AI-native workforce",
+            "headline": "We train ambitious people to build with AI.",
+            "sub": "Custom programs built around your stack, your goals, and your team."
+          }
+        },
+        {
+          "id": "02_problem",
+          "title": "Problem \u2014 dark architectural",
+          "format": "1080\u00d71350",
+          "width": 1080,
+          "height": 1350,
+          "composer": "problem_dark",
+          "prompt": "Abstract long-exposure photograph: ribbons of warm amber light streaking through a deep indigo void, like car taillights inside a black tunnel, diagonal motion across the frame, lots of pitch-black negative space in the upper third, ultra cinematic, Wong Kar-wai color grading, dreamy bokeh. Editorial fine-art photograph for a premium AI education brand. Award-winning, cinematic, museum-quality, magazine cover energy. Crisp medium-format detail, subtle natural grain. Absolutely no text, no letters, no numbers, no signs, no logos, no posters, no watermarks anywhere in the image.",
+          "image": "/assets/gallery/02_problem.png",
+          "copy": {
+            "eyebrow": "The problem",
+            "headline": "Most teams are stuck talking about AI.",
+            "sub": "We get them shipping production AI \u2014 in weeks, not quarters."
+          }
+        },
+        {
+          "id": "03_stat",
+          "title": "Stat card \u2014 10K+ trained",
+          "format": "1080\u00d71350",
+          "width": 1080,
+          "height": 1350,
+          "composer": "stat_card",
+          "prompt": "Minimal sculptural still-life: a single tall glossy lavender column casting a long hard shadow across a saturated peach-cream gradient background, directional sunlight, Bauhaus geometric simplicity, lots of clean color-blocked negative space top and right, shot like a Carl Kleiner editorial. Editorial fine-art photograph for a premium AI education brand. Award-winning, cinematic, museum-quality, magazine cover energy. Crisp medium-format detail, subtle natural grain. Absolutely no text, no letters, no numbers, no signs, no logos, no posters, no watermarks anywhere in the image.",
+          "image": "/assets/gallery/03_stat.png",
+          "copy": {
+            "eyebrow": "By the numbers",
+            "headline": "10K+ professionals trained",
+            "sub": "Engineers, PMs and leaders shipping real AI at the world's most ambitious companies."
+          }
+        },
+        {
+          "id": "04_modules",
+          "title": "How it works \u2014 3 modules",
+          "format": "1080\u00d71350",
+          "width": 1080,
+          "height": 1350,
+          "composer": "modules_grid",
+          "prompt": "Three blurred silhouettes of people walking through a sunlit corridor of stacked translucent colored glass panels \u2014 peach, lavender, and amber \u2014 long shadows on a pale terrazzo floor, dreamy and abstract, Andreas Gursky scale, lots of negative space at top. Editorial fine-art photograph for a premium AI education brand. Award-winning, cinematic, museum-quality, magazine cover energy. Crisp medium-format detail, subtle natural grain. Absolutely no text, no letters, no numbers, no signs, no logos, no posters, no watermarks anywhere in the image.",
+          "image": "/assets/gallery/04_modules.png",
+          "copy": {
+            "eyebrow": "How it works",
+            "headline": "Custom programs, built for your stack.",
+            "sub": "01 Assess \u00b7 02 Build \u00b7 03 Ship"
+          }
+        },
+        {
+          "id": "05_cta",
+          "title": "CTA \u2014 book a call",
+          "format": "1080\u00d71350",
+          "width": 1080,
+          "height": 1350,
+          "composer": "cta_light",
+          "prompt": "A single open hand reaching upward into a beam of warm amber light, fingers backlit and almost translucent, deep cream-to-rose gradient backdrop, painterly Caravaggio lighting, surreal and hopeful, lots of soft empty backdrop on the left for typography. Editorial fine-art photograph for a premium AI education brand. Award-winning, cinematic, museum-quality, magazine cover energy. Crisp medium-format detail, subtle natural grain. Absolutely no text, no letters, no numbers, no signs, no logos, no posters, no watermarks anywhere in the image.",
+          "image": "/assets/gallery/05_cta.png",
+          "copy": {
+            "eyebrow": "Start",
+            "headline": "Book a discovery call.",
+            "sub": "30 minutes. We'll map the program to your team."
+          }
+        },
+        {
+          "id": "06_trusted",
+          "title": "Trusted by \u2014 logo wall",
+          "format": "1080\u00d71080",
+          "width": 1080,
+          "height": 1080,
+          "composer": "trusted_by",
+          "prompt": null,
+          "image": "/assets/gallery/06_trusted.png",
+          "copy": {
+            "eyebrow": "Trusted at",
+            "headline": "The world's most ambitious companies.",
+            "sub": "Google \u00b7 Amazon \u00b7 Microsoft \u00b7 Stanford \u00b7 MIT \u00b7 Oxford \u00b7 Cambridge \u00b7 Harvard \u00b7 Wise"
+          }
+        },
+        {
+          "id": "07_quote",
+          "title": "Pull quote \u2014 Capital One",
+          "format": "1080\u00d71080",
+          "width": 1080,
+          "height": 1080,
+          "composer": "quote_card",
+          "prompt": "Tight detail of hands typing on a vintage matte-cream keyboard, lit by a single warm window beam, dust particles visible in the light, the rest of the frame fading into deep navy shadow, painterly, cinematic, Roger Deakins lighting. Editorial fine-art photograph for a premium AI education brand. Award-winning, cinematic, museum-quality, magazine cover energy. Crisp medium-format detail, subtle natural grain. Absolutely no text, no letters, no numbers, no signs, no logos, no posters, no watermarks anywhere in the image.",
+          "image": "/assets/gallery/07_quote.png",
+          "copy": {
+            "eyebrow": "Case study \u2014 Capital One",
+            "headline": "\u201cShipped our first production AI feature in 6 weeks \u2014 what previously took us 9 months.\u201d",
+            "sub": "\u2014 Engineering Lead, Capital One"
+          }
+        },
+        {
+          "id": "08_story_hero",
+          "title": "Story cover \u2014 gradient",
+          "format": "1080\u00d71920",
+          "width": 1080,
+          "height": 1920,
+          "composer": "story_dark",
+          "prompt": "Vertical abstract photograph: a smooth color-field gradient flowing from deep indigo at top through electric magenta to warm amber at bottom, with subtle film-grain and a single bright lens flare halfway down, otherworldly and futuristic, in the style of Rothko meets modern editorial cover. Editorial fine-art photograph for a premium AI education brand. Award-winning, cinematic, museum-quality, magazine cover energy. Crisp medium-format detail, subtle natural grain. Absolutely no text, no letters, no numbers, no signs, no logos, no posters, no watermarks anywhere in the image.",
+          "image": "/assets/gallery/08_story_hero.png",
+          "copy": {
+            "eyebrow": "Now enrolling",
+            "headline": "We train the humans behind the AI.",
+            "sub": "theaiinternship.com"
+          }
+        },
+        {
+          "id": "09_story_course",
+          "title": "Story cover \u2014 Q3 cohort",
+          "format": "1080\u00d71920",
+          "width": 1080,
+          "height": 1920,
+          "composer": "story_light",
+          "prompt": "Vertical kinetic portrait of a young professional captured mid-stride in long exposure \u2014 soft motion smear of cream blazer against a clean concrete wall, single shaft of golden hour sunlight, lots of empty wall space above the figure, fashion editorial energy. Editorial fine-art photograph for a premium AI education brand. Award-winning, cinematic, museum-quality, magazine cover energy. Crisp medium-format detail, subtle natural grain. Absolutely no text, no letters, no numbers, no signs, no logos, no posters, no watermarks anywhere in the image.",
+          "image": "/assets/gallery/09_story_course.png",
+          "copy": {
+            "eyebrow": "Q3 cohort \u2014 now open",
+            "headline": "From prompt-curious to production-ready in 8 weeks.",
+            "sub": "Live cohorts \u00b7 build on your stack \u00b7 ship real features"
+          }
+        },
+        {
+          "id": "10_linkedin",
+          "title": "LinkedIn banner",
+          "format": "1200\u00d7628",
+          "width": 1200,
+          "height": 628,
+          "composer": "linkedin_wide",
+          "prompt": "Wide minimal abstract: a smooth horizontal color gradient flowing from cream on the left through soft lavender to deep indigo on the right, with subtle painterly brush texture and grain, museum poster energy. Editorial fine-art photograph for a premium AI education brand. Award-winning, cinematic, museum-quality, magazine cover energy. Crisp medium-format detail, subtle natural grain. Absolutely no text, no letters, no numbers, no signs, no logos, no posters, no watermarks anywhere in the image.",
+          "image": "/assets/gallery/10_linkedin.png",
+          "copy": {
+            "eyebrow": "For enterprise teams",
+            "headline": "Ship production AI in weeks.",
+            "sub": "Custom upskilling for engineering, product and leadership teams."
+          }
+        }
+      ]
     },
     {
-      "id": "02_problem",
-      "title": "Problem \u2014 dark architectural",
-      "width": 1080,
-      "height": 1350,
-      "format": "1080\u00d71350",
-      "composer": "problem_dark",
-      "model": "seedream/v4/text-to-image",
-      "prompt": "Abstract long-exposure photograph: ribbons of warm amber light streaking through a deep indigo void, like car taillights inside a black tunnel, diagonal motion across the frame, lots of pitch-black negative space in the upper third, ultra cinematic, Wong Kar-wai color grading, dreamy bokeh. Editorial fine-art photograph for a premium AI education brand. Award-winning, cinematic, museum-quality, magazine cover energy. Crisp medium-format detail, subtle natural grain. Absolutely no text, no letters, no numbers, no signs, no logos, no posters, no watermarks anywhere in the image.",
-      "image": "/assets/gallery/02_problem.png",
-      "copy": {
-        "eyebrow": "The problem",
-        "headline": "Most teams are stuck talking about AI.",
-        "sub": "We get them shipping production AI \u2014 in weeks, not quarters."
-      }
+      "id": "brutalist_mono",
+      "name": "Brutalist Mono",
+      "tagline": "High-contrast black & white. Concrete, shadow, silence.",
+      "model": "google/imagen + bytedance seedream (Lovable AI Gateway, standard tier)",
+      "provider": "lovable-ai-gateway",
+      "base_prompt": "Editorial fine-art photograph for a premium AI education brand. Award-winning, museum-quality, magazine cover energy. Crisp medium-format detail. Absolutely no text, no letters, no numbers, no logos, no signs, no watermarks anywhere in the image.",
+      "style_clause": "High-contrast black and white photograph, deep blacks and bright whites, brutalist architecture, raw concrete, harsh directional sunlight, sharp geometric shadows, minimal composition, in the style of Hiroshi Sugimoto meets Peter Zumthor, monochromatic, no color. ",
+      "assets": [
+        {
+          "id": "brutalist_mono_01_hero_light",
+          "title": "Brutalist Mono \u2014 hero light",
+          "format": "1080\u00d71350",
+          "width": 1080,
+          "height": 1350,
+          "composer": "hero_light",
+          "prompt": "High-contrast black and white photograph, deep blacks and bright whites, brutalist architecture, raw concrete, harsh directional sunlight, sharp geometric shadows, minimal composition, in the style of Hiroshi Sugimoto meets Peter Zumthor, monochromatic, no color. single human figure dwarfed by a massive concrete monolith, lots of empty sky for typography. Editorial fine-art photograph for a premium AI education brand. Award-winning, museum-quality, magazine cover energy. Crisp medium-format detail. Absolutely no text, no letters, no numbers, no logos, no signs, no watermarks anywhere in the image.",
+          "image": "/assets/gallery/v2/brutalist_mono_01_hero_light.png",
+          "copy": {
+            "eyebrow": "Training the AI-native workforce",
+            "headline": "We train ambitious people to build with AI.",
+            "sub": "Custom programs built around your stack."
+          }
+        },
+        {
+          "id": "brutalist_mono_02_problem_dark",
+          "title": "Brutalist Mono \u2014 problem dark",
+          "format": "1080\u00d71350",
+          "width": 1080,
+          "height": 1350,
+          "composer": "problem_dark",
+          "prompt": "High-contrast black and white photograph, deep blacks and bright whites, brutalist architecture, raw concrete, harsh directional sunlight, sharp geometric shadows, minimal composition, in the style of Hiroshi Sugimoto meets Peter Zumthor, monochromatic, no color. close-up of cracked concrete texture with a single razor-thin shadow slicing diagonally across the frame, ultra minimal. Editorial fine-art photograph for a premium AI education brand. Award-winning, museum-quality, magazine cover energy. Crisp medium-format detail. Absolutely no text, no letters, no numbers, no logos, no signs, no watermarks anywhere in the image.",
+          "image": "/assets/gallery/v2/brutalist_mono_02_problem_dark.png",
+          "copy": {
+            "eyebrow": "The problem",
+            "headline": "Most teams are stuck talking about AI.",
+            "sub": "We get them shipping in weeks, not quarters."
+          }
+        },
+        {
+          "id": "brutalist_mono_03_stat_card",
+          "title": "Brutalist Mono \u2014 stat card",
+          "format": "1080\u00d71350",
+          "width": 1080,
+          "height": 1350,
+          "composer": "stat_card",
+          "prompt": "High-contrast black and white photograph, deep blacks and bright whites, brutalist architecture, raw concrete, harsh directional sunlight, sharp geometric shadows, minimal composition, in the style of Hiroshi Sugimoto meets Peter Zumthor, monochromatic, no color. tall single concrete column casting a long hard shadow across a polished floor, vast empty negative space top and right. Editorial fine-art photograph for a premium AI education brand. Award-winning, museum-quality, magazine cover energy. Crisp medium-format detail. Absolutely no text, no letters, no numbers, no logos, no signs, no watermarks anywhere in the image.",
+          "image": "/assets/gallery/v2/brutalist_mono_03_stat_card.png",
+          "copy": {
+            "eyebrow": "By the numbers",
+            "headline": "10K+ professionals trained",
+            "sub": "Engineers, PMs and leaders shipping real AI."
+          }
+        },
+        {
+          "id": "brutalist_mono_04_cta_light",
+          "title": "Brutalist Mono \u2014 cta light",
+          "format": "1080\u00d71350",
+          "width": 1080,
+          "height": 1350,
+          "composer": "cta_light",
+          "prompt": "High-contrast black and white photograph, deep blacks and bright whites, brutalist architecture, raw concrete, harsh directional sunlight, sharp geometric shadows, minimal composition, in the style of Hiroshi Sugimoto meets Peter Zumthor, monochromatic, no color. an open doorway in a concrete wall flooded with bright white light, silhouette of a hand reaching through. Editorial fine-art photograph for a premium AI education brand. Award-winning, museum-quality, magazine cover energy. Crisp medium-format detail. Absolutely no text, no letters, no numbers, no logos, no signs, no watermarks anywhere in the image.",
+          "image": "/assets/gallery/v2/brutalist_mono_04_cta_light.png",
+          "copy": {
+            "eyebrow": "Start",
+            "headline": "Book a discovery call.",
+            "sub": "30 minutes. We'll map the program to your team."
+          }
+        },
+        {
+          "id": "brutalist_mono_05_story_light",
+          "title": "Brutalist Mono \u2014 story light",
+          "format": "1080\u00d71920",
+          "width": 1080,
+          "height": 1920,
+          "composer": "story_light",
+          "prompt": "High-contrast black and white photograph, deep blacks and bright whites, brutalist architecture, raw concrete, harsh directional sunlight, sharp geometric shadows, minimal composition, in the style of Hiroshi Sugimoto meets Peter Zumthor, monochromatic, no color. vertical brutalist staircase climbing into bright white light from below, lone figure walking up, lots of empty wall space above. Editorial fine-art photograph for a premium AI education brand. Award-winning, museum-quality, magazine cover energy. Crisp medium-format detail. Absolutely no text, no letters, no numbers, no logos, no signs, no watermarks anywhere in the image.",
+          "image": "/assets/gallery/v2/brutalist_mono_05_story_light.png",
+          "copy": {
+            "eyebrow": "Q3 cohort \u2014 now open",
+            "headline": "From prompt-curious to production-ready in 8 weeks.",
+            "sub": "Live cohorts \u00b7 your stack \u00b7 real features"
+          }
+        }
+      ]
     },
     {
-      "id": "03_stat",
-      "title": "Stat card \u2014 10K+ trained",
-      "width": 1080,
-      "height": 1350,
-      "format": "1080\u00d71350",
-      "composer": "stat_card",
-      "model": "seedream/v4/text-to-image",
-      "prompt": "Minimal sculptural still-life: a single tall glossy lavender column casting a long hard shadow across a saturated peach-cream gradient background, directional sunlight, Bauhaus geometric simplicity, lots of clean color-blocked negative space top and right, shot like a Carl Kleiner editorial. Editorial fine-art photograph for a premium AI education brand. Award-winning, cinematic, museum-quality, magazine cover energy. Crisp medium-format detail, subtle natural grain. Absolutely no text, no letters, no numbers, no signs, no logos, no posters, no watermarks anywhere in the image.",
-      "image": "/assets/gallery/03_stat.png",
-      "copy": {
-        "eyebrow": "By the numbers",
-        "headline": "10K+ professionals trained",
-        "sub": "Engineers, PMs and leaders shipping real AI at the world's most ambitious companies."
-      }
+      "id": "vapor_chrome",
+      "name": "Vapor Chrome",
+      "tagline": "Iridescent Y2K. Liquid metal, holographic gradients.",
+      "model": "google/imagen + bytedance seedream (Lovable AI Gateway, standard tier)",
+      "provider": "lovable-ai-gateway",
+      "base_prompt": "Editorial fine-art photograph for a premium AI education brand. Award-winning, museum-quality, magazine cover energy. Crisp medium-format detail. Absolutely no text, no letters, no numbers, no logos, no signs, no watermarks anywhere in the image.",
+      "style_clause": "Iridescent chromatic photograph, liquid metal surface, holographic rainbow gradients shifting from cyan to magenta to gold, soft chrome reflections, Y2K futurism, dreamy and otherworldly, in the style of Jonas Lindstroem meets Apple Vision Pro marketing. ",
+      "assets": [
+        {
+          "id": "vapor_chrome_01_hero_light",
+          "title": "Vapor Chrome \u2014 hero light",
+          "format": "1080\u00d71350",
+          "width": 1080,
+          "height": 1350,
+          "composer": "hero_light",
+          "prompt": "Iridescent chromatic photograph, liquid metal surface, holographic rainbow gradients shifting from cyan to magenta to gold, soft chrome reflections, Y2K futurism, dreamy and otherworldly, in the style of Jonas Lindstroem meets Apple Vision Pro marketing. abstract liquid chrome surface rippling with iridescent rainbow reflections, soft focus, large empty area top-left for typography. Editorial fine-art photograph for a premium AI education brand. Award-winning, museum-quality, magazine cover energy. Crisp medium-format detail. Absolutely no text, no letters, no numbers, no logos, no signs, no watermarks anywhere in the image.",
+          "image": "/assets/gallery/v2/vapor_chrome_01_hero_light.png",
+          "copy": {
+            "eyebrow": "Training the AI-native workforce",
+            "headline": "We train ambitious people to build with AI.",
+            "sub": "Custom programs built around your stack."
+          }
+        },
+        {
+          "id": "vapor_chrome_02_problem_dark",
+          "title": "Vapor Chrome \u2014 problem dark",
+          "format": "1080\u00d71350",
+          "width": 1080,
+          "height": 1350,
+          "composer": "problem_dark",
+          "prompt": "Iridescent chromatic photograph, liquid metal surface, holographic rainbow gradients shifting from cyan to magenta to gold, soft chrome reflections, Y2K futurism, dreamy and otherworldly, in the style of Jonas Lindstroem meets Apple Vision Pro marketing. deep void with a single floating chrome orb reflecting iridescent gradients, lots of dark negative space in upper third. Editorial fine-art photograph for a premium AI education brand. Award-winning, museum-quality, magazine cover energy. Crisp medium-format detail. Absolutely no text, no letters, no numbers, no logos, no signs, no watermarks anywhere in the image.",
+          "image": "/assets/gallery/v2/vapor_chrome_02_problem_dark.png",
+          "copy": {
+            "eyebrow": "The problem",
+            "headline": "Most teams are stuck talking about AI.",
+            "sub": "We get them shipping in weeks, not quarters."
+          }
+        },
+        {
+          "id": "vapor_chrome_03_stat_card",
+          "title": "Vapor Chrome \u2014 stat card",
+          "format": "1080\u00d71350",
+          "width": 1080,
+          "height": 1350,
+          "composer": "stat_card",
+          "prompt": "Iridescent chromatic photograph, liquid metal surface, holographic rainbow gradients shifting from cyan to magenta to gold, soft chrome reflections, Y2K futurism, dreamy and otherworldly, in the style of Jonas Lindstroem meets Apple Vision Pro marketing. single tall chrome obelisk on a holographic gradient floor, soft pastel sky background, lots of clean negative space top and right. Editorial fine-art photograph for a premium AI education brand. Award-winning, museum-quality, magazine cover energy. Crisp medium-format detail. Absolutely no text, no letters, no numbers, no logos, no signs, no watermarks anywhere in the image.",
+          "image": "/assets/gallery/v2/vapor_chrome_03_stat_card.png",
+          "copy": {
+            "eyebrow": "By the numbers",
+            "headline": "10K+ professionals trained",
+            "sub": "Engineers, PMs and leaders shipping real AI."
+          }
+        },
+        {
+          "id": "vapor_chrome_04_cta_light",
+          "title": "Vapor Chrome \u2014 cta light",
+          "format": "1080\u00d71350",
+          "width": 1080,
+          "height": 1350,
+          "composer": "cta_light",
+          "prompt": "Iridescent chromatic photograph, liquid metal surface, holographic rainbow gradients shifting from cyan to magenta to gold, soft chrome reflections, Y2K futurism, dreamy and otherworldly, in the style of Jonas Lindstroem meets Apple Vision Pro marketing. single open hand made of liquid chrome reaching upward, iridescent reflections, soft pastel gradient backdrop, empty left side. Editorial fine-art photograph for a premium AI education brand. Award-winning, museum-quality, magazine cover energy. Crisp medium-format detail. Absolutely no text, no letters, no numbers, no logos, no signs, no watermarks anywhere in the image.",
+          "image": "/assets/gallery/v2/vapor_chrome_04_cta_light.png",
+          "copy": {
+            "eyebrow": "Start",
+            "headline": "Book a discovery call.",
+            "sub": "30 minutes. We'll map the program to your team."
+          }
+        },
+        {
+          "id": "vapor_chrome_05_story_light",
+          "title": "Vapor Chrome \u2014 story light",
+          "format": "1080\u00d71920",
+          "width": 1080,
+          "height": 1920,
+          "composer": "story_light",
+          "prompt": "Iridescent chromatic photograph, liquid metal surface, holographic rainbow gradients shifting from cyan to magenta to gold, soft chrome reflections, Y2K futurism, dreamy and otherworldly, in the style of Jonas Lindstroem meets Apple Vision Pro marketing. vertical iridescent gradient column flowing from cyan at top through magenta to gold at bottom, smooth chrome texture, futuristic. Editorial fine-art photograph for a premium AI education brand. Award-winning, museum-quality, magazine cover energy. Crisp medium-format detail. Absolutely no text, no letters, no numbers, no logos, no signs, no watermarks anywhere in the image.",
+          "image": "/assets/gallery/v2/vapor_chrome_05_story_light.png",
+          "copy": {
+            "eyebrow": "Q3 cohort \u2014 now open",
+            "headline": "From prompt-curious to production-ready in 8 weeks.",
+            "sub": "Live cohorts \u00b7 your stack \u00b7 real features"
+          }
+        }
+      ]
     },
     {
-      "id": "04_modules",
-      "title": "How it works \u2014 3 modules",
-      "width": 1080,
-      "height": 1350,
-      "format": "1080\u00d71350",
-      "composer": "modules_grid",
-      "model": "seedream/v4/text-to-image",
-      "prompt": "Three blurred silhouettes of people walking through a sunlit corridor of stacked translucent colored glass panels \u2014 peach, lavender, and amber \u2014 long shadows on a pale terrazzo floor, dreamy and abstract, Andreas Gursky scale, lots of negative space at top. Editorial fine-art photograph for a premium AI education brand. Award-winning, cinematic, museum-quality, magazine cover energy. Crisp medium-format detail, subtle natural grain. Absolutely no text, no letters, no numbers, no signs, no logos, no posters, no watermarks anywhere in the image.",
-      "image": "/assets/gallery/04_modules.png",
-      "copy": {
-        "eyebrow": "How it works",
-        "headline": "Custom programs, built for your stack.",
-        "sub": "01 Assess \u00b7 02 Build \u00b7 03 Ship"
-      }
-    },
-    {
-      "id": "05_cta",
-      "title": "CTA \u2014 book a call",
-      "width": 1080,
-      "height": 1350,
-      "format": "1080\u00d71350",
-      "composer": "cta_light",
-      "model": "seedream/v4/text-to-image",
-      "prompt": "A single open hand reaching upward into a beam of warm amber light, fingers backlit and almost translucent, deep cream-to-rose gradient backdrop, painterly Caravaggio lighting, surreal and hopeful, lots of soft empty backdrop on the left for typography. Editorial fine-art photograph for a premium AI education brand. Award-winning, cinematic, museum-quality, magazine cover energy. Crisp medium-format detail, subtle natural grain. Absolutely no text, no letters, no numbers, no signs, no logos, no posters, no watermarks anywhere in the image.",
-      "image": "/assets/gallery/05_cta.png",
-      "copy": {
-        "eyebrow": "Start",
-        "headline": "Book a discovery call.",
-        "sub": "30 minutes. We'll map the program to your team."
-      }
-    },
-    {
-      "id": "06_trusted",
-      "title": "Trusted by \u2014 logo wall",
-      "width": 1080,
-      "height": 1080,
-      "format": "1080\u00d71080",
-      "composer": "trusted_by",
-      "model": "compose-only (no AI bg)",
-      "prompt": null,
-      "image": "/assets/gallery/06_trusted.png",
-      "copy": {
-        "eyebrow": "Trusted at",
-        "headline": "The world's most ambitious companies.",
-        "sub": "Google \u00b7 Amazon \u00b7 Microsoft \u00b7 Stanford \u00b7 MIT \u00b7 Oxford \u00b7 Cambridge \u00b7 Harvard \u00b7 Wise"
-      }
-    },
-    {
-      "id": "07_quote",
-      "title": "Pull quote \u2014 Capital One",
-      "width": 1080,
-      "height": 1080,
-      "format": "1080\u00d71080",
-      "composer": "quote_card",
-      "model": "seedream/v4/text-to-image",
-      "prompt": "Tight detail of hands typing on a vintage matte-cream keyboard, lit by a single warm window beam, dust particles visible in the light, the rest of the frame fading into deep navy shadow, painterly, cinematic, Roger Deakins lighting. Editorial fine-art photograph for a premium AI education brand. Award-winning, cinematic, museum-quality, magazine cover energy. Crisp medium-format detail, subtle natural grain. Absolutely no text, no letters, no numbers, no signs, no logos, no posters, no watermarks anywhere in the image.",
-      "image": "/assets/gallery/07_quote.png",
-      "copy": {
-        "eyebrow": "Case study \u2014 Capital One",
-        "headline": "\u201cShipped our first production AI feature in 6 weeks \u2014 what previously took us 9 months.\u201d",
-        "sub": "\u2014 Engineering Lead, Capital One"
-      }
-    },
-    {
-      "id": "08_story_hero",
-      "title": "Story cover \u2014 gradient",
-      "width": 1080,
-      "height": 1920,
-      "format": "1080\u00d71920",
-      "composer": "story_dark",
-      "model": "seedream/v4/text-to-image",
-      "prompt": "Vertical abstract photograph: a smooth color-field gradient flowing from deep indigo at top through electric magenta to warm amber at bottom, with subtle film-grain and a single bright lens flare halfway down, otherworldly and futuristic, in the style of Rothko meets modern editorial cover. Editorial fine-art photograph for a premium AI education brand. Award-winning, cinematic, museum-quality, magazine cover energy. Crisp medium-format detail, subtle natural grain. Absolutely no text, no letters, no numbers, no signs, no logos, no posters, no watermarks anywhere in the image.",
-      "image": "/assets/gallery/08_story_hero.png",
-      "copy": {
-        "eyebrow": "Now enrolling",
-        "headline": "We train the humans behind the AI.",
-        "sub": "theaiinternship.com"
-      }
-    },
-    {
-      "id": "09_story_course",
-      "title": "Story cover \u2014 Q3 cohort",
-      "width": 1080,
-      "height": 1920,
-      "format": "1080\u00d71920",
-      "composer": "story_light",
-      "model": "seedream/v4/text-to-image",
-      "prompt": "Vertical kinetic portrait of a young professional captured mid-stride in long exposure \u2014 soft motion smear of cream blazer against a clean concrete wall, single shaft of golden hour sunlight, lots of empty wall space above the figure, fashion editorial energy. Editorial fine-art photograph for a premium AI education brand. Award-winning, cinematic, museum-quality, magazine cover energy. Crisp medium-format detail, subtle natural grain. Absolutely no text, no letters, no numbers, no signs, no logos, no posters, no watermarks anywhere in the image.",
-      "image": "/assets/gallery/09_story_course.png",
-      "copy": {
-        "eyebrow": "Q3 cohort \u2014 now open",
-        "headline": "From prompt-curious to production-ready in 8 weeks.",
-        "sub": "Live cohorts \u00b7 build on your stack \u00b7 ship real features"
-      }
-    },
-    {
-      "id": "10_linkedin",
-      "title": "LinkedIn banner",
-      "width": 1200,
-      "height": 628,
-      "format": "1200\u00d7628",
-      "composer": "linkedin_wide",
-      "model": "seedream/v4/text-to-image",
-      "prompt": "Wide minimal abstract: a smooth horizontal color gradient flowing from cream on the left through soft lavender to deep indigo on the right, with subtle painterly brush texture and grain, museum poster energy. Editorial fine-art photograph for a premium AI education brand. Award-winning, cinematic, museum-quality, magazine cover energy. Crisp medium-format detail, subtle natural grain. Absolutely no text, no letters, no numbers, no signs, no logos, no posters, no watermarks anywhere in the image.",
-      "image": "/assets/gallery/10_linkedin.png",
-      "copy": {
-        "eyebrow": "For enterprise teams",
-        "headline": "Ship production AI in weeks.",
-        "sub": "Custom upskilling for engineering, product and leadership teams."
-      }
+      "id": "warm_analog",
+      "name": "Warm Analog Film",
+      "tagline": "Kodak Portra 400. Golden hour. Soft grain.",
+      "model": "google/imagen + bytedance seedream (Lovable AI Gateway, standard tier)",
+      "provider": "lovable-ai-gateway",
+      "base_prompt": "Editorial fine-art photograph for a premium AI education brand. Award-winning, museum-quality, magazine cover energy. Crisp medium-format detail. Absolutely no text, no letters, no numbers, no logos, no signs, no watermarks anywhere in the image.",
+      "style_clause": "Shot on Kodak Portra 400 35mm film, warm golden hour sunlight, soft pastel pinks and creamy yellows, visible film grain, dreamy shallow depth of field, nostalgic and intimate, in the style of Petra Collins meets Wes Anderson. ",
+      "assets": [
+        {
+          "id": "warm_analog_01_hero_light",
+          "title": "Warm Analog Film \u2014 hero light",
+          "format": "1080\u00d71350",
+          "width": 1080,
+          "height": 1350,
+          "composer": "hero_light",
+          "prompt": "Shot on Kodak Portra 400 35mm film, warm golden hour sunlight, soft pastel pinks and creamy yellows, visible film grain, dreamy shallow depth of field, nostalgic and intimate, in the style of Petra Collins meets Wes Anderson. soft-focus portrait of a young person in a cream linen shirt facing a sunlit window, golden hour, lots of empty wall above. Editorial fine-art photograph for a premium AI education brand. Award-winning, museum-quality, magazine cover energy. Crisp medium-format detail. Absolutely no text, no letters, no numbers, no logos, no signs, no watermarks anywhere in the image.",
+          "image": "/assets/gallery/v2/warm_analog_01_hero_light.png",
+          "copy": {
+            "eyebrow": "Training the AI-native workforce",
+            "headline": "We train ambitious people to build with AI.",
+            "sub": "Custom programs built around your stack."
+          }
+        },
+        {
+          "id": "warm_analog_02_problem_dark",
+          "title": "Warm Analog Film \u2014 problem dark",
+          "format": "1080\u00d71350",
+          "width": 1080,
+          "height": 1350,
+          "composer": "problem_dark",
+          "prompt": "Shot on Kodak Portra 400 35mm film, warm golden hour sunlight, soft pastel pinks and creamy yellows, visible film grain, dreamy shallow depth of field, nostalgic and intimate, in the style of Petra Collins meets Wes Anderson. close-up of warm sunlight streaking through dusty curtains, glowing amber haze, lots of dark cozy shadow in the upper third. Editorial fine-art photograph for a premium AI education brand. Award-winning, museum-quality, magazine cover energy. Crisp medium-format detail. Absolutely no text, no letters, no numbers, no logos, no signs, no watermarks anywhere in the image.",
+          "image": "/assets/gallery/v2/warm_analog_02_problem_dark.png",
+          "copy": {
+            "eyebrow": "The problem",
+            "headline": "Most teams are stuck talking about AI.",
+            "sub": "We get them shipping in weeks, not quarters."
+          }
+        },
+        {
+          "id": "warm_analog_03_stat_card",
+          "title": "Warm Analog Film \u2014 stat card",
+          "format": "1080\u00d71350",
+          "width": 1080,
+          "height": 1350,
+          "composer": "stat_card",
+          "prompt": "Shot on Kodak Portra 400 35mm film, warm golden hour sunlight, soft pastel pinks and creamy yellows, visible film grain, dreamy shallow depth of field, nostalgic and intimate, in the style of Petra Collins meets Wes Anderson. single ceramic mug on a sunlit wooden table casting a long golden shadow, soft pastel backdrop, clean negative space top and right. Editorial fine-art photograph for a premium AI education brand. Award-winning, museum-quality, magazine cover energy. Crisp medium-format detail. Absolutely no text, no letters, no numbers, no logos, no signs, no watermarks anywhere in the image.",
+          "image": "/assets/gallery/v2/warm_analog_03_stat_card.png",
+          "copy": {
+            "eyebrow": "By the numbers",
+            "headline": "10K+ professionals trained",
+            "sub": "Engineers, PMs and leaders shipping real AI."
+          }
+        },
+        {
+          "id": "warm_analog_04_cta_light",
+          "title": "Warm Analog Film \u2014 cta light",
+          "format": "1080\u00d71350",
+          "width": 1080,
+          "height": 1350,
+          "composer": "cta_light",
+          "prompt": "Shot on Kodak Portra 400 35mm film, warm golden hour sunlight, soft pastel pinks and creamy yellows, visible film grain, dreamy shallow depth of field, nostalgic and intimate, in the style of Petra Collins meets Wes Anderson. open hand catching golden sunlight in a cream-painted room, soft film grain, dreamy backlight, empty backdrop on the left. Editorial fine-art photograph for a premium AI education brand. Award-winning, museum-quality, magazine cover energy. Crisp medium-format detail. Absolutely no text, no letters, no numbers, no logos, no signs, no watermarks anywhere in the image.",
+          "image": "/assets/gallery/v2/warm_analog_04_cta_light.png",
+          "copy": {
+            "eyebrow": "Start",
+            "headline": "Book a discovery call.",
+            "sub": "30 minutes. We'll map the program to your team."
+          }
+        },
+        {
+          "id": "warm_analog_05_story_light",
+          "title": "Warm Analog Film \u2014 story light",
+          "format": "1080\u00d71920",
+          "width": 1080,
+          "height": 1920,
+          "composer": "story_light",
+          "prompt": "Shot on Kodak Portra 400 35mm film, warm golden hour sunlight, soft pastel pinks and creamy yellows, visible film grain, dreamy shallow depth of field, nostalgic and intimate, in the style of Petra Collins meets Wes Anderson. vertical portrait of a young professional walking through a sunlit hallway, soft motion, cream walls, lots of empty wall above the figure. Editorial fine-art photograph for a premium AI education brand. Award-winning, museum-quality, magazine cover energy. Crisp medium-format detail. Absolutely no text, no letters, no numbers, no logos, no signs, no watermarks anywhere in the image.",
+          "image": "/assets/gallery/v2/warm_analog_05_story_light.png",
+          "copy": {
+            "eyebrow": "Q3 cohort \u2014 now open",
+            "headline": "From prompt-curious to production-ready in 8 weeks.",
+            "sub": "Live cohorts \u00b7 your stack \u00b7 real features"
+          }
+        }
+      ]
     }
   ]
 }
