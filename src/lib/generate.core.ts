@@ -71,9 +71,18 @@ export const SlideInputSchema = z.object({
   mediaType: z.enum(["image", "video"]).default("image"),
   overlay: OverlaySchema.optional(),
   compose: ComposeSchema.optional(),
+  // When true (default), and `compose` is omitted, the server auto-builds a
+  // sensible default compose block from the role/roleDescription/prompt and
+  // the resolved aspect so the response ALWAYS includes a text-rendered
+  // slide (matching the archive look). Set to false to get a bare image.
+  autoCompose: z.boolean().default(true),
+  // Forces a theme on the auto-composed slide. "auto" picks dark for
+  // warm-analog-film / "dark"/"problem"/"night" roles, light otherwise.
+  autoComposeTheme: z.enum(["auto", "light", "dark"]).default("auto"),
   // Render the composed slide to PNG server-side and return it as a base64
   // data URL on `composed.pngDataUrl`. SVG is always included regardless.
-  renderPng: z.boolean().default(false),
+  // Defaults to true so Hermes / WhatsApp callers get a ready-to-send PNG.
+  renderPng: z.boolean().default(true),
   // When true, the response includes a `debug` object with the resolved
   // provider/model, the composed prompt, the per-template typography hint,
   // and (when compose is present) the full QA analysis for the request.
@@ -150,6 +159,55 @@ function resolveProviderAndModel(data: SlideInput): { provider: "fal-seedream" |
     data.model ??
     (provider === "fal-seedream" ? ARCHIVE_DEFAULT_MODEL : GEMINI_DEFAULT_MODEL);
   return { provider, model };
+}
+
+// Auto-compose: when the caller doesn't pass a `compose` block, build one
+// from role/roleDescription/prompt + aspect so every response includes a
+// text-rendered slide by default. Hermes/WhatsApp callers no longer need to
+// know about composers to get the archive look.
+function inferDefaultTemplate(
+  aspect: (typeof ASPECTS)[number],
+  marketingStyle: string,
+  role: string,
+  theme: "auto" | "light" | "dark",
+): import("./composers").ComposeTemplate {
+  const dark =
+    theme === "dark" ||
+    (theme === "auto" &&
+      (marketingStyle === "warm-analog-film" ||
+        /dark|problem|night|noir/i.test(role)));
+  if (aspect === "9:16") return dark ? "story_dark" : "story_light";
+  if (aspect === "16:9") return "linkedin_wide";
+  if (aspect === "1:1") return /quote|testim/i.test(role) ? "quote_card" : "hero_light";
+  return dark ? "problem_dark" : "hero_light";
+}
+
+function buildDefaultCompose(
+  data: SlideInput,
+  resolvedAspect: (typeof ASPECTS)[number],
+): import("./composers").ComposeInput {
+  const template = inferDefaultTemplate(
+    resolvedAspect,
+    data.marketingStyle,
+    data.role,
+    data.autoComposeTheme,
+  );
+  const rawHead = (data.roleDescription || data.prompt || data.role || "Built with AI").trim();
+  const headline = rawHead.slice(0, 200);
+  const eyebrow =
+    data.role && data.role.toLowerCase() !== "hero"
+      ? data.role.toUpperCase().slice(0, 60)
+      : undefined;
+  return {
+    template,
+    copy: {
+      brandLead: "the/",
+      brandLabel: "AI INTERNSHIP",
+      headline,
+      eyebrow,
+      footerUrl: "theaiinternship.com",
+    },
+  };
 }
 
 const FAL_IMAGE_SIZE: Record<(typeof ASPECTS)[number], string> = {
@@ -279,8 +337,16 @@ export async function runSlideGeneration(data: SlideInput) {
 
   const wantsArchive = ARCHIVE_REPLICATION_STYLES.has(data.marketingStyle);
   const { provider: resolvedProvider, model: resolvedModel } = resolveProviderAndModel(data);
-  const tmpl = data.compose?.template;
+  // Resolve effective compose: caller-provided wins; otherwise auto-build
+  // from role/prompt + aspect so text-on-image is the DEFAULT, not opt-in.
+  const resolvedAspectForCompose =
+    (marketing?.suggestedAspect ?? data.aspect) as (typeof ASPECTS)[number];
+  const effectiveCompose: ComposeInput | undefined =
+    data.compose ?? (data.autoCompose ? buildDefaultCompose(data, resolvedAspectForCompose) : undefined);
+  const composeAutoFilled = !data.compose && !!effectiveCompose;
+  const tmpl = effectiveCompose?.template;
   const compositionHint = tmpl ? TEMPLATE_COMPOSITION_HINT[tmpl] : undefined;
+  if (composeAutoFilled) log("info", `auto-compose: template=${tmpl} headline="${effectiveCompose!.copy.headline.slice(0,60)}"`);
 
   // Archive-grade prompts put the marketing style clause FIRST, then the
   // subject, then a typography-space hint, then the base brand prompt. This
@@ -392,16 +458,16 @@ export async function runSlideGeneration(data: SlideInput) {
       composedSvg: null, composedDataUrl: null, composedPngDataUrl: null,
       composeError: null, qa: null, score: 0,
     };
-    if (data.compose && kind === "image") {
+    if (effectiveCompose && kind === "image") {
       try {
-        const out = await composeFromImageUrl(v.media, data.compose as ComposeInput, resolvedAspect);
+        const out = await composeFromImageUrl(v.media, effectiveCompose, resolvedAspect);
         v.composedSvg = out.svg;
         v.composedDataUrl = out.dataUrl;
         if (data.renderPng) v.composedPngDataUrl = await rasterize(out.svg);
         try {
           v.qa = analyzeComposition({
-            template: data.compose.template,
-            copy: data.compose.copy,
+            template: effectiveCompose.template,
+            copy: effectiveCompose.copy,
             aspect: resolvedAspect,
             maxWidthRatio: 0.96,
           });
@@ -443,8 +509,9 @@ export async function runSlideGeneration(data: SlideInput) {
             sourceMediaUrl: best.media,
             svg: best.composedSvg,
             manifest: {
-              template: data.compose?.template ?? null,
-              copy: data.compose?.copy ?? null,
+              template: effectiveCompose?.template ?? null,
+              copy: effectiveCompose?.copy ?? null,
+              autoComposed: composeAutoFilled,
               aspect: resolvedAspect,
               provider: providerUsed,
               model: modelUsed,
@@ -461,7 +528,7 @@ export async function runSlideGeneration(data: SlideInput) {
           marketingStyle: data.marketingStyle,
           stylePreset: data.stylePreset,
         },
-        { prefix: "bundles/generate", filename: `manu-${data.compose?.template ?? "asset"}.zip` },
+        { prefix: "bundles/generate", filename: `manu-${effectiveCompose?.template ?? "asset"}.zip` },
       );
       log("info", `Archive uploaded: ${archive.url} (${archive.size} bytes, ${archive.fileCount} files)`);
     } catch (err) {
@@ -491,10 +558,11 @@ export async function runSlideGeneration(data: SlideInput) {
     composedPrompt,
     finalPrompt,
     aspect: resolvedAspect,
-    composed: data.compose
+    composed: effectiveCompose
       ? {
-          template: data.compose.template,
-          copy: data.compose.copy,
+          template: effectiveCompose.template,
+          copy: effectiveCompose.copy,
+          autoFilled: composeAutoFilled,
           svg: best.composedSvg,
           dataUrl: best.composedDataUrl,
           pngDataUrl: best.composedPngDataUrl,
@@ -525,7 +593,8 @@ export async function runSlideGeneration(data: SlideInput) {
         aspect: resolvedAspect,
         aspectOverridden,
         overlay: data.overlay ?? null,
-        compose: data.compose ?? null,
+        compose: effectiveCompose ?? null,
+        composeAutoFilled,
         typographyHint: compositionHint ?? null,
       },
       provider: providerUsed,

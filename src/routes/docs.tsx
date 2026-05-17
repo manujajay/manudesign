@@ -474,9 +474,13 @@ Content-Type: application/json`}</Pre>
             model: "string (default: google/gemini-2.5-flash-image)",
             mediaType: "enum: image (default) | video",
             overlay: "object (optional) — single-element text overlay (legacy)",
-            compose: "object (optional) — full editorial template. See Composer below.",
+            compose: "object (optional) — full editorial template. See Composer below. When OMITTED and autoCompose=true, the server auto-builds a default compose block (template inferred from aspect, headline from roleDescription/prompt/role) so every response includes a text-rendered slide by default.",
+            autoCompose:
+              "boolean (default: true) — when no `compose` is provided, auto-build a default compose block so text is always rendered. Set false to get a bare image with no overlay.",
+            autoComposeTheme:
+              "enum: auto (default) | light | dark — forces theme on the auto-composed slide. 'auto' picks dark for warm-analog-film or roles matching /dark|problem|night|noir/, light otherwise.",
             renderPng:
-              "boolean (default: false) — when true and compose is set, server rasterises the SVG to PNG and returns composed.pngDataUrl (base64 data URI). Adds ~300–600 ms.",
+              "boolean (default: true) — when true and compose is set (or auto-built), server rasterises the SVG to PNG and returns composed.pngDataUrl (base64). Adds ~300–600 ms. Set false to skip if you only need the SVG.",
             bestOf:
               "int 1–4 (default: 1) — generate N image variants in parallel; server auto-picks the best by QA score (errors → warnings → headline fit). All variants returned on variants[].",
             bundleZip:
@@ -1273,7 +1277,7 @@ function TemplateExampleCard({ template }: { template: string }) {
         </h3>
         <span className="text-[11px] text-muted-foreground">batch: {batch.name}</span>
       </div>
-      <p className="mt-1 text-xs text-muted-foreground">{COMPOSE_TEMPLATE_DESCRIPTIONS[template]}</p>
+      <p className="mt-1 text-xs text-muted-foreground">{COMPOSE_TEMPLATE_DESCRIPTIONS[template as keyof typeof COMPOSE_TEMPLATE_DESCRIPTIONS]}</p>
       <CopyBlock label={`POST ${BASE}/api/public/generate`} json={generateBody} />
       <CopyBlock label={`POST ${BASE}/api/public/replicate`} json={replicateBody} />
     </div>
