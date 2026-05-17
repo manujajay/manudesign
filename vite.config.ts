@@ -12,8 +12,22 @@ import wasm from "vite-plugin-wasm";
 export default defineConfig({
   tanstackStart: {
     server: { entry: "server" },
+    // Extend the default client import-protection so any *.server.{ts,tsx,js,jsx}
+    // module (e.g. rasterize.server.ts which pulls in a .wasm) can't leak into
+    // the client bundle via routeTree-discovered server routes.
+    importProtection: {
+      behavior: "error",
+      client: {
+        files: ["**/server/**", "**/*.server.{ts,tsx,js,jsx}"],
+        specifiers: ["server-only"],
+      },
+    },
   },
   vite: {
+    // vite-plugin-wasm lets the Worker bundle the resvg-wasm binary as a
+    // WebAssembly.Module (handles wasm-bindgen's "wbg" imports). Only needed
+    // in the SSR/Worker graph — client never reaches the .wasm thanks to the
+    // import-protection above.
     plugins: [wasm()],
   },
 });
