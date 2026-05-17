@@ -9,7 +9,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import assets from "@/data/assets.json";
 import { SlideInputSchema, runSlideGeneration } from "@/lib/generate.core";
-import { logGeneration } from "@/lib/generation-log.server";
+import { logGeneration, extractRequestMeta, artifactFromResult } from "@/lib/generation-log.server";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -138,25 +138,31 @@ export const Route = createFileRoute("/api/public/replicate")({
         const valid = SlideInputSchema.safeParse(merged);
         if (!valid.success)
           return json(422, { error: "Merged body invalid", issues: valid.error.issues, merged });
+        const meta = extractRequestMeta(request);
         try {
           const result = await runSlideGeneration(valid.data);
           await logGeneration({
-            source: "mavey-api-replicate",
+            source: "mavey-api-replicate", endpoint: "/api/public/replicate",
             input: valid.data,
-            status: "ok",
+            status: "ok", statusCode: 200,
             totalMs: result.timing.totalMs,
             mediaUrl: result.media,
             provider: result.settings.provider,
             model: result.settings.model,
+            requestPayload: { id: parsed.data.id, overrides: parsed.data.overrides, merged },
+            artifact: artifactFromResult(result),
+            ...meta,
           });
           return json(200, { ok: true, id: parsed.data.id, generate: merged, ...result });
         } catch (err) {
           const message = err instanceof Error ? err.message : "Replicate failed";
           await logGeneration({
-            source: "mavey-api-replicate",
+            source: "mavey-api-replicate", endpoint: "/api/public/replicate",
             input: valid.data,
-            status: "error",
+            status: "error", statusCode: 500,
             error: message,
+            requestPayload: { id: parsed.data.id, overrides: parsed.data.overrides, merged },
+            ...meta,
           });
           return json(500, { ok: false, error: message });
         }

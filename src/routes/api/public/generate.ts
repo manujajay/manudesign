@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SlideInputSchema, runSlideGeneration } from "@/lib/generate.core";
-import { logGeneration } from "@/lib/generation-log.server";
+import { logGeneration, extractRequestMeta, artifactFromResult } from "@/lib/generation-log.server";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -29,12 +29,18 @@ export const Route = createFileRoute("/api/public/generate")({
     handlers: {
       OPTIONS: async () => new Response(null, { status: 204, headers: CORS }),
       POST: async ({ request }) => {
+        const meta = extractRequestMeta(request);
         const auth = checkAuth(request);
         if (auth) return auth;
         let body: unknown;
         try {
           body = await request.json();
         } catch {
+          await logGeneration({
+            source: "mavey-api", endpoint: "/api/public/generate",
+            input: {}, status: "error", statusCode: 400, error: "Invalid JSON body",
+            requestPayload: null, ...meta,
+          });
           return new Response(JSON.stringify({ error: "Invalid JSON body" }), {
             status: 400,
             headers: { "Content-Type": "application/json", ...CORS },
@@ -42,6 +48,12 @@ export const Route = createFileRoute("/api/public/generate")({
         }
         const parsed = SlideInputSchema.safeParse(body);
         if (!parsed.success) {
+          await logGeneration({
+            source: "mavey-api", endpoint: "/api/public/generate",
+            input: {}, status: "error", statusCode: 422,
+            error: `Validation failed: ${parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`,
+            requestPayload: body, ...meta,
+          });
           return new Response(
             JSON.stringify({ error: "Validation failed", issues: parsed.error.issues }),
             { status: 422, headers: { "Content-Type": "application/json", ...CORS } },
@@ -50,13 +62,16 @@ export const Route = createFileRoute("/api/public/generate")({
         try {
           const result = await runSlideGeneration(parsed.data);
           await logGeneration({
-            source: "mavey-api",
+            source: "mavey-api", endpoint: "/api/public/generate",
             input: parsed.data,
-            status: "ok",
+            status: "ok", statusCode: 200,
             totalMs: result.timing.totalMs,
             mediaUrl: result.media,
             provider: result.settings.provider,
             model: result.settings.model,
+            requestPayload: body,
+            artifact: artifactFromResult(result),
+            ...meta,
           });
           return new Response(JSON.stringify({ ok: true, ...result }), {
             status: 200,
@@ -65,10 +80,12 @@ export const Route = createFileRoute("/api/public/generate")({
         } catch (err) {
           const message = err instanceof Error ? err.message : "Generation failed";
           await logGeneration({
-            source: "mavey-api",
+            source: "mavey-api", endpoint: "/api/public/generate",
             input: parsed.data,
-            status: "error",
+            status: "error", statusCode: 500,
             error: message,
+            requestPayload: body,
+            ...meta,
           });
           return new Response(JSON.stringify({ ok: false, error: message }), {
             status: 500,

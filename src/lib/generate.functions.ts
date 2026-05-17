@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { SlideInputSchema, runSlideGeneration, type SlideInput } from "./generate.core";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { logGeneration } from "./generation-log.server";
+import { logGeneration, artifactFromResult } from "./generation-log.server";
 
 export type { SlideInput };
 
@@ -13,24 +13,27 @@ export const generateSlide = createServerFn({ method: "POST" })
     try {
       const result = await runSlideGeneration(data);
       await logGeneration({
-        source: "studio",
+        source: "studio", endpoint: "serverFn:generateSlide",
         userEmail,
         input: data,
-        status: "ok",
+        status: "ok", statusCode: 200,
         totalMs: result.timing.totalMs,
         mediaUrl: result.media,
         provider: result.settings.provider,
         model: result.settings.model,
+        requestPayload: data,
+        artifact: artifactFromResult(result),
       });
       return result;
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       await logGeneration({
-        source: "studio",
+        source: "studio", endpoint: "serverFn:generateSlide",
         userEmail,
         input: data,
-        status: "error",
+        status: "error", statusCode: 500,
         error: msg,
+        requestPayload: data,
       });
       throw err;
     }

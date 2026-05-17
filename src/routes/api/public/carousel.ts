@@ -12,7 +12,7 @@ import {
   runSlideGeneration,
 } from "@/lib/generate.core";
 import { ComposeSchema } from "@/lib/composers";
-import { logGeneration } from "@/lib/generation-log.server";
+import { logGeneration, extractRequestMeta, artifactFromResult } from "@/lib/generation-log.server";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -60,17 +60,33 @@ export const Route = createFileRoute("/api/public/carousel")({
     handlers: {
       OPTIONS: async () => new Response(null, { status: 204, headers: CORS }),
       POST: async ({ request }) => {
+        const meta = extractRequestMeta(request);
         const auth = checkAuth(request);
         if (auth) return auth;
         let body: unknown;
-        try { body = await request.json(); } catch { return json(400, { error: "Invalid JSON body" }); }
+        try { body = await request.json(); } catch {
+          await logGeneration({
+            source: "mavey-api-carousel", endpoint: "/api/public/carousel",
+            input: {}, status: "error", statusCode: 400, error: "Invalid JSON body", ...meta,
+          });
+          return json(400, { error: "Invalid JSON body" });
+        }
         const parsed = Body.safeParse(body);
-        if (!parsed.success) return json(422, { error: "Validation failed", issues: parsed.error.issues });
+        if (!parsed.success) {
+          await logGeneration({
+            source: "mavey-api-carousel", endpoint: "/api/public/carousel",
+            input: {}, status: "error", statusCode: 422,
+            error: `Validation failed: ${parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`,
+            requestPayload: body, ...meta,
+          });
+          return json(422, { error: "Validation failed", issues: parsed.error.issues });
+        }
 
         const cfg = parsed.data;
         const started = Date.now();
         const results: Array<unknown> = [];
         const errors: Array<{ index: number; error: string }> = [];
+        const slideArtifacts: Array<unknown> = [];
 
         for (let i = 0; i < cfg.slides.length; i++) {
           const s = cfg.slides[i];
@@ -92,30 +108,43 @@ export const Route = createFileRoute("/api/public/carousel")({
           try {
             const out = await runSlideGeneration(slideInput);
             results.push({ index: i, ok: true, ...out });
+            slideArtifacts.push({ index: i, ok: true, ...artifactFromResult(out) });
           } catch (err) {
             const message = err instanceof Error ? err.message : String(err);
             errors.push({ index: i, error: message });
             results.push({ index: i, ok: false, error: message });
+            slideArtifacts.push({ index: i, ok: false, error: message });
           }
         }
 
+        const totalMs = Date.now() - started;
+        const statusCode = 200;
         await logGeneration({
-          source: "mavey-api-carousel",
+          source: "mavey-api-carousel", endpoint: "/api/public/carousel",
           input: { slideCount: cfg.slides.length, marketingStyle: cfg.marketingStyle, aspect: cfg.aspect, bestOf: cfg.bestOf },
           status: errors.length === 0 ? "ok" : "error",
-          totalMs: Date.now() - started,
+          statusCode,
+          totalMs,
           provider: cfg.provider ?? "auto",
           model: cfg.model ?? "auto",
           error: errors.length ? `${errors.length} slide(s) failed` : undefined,
+          requestPayload: body,
+          artifact: {
+            slideCount: cfg.slides.length,
+            successCount: cfg.slides.length - errors.length,
+            slides: slideArtifacts,
+            totalMs,
+          },
+          ...meta,
         });
 
-        return json(200, {
+        return json(statusCode, {
           ok: errors.length === 0,
           slideCount: cfg.slides.length,
           successCount: cfg.slides.length - errors.length,
           slides: results,
           errors: errors.length ? errors : undefined,
-          timing: { totalMs: Date.now() - started },
+          timing: { totalMs },
         });
       },
     },

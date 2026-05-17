@@ -16,8 +16,11 @@ export type Database = {
     Tables: {
       generation_logs: {
         Row: {
+          artifact: Json | null
           aspect: string | null
+          client_ip: string | null
           created_at: string
+          endpoint: string | null
           error: string | null
           id: string
           marketing_style: string | null
@@ -26,16 +29,22 @@ export type Database = {
           model: string | null
           prompt: string
           provider: string | null
+          request_payload: Json | null
           role: string | null
           source: string
           status: string
+          status_code: number | null
           style_preset: string | null
           total_ms: number | null
+          user_agent: string | null
           user_email: string | null
         }
         Insert: {
+          artifact?: Json | null
           aspect?: string | null
+          client_ip?: string | null
           created_at?: string
+          endpoint?: string | null
           error?: string | null
           id?: string
           marketing_style?: string | null
@@ -44,16 +53,22 @@ export type Database = {
           model?: string | null
           prompt: string
           provider?: string | null
+          request_payload?: Json | null
           role?: string | null
           source: string
           status: string
+          status_code?: number | null
           style_preset?: string | null
           total_ms?: number | null
+          user_agent?: string | null
           user_email?: string | null
         }
         Update: {
+          artifact?: Json | null
           aspect?: string | null
+          client_ip?: string | null
           created_at?: string
+          endpoint?: string | null
           error?: string | null
           id?: string
           marketing_style?: string | null
@@ -62,11 +77,14 @@ export type Database = {
           model?: string | null
           prompt?: string
           provider?: string | null
+          request_payload?: Json | null
           role?: string | null
           source?: string
           status?: string
+          status_code?: number | null
           style_preset?: string | null
           total_ms?: number | null
+          user_agent?: string | null
           user_email?: string | null
         }
         Relationships: []
