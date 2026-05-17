@@ -85,6 +85,24 @@ function DocsPage() {
             />
           </div>
 
+          <div className="rounded-md border border-primary/30 bg-background/60 p-3">
+            <h3 className="text-sm font-semibold">Archive replication is automatic</h3>
+            <p className="mt-1 text-xs text-muted-foreground">
+              When <code>marketingStyle</code> is <code>"warm-analog-film"</code> or{" "}
+              <code>"editorial-chromatic"</code> and you don't override <code>provider</code>{" "}
+              / <code>model</code>, the API mirrors the exact recipe used to shoot{" "}
+              <code>src/data/assets.json</code>: provider <code>fal-seedream</code>, model{" "}
+              <code>fal-ai/bytedance/seedream/v4/text-to-image</code>, the archive{" "}
+              base prompt ("Editorial fine-art photograph for a premium AI education brand…
+              Absolutely no text, no letters, no logos…") is appended, the marketing style
+              clause is moved to the front, and a per-template typography-space hint
+              ("Large empty area in the upper-left third…") is injected based on{" "}
+              <code>compose.template</code>. This is what makes the background actually
+              leave room for the headline instead of rendering a face under your text.
+              Set <code>provider</code> / <code>model</code> explicitly to opt out.
+            </p>
+          </div>
+
           <div>
             <h3 className="text-sm font-semibold">Minimum brand-compliant call</h3>
             <p className="text-xs text-muted-foreground">

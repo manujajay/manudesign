@@ -52,14 +52,16 @@ export const SlideInputSchema = z.object({
   // Use this to re-text a previously generated asset without re-spending on
   // the model — pass the same compose.copy with edited text.
   bgImageUrl: z.string().url().max(2000).optional(),
-  prompt: z.string().min(1).max(500).optional(),
+  prompt: z.string().min(1).max(2000).optional(),
   role: z.string().min(1).max(80).default("Hero"),
   roleDescription: z.string().min(1).max(240).default("Primary marketing asset"),
   stylePreset: z.enum(STYLE_PRESETS).default("editorial"),
   marketingStyle: z.enum(MARKETING_STYLE_IDS).default("none"),
   aspect: z.enum(ASPECTS).default("4:5"),
-  provider: z.enum(["fal-seedream", "lovable-gemini"]).default("lovable-gemini"),
-  model: z.string().min(1).max(160).default("google/gemini-2.5-flash-image"),
+  // When omitted, archive-grade defaults are auto-selected per marketingStyle
+  // (e.g. editorial-chromatic / warm-analog-film → fal Seedream v4).
+  provider: z.enum(["fal-seedream", "lovable-gemini"]).optional(),
+  model: z.string().min(1).max(160).optional(),
   mediaType: z.enum(["image", "video"]).default("image"),
   overlay: OverlaySchema.optional(),
   compose: ComposeSchema.optional(),
@@ -86,6 +88,51 @@ const STYLE_CLAUSES: Record<(typeof STYLE_PRESETS)[number], string> = {
   studio:
     "Clean studio photography, soft seamless paper backdrop, controlled key light, premium clarity.",
 };
+
+// Mirrors the archive build (src/data/assets.json). Appended to every prompt
+// when the caller selects an archive-grade marketing style so we reproduce
+// the same "no text, no logos, museum-quality" guardrails Seedream was tuned
+// against during the archive shoot.
+const ARCHIVE_BASE_PROMPT =
+  "Editorial fine-art photograph for a premium AI education brand. Award-winning, cinematic, museum-quality, magazine cover energy. Crisp medium-format detail, subtle natural grain. Absolutely no text, no letters, no numbers, no signs, no logos, no posters, no watermarks anywhere in the image.";
+
+// Per-composer typography-space hint. This is what makes the archive shots
+// actually leave room for the headline — without it, models fill the canvas
+// and the overlaid text sits on top of the subject's face.
+const TEMPLATE_COMPOSITION_HINT: Record<string, string> = {
+  hero_light:
+    "Large empty area in the upper-left third of the frame for typography. Subject offset to the lower-right. Shallow depth of field.",
+  problem_dark:
+    "Pitch-black negative space in the upper third for typography. Subject low and recessed.",
+  modules_grid:
+    "Lots of clean negative space at the top half for typography. Compositional weight at the bottom.",
+  cta_light:
+    "Soft empty backdrop on the left for typography and a CTA pill. Subject framed on the right.",
+  story_dark:
+    "Vertical 9:16. Lots of dark calm space top and bottom for typography.",
+  story_light:
+    "Vertical 9:16. Lots of clean wall space above the figure for typography.",
+};
+
+// When these marketing styles are selected, replicate the archive build:
+// default provider → fal Seedream v4, append the archive base prompt,
+// add the per-template typography-space hint.
+const ARCHIVE_REPLICATION_STYLES = new Set([
+  "editorial-chromatic",
+  "warm-analog-film",
+]);
+
+const ARCHIVE_DEFAULT_MODEL = "fal-ai/bytedance/seedream/v4/text-to-image";
+const GEMINI_DEFAULT_MODEL = "google/gemini-2.5-flash-image";
+
+function resolveProviderAndModel(data: SlideInput): { provider: "fal-seedream" | "lovable-gemini"; model: string } {
+  const wantsArchive = ARCHIVE_REPLICATION_STYLES.has(data.marketingStyle);
+  const provider = data.provider ?? (wantsArchive ? "fal-seedream" : "lovable-gemini");
+  const model =
+    data.model ??
+    (provider === "fal-seedream" ? ARCHIVE_DEFAULT_MODEL : GEMINI_DEFAULT_MODEL);
+  return { provider, model };
+}
 
 const FAL_IMAGE_SIZE: Record<(typeof ASPECTS)[number], string> = {
   "1:1": "square_hd",
@@ -193,17 +240,32 @@ export async function runSlideGeneration(data: SlideInput) {
     log("warn", `Aspect overridden by marketing style: ${data.aspect} → ${resolvedAspect}`);
   }
 
-  const composedPrompt = [
-    marketingClause,
-    `${data.role}: ${data.roleDescription}.`,
-    data.prompt ? `Subject: ${data.prompt}.` : "",
-    styleClause,
-    `Aspect ratio ${resolvedAspect}. No text, no logos, no watermarks. Premium art direction.`,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const wantsArchive = ARCHIVE_REPLICATION_STYLES.has(data.marketingStyle);
+  const { provider: resolvedProvider, model: resolvedModel } = resolveProviderAndModel(data);
+  const tmpl = data.compose?.template;
+  const compositionHint = tmpl ? TEMPLATE_COMPOSITION_HINT[tmpl] : undefined;
+
+  // Archive-grade prompts put the marketing style clause FIRST, then the
+  // subject, then a typography-space hint, then the base brand prompt. This
+  // matches the exact ordering used to shoot src/data/assets.json.
+  const composedPrompt = wantsArchive
+    ? [
+        marketingClause,
+        data.prompt ? `${data.prompt}.` : `${data.role}: ${data.roleDescription}.`,
+        compositionHint ?? "",
+        ARCHIVE_BASE_PROMPT,
+      ].filter(Boolean).join(" ")
+    : [
+        marketingClause,
+        `${data.role}: ${data.roleDescription}.`,
+        data.prompt ? `Subject: ${data.prompt}.` : "",
+        compositionHint ?? "",
+        styleClause,
+        `Aspect ratio ${resolvedAspect}. No text, no logos, no watermarks. Premium art direction.`,
+      ].filter(Boolean).join(" ");
 
   log("info", `Composed prompt (${composedPrompt.length} chars)`);
+  log("info", `Provider resolved: ${resolvedProvider} model=${resolvedModel}${wantsArchive ? " (archive replication)" : ""}`);
 
   let media: string;
   let kind: "image" | "video" = "image";
@@ -228,16 +290,16 @@ export async function runSlideGeneration(data: SlideInput) {
       log("info", `Calling fal video → ${providerUsed}`);
       media = await generateFalVideo(finalPrompt, resolvedAspect);
       kind = "video";
-    } else if (data.provider === "fal-seedream") {
+    } else if (resolvedProvider === "fal-seedream") {
       providerUsed = "fal";
-      modelUsed = data.model;
-      log("info", `Calling fal image → ${data.model}`);
-      media = await generateFalImage(composedPrompt, resolvedAspect, data.model, negativePrompt);
+      modelUsed = resolvedModel;
+      log("info", `Calling fal image → ${resolvedModel}`);
+      media = await generateFalImage(composedPrompt, resolvedAspect, resolvedModel, negativePrompt);
     } else {
       providerUsed = "lovable-gateway";
-      modelUsed = data.model;
-      log("info", `Calling Lovable AI gateway → ${data.model}`);
-      media = await generateGeminiImage(composedPrompt, data.model);
+      modelUsed = resolvedModel;
+      log("info", `Calling Lovable AI gateway → ${resolvedModel}`);
+      media = await generateGeminiImage(composedPrompt, resolvedModel);
     }
     log("info", `Generation succeeded in ${Date.now() - callStart}ms`);
   } catch (err) {
