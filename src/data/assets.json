@@ -15,7 +15,7 @@
           "width": 1080,
           "height": 1350,
           "composer": "hero_light",
-          "prompt": "Sculptural editorial portrait of a young woman in profile, eyes closed, bathed in painterly chromatic light \u2014 a soft gradient of peach, lavender and cream washes across her face like a James Turrell installation. Pale concrete backdrop, large empty area top-left for typography, shallow depth of field, soft skin texture, fashion editorial in the style of Pieter Hugo meets Tim Walker. Editorial fine-art photograph for a premium AI education brand. Award-winning, cinematic, museum-quality, magazine cover energy. Crisp medium-format detail, subtle natural grain. Absolutely no text, no letters, no numbers, no signs, no logos, no posters, no watermarks anywhere in the image.",
+          "prompt": "Sculptural editorial portrait of a young woman in profile, eyes closed, bathed in painterly chromatic light \u2014 a soft gradient of peach, lavender and cream washes across her face like a James Turrell installation. Pale concrete backdrop with soft out-of-focus negative space in the top-left, shallow depth of field, soft skin texture, fashion editorial in the style of Pieter Hugo meets Tim Walker. Editorial fine-art photograph for a premium AI education brand. Award-winning, cinematic, museum-quality, magazine cover energy. Crisp medium-format detail, subtle natural grain. Absolutely no text, no letters, no numbers, no signs, no logos, no posters, no watermarks anywhere in the image.",
           "image": "/assets/gallery/01_hero.png",
           "copy": {
             "eyebrow": "Training the AI-native workforce",
@@ -75,7 +75,7 @@
           "width": 1080,
           "height": 1350,
           "composer": "cta_light",
-          "prompt": "A single open hand reaching upward into a beam of warm amber light, fingers backlit and almost translucent, deep cream-to-rose gradient backdrop, painterly Caravaggio lighting, surreal and hopeful, lots of soft empty backdrop on the left for typography. Editorial fine-art photograph for a premium AI education brand. Award-winning, cinematic, museum-quality, magazine cover energy. Crisp medium-format detail, subtle natural grain. Absolutely no text, no letters, no numbers, no signs, no logos, no posters, no watermarks anywhere in the image.",
+          "prompt": "A single open hand reaching upward into a beam of warm amber light, fingers backlit and almost translucent, deep cream-to-rose gradient backdrop, painterly Caravaggio lighting, surreal and hopeful, soft out-of-focus negative space on the left. Editorial fine-art photograph for a premium AI education brand. Award-winning, cinematic, museum-quality, magazine cover energy. Crisp medium-format detail, subtle natural grain. Absolutely no text, no letters, no numbers, no signs, no logos, no posters, no watermarks anywhere in the image.",
           "image": "/assets/gallery/05_cta.png",
           "copy": {
             "eyebrow": "Start",
@@ -176,7 +176,7 @@
           "width": 1080,
           "height": 1350,
           "composer": "hero_light",
-          "prompt": "High-contrast black and white photograph, deep blacks and bright whites, brutalist architecture, raw concrete, harsh directional sunlight, sharp geometric shadows, minimal composition, in the style of Hiroshi Sugimoto meets Peter Zumthor, monochromatic, no color. single human figure dwarfed by a massive concrete monolith, lots of empty sky for typography. Editorial fine-art photograph for a premium AI education brand. Award-winning, museum-quality, magazine cover energy. Crisp medium-format detail. Absolutely no text, no letters, no numbers, no logos, no signs, no watermarks anywhere in the image.",
+          "prompt": "High-contrast black and white photograph, deep blacks and bright whites, brutalist architecture, raw concrete, harsh directional sunlight, sharp geometric shadows, minimal composition, in the style of Hiroshi Sugimoto meets Peter Zumthor, monochromatic, no color. single human figure dwarfed by a massive concrete monolith, soft out-of-focus sky filling the upper portion. Editorial fine-art photograph for a premium AI education brand. Award-winning, museum-quality, magazine cover energy. Crisp medium-format detail. Absolutely no text, no letters, no numbers, no logos, no signs, no watermarks anywhere in the image.",
           "image": "/assets/gallery/v2/brutalist_mono_01_hero_light.png",
           "copy": {
             "eyebrow": "Training the AI-native workforce",
@@ -262,7 +262,7 @@
           "width": 1080,
           "height": 1350,
           "composer": "hero_light",
-          "prompt": "Iridescent chromatic photograph, liquid metal surface, holographic rainbow gradients shifting from cyan to magenta to gold, soft chrome reflections, Y2K futurism, dreamy and otherworldly, in the style of Jonas Lindstroem meets Apple Vision Pro marketing. abstract liquid chrome surface rippling with iridescent rainbow reflections, soft focus, large empty area top-left for typography. Editorial fine-art photograph for a premium AI education brand. Award-winning, museum-quality, magazine cover energy. Crisp medium-format detail. Absolutely no text, no letters, no numbers, no logos, no signs, no watermarks anywhere in the image.",
+          "prompt": "Iridescent chromatic photograph, liquid metal surface, holographic rainbow gradients shifting from cyan to magenta to gold, soft chrome reflections, Y2K futurism, dreamy and otherworldly, in the style of Jonas Lindstroem meets Apple Vision Pro marketing. abstract liquid chrome surface rippling with iridescent rainbow reflections, soft focus with diffuse negative space in the top-left. Editorial fine-art photograph for a premium AI education brand. Award-winning, museum-quality, magazine cover energy. Crisp medium-format detail. Absolutely no text, no letters, no numbers, no logos, no signs, no watermarks anywhere in the image.",
           "image": "/assets/gallery/v2/vapor_chrome_01_hero_light.png",
           "copy": {
             "eyebrow": "Training the AI-native workforce",
