@@ -1,0 +1,368 @@
+// GET /api/public/openapi.json — machine-readable OpenAPI 3.1 spec for the
+// public Manu Design API. Use this to power Swagger UI, Postman imports,
+// and LLM tool definitions. Mirrors the Zod schemas in src/lib/generate.core
+// and the route handlers under src/routes/api/public/.
+import { createFileRoute } from "@tanstack/react-router";
+import {
+  ASPECTS,
+  MARKETING_STYLE_IDS,
+  STYLE_PRESETS,
+  COMPOSE_TEMPLATES,
+} from "@/lib/generate.core";
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+};
+
+function buildSpec(origin: string) {
+  const bearer = { BearerAuth: [] as string[] };
+
+  const composeCopy = {
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      brandLead: { type: "string", example: "the/" },
+      brandLabel: { type: "string", example: "AI INTERNSHIP" },
+      eyebrow: { type: "string" },
+      headline: { type: "string", description: "Main display headline (kept short for archive-grade fit)" },
+      accent: { type: "string", description: "Italic-serif accent word inside the headline" },
+      sub: { type: "string" },
+      footerUrl: { type: "string", example: "theaiinternship.com" },
+      ctaLabel: { type: "string", description: "Used by cta_light template" },
+    },
+  };
+
+  const composeInput = {
+    type: "object",
+    required: ["template", "copy"],
+    properties: {
+      template: { type: "string", enum: COMPOSE_TEMPLATES },
+      copy: composeCopy,
+    },
+  };
+
+  const overlay = {
+    type: "object",
+    properties: {
+      enabled: { type: "boolean", default: false },
+      text: { type: "string", maxLength: 400 },
+      fontFamily: { type: "string", default: "Inter" },
+      weight: { type: "integer", enum: [400, 600, 800, 900], default: 800 },
+      italic: { type: "boolean", default: false },
+      sizePct: { type: "number", minimum: 1, maximum: 40, default: 7 },
+      color: { type: "string", default: "#ffffff" },
+      bgColor: { type: "string", default: "transparent" },
+      position: {
+        type: "string",
+        enum: [
+          "top-left", "top-center", "top-right",
+          "middle-left", "middle-center", "middle-right",
+          "bottom-left", "bottom-center", "bottom-right",
+        ],
+        default: "bottom-left",
+      },
+      paddingPct: { type: "number", minimum: 0, maximum: 20, default: 4 },
+      letterSpacing: { type: "number", minimum: -0.2, maximum: 0.5, default: -0.02 },
+      uppercase: { type: "boolean", default: false },
+      align: { type: "string", enum: ["left", "center", "right"], default: "left" },
+      maxWidthPct: { type: "number", minimum: 10, maximum: 100, default: 70 },
+    },
+  };
+
+  const slideInput = {
+    type: "object",
+    properties: {
+      prompt: { type: "string", minLength: 1, maxLength: 4000, description: "Subject prompt — accepts any kind of free-form description." },
+      bgImageUrl: { type: "string", format: "uri", maxLength: 2000, description: "Skip the AI image step and compose text directly over this URL." },
+      referenceImages: {
+        type: "array",
+        maxItems: 6,
+        items: { type: "string", format: "uri", maxLength: 2000 },
+        description: "Reference images sent with the prompt (multimodal). Gemini receives them as image_url parts; Seedream auto-switches to /edit (image-to-image). Use this when forwarding a WhatsApp photo + prompt from Hermes.",
+      },
+      role: { type: "string", default: "Hero" },
+      roleDescription: { type: "string", default: "Primary marketing asset" },
+      stylePreset: { type: "string", enum: STYLE_PRESETS, default: "editorial" },
+      marketingStyle: { type: "string", enum: MARKETING_STYLE_IDS, default: "none" },
+      aspect: { type: "string", enum: ASPECTS, default: "4:5" },
+      provider: { type: "string", enum: ["fal-seedream", "lovable-gemini"], nullable: true },
+      model: { type: "string", maxLength: 160, nullable: true },
+      mediaType: { type: "string", enum: ["image", "video"], default: "image" },
+      overlay,
+      compose: composeInput,
+      renderPng: { type: "boolean", default: false },
+      debug: { type: "boolean", default: false },
+      bestOf: { type: "integer", minimum: 1, maximum: 4, default: 1 },
+      bundleZip: { type: "boolean", default: true, description: "ZIP the PNG/SVG/manifest and upload — forward this URL through WhatsApp to preserve quality." },
+    },
+  };
+
+  const generateResponse = {
+    type: "object",
+    properties: {
+      ok: { type: "boolean" },
+      jobId: { type: "string", format: "uuid", nullable: true },
+      media: { type: "string", format: "uri" },
+      kind: { type: "string", enum: ["image", "video"] },
+      aspect: { type: "string" },
+      composed: { type: "object", nullable: true },
+      variants: { type: "array", items: { type: "object" } },
+      chosenVariantIndex: { type: "integer" },
+      archive: {
+        type: "object",
+        nullable: true,
+        properties: {
+          url: { type: "string", format: "uri" },
+          path: { type: "string" },
+          bucket: { type: "string" },
+          size: { type: "integer" },
+          fileCount: { type: "integer" },
+        },
+      },
+      settings: { type: "object" },
+      timing: { type: "object" },
+    },
+  };
+
+  const errorResponse = {
+    type: "object",
+    properties: {
+      ok: { type: "boolean", default: false },
+      error: { type: "string" },
+      issues: { type: "array", items: { type: "object" } },
+    },
+  };
+
+  return {
+    openapi: "3.1.0",
+    info: {
+      title: "Manu Design API",
+      version: "1.0.0",
+      description:
+        "Programmatic access to The AI Internship's Manu Design system. Generate single slides, multi-slide carousels, replicate archive assets with overrides, and recompose existing images. All POSTs return a `jobId` you can fetch later via GET /api/public/jobs/{id}.",
+    },
+    servers: [{ url: origin }],
+    components: {
+      securitySchemes: {
+        BearerAuth: { type: "http", scheme: "bearer", description: "MAVEY_API_KEY" },
+      },
+      schemas: {
+        SlideInput: slideInput,
+        ComposeInput: composeInput,
+        Overlay: overlay,
+        GenerateResponse: generateResponse,
+        ErrorResponse: errorResponse,
+        Job: {
+          type: "object",
+          properties: {
+            id: { type: "string", format: "uuid" },
+            kind: { type: "string", enum: ["generate", "carousel", "replicate", "recompose"] },
+            status: { type: "string", enum: ["queued", "running", "succeeded", "failed"] },
+            progress: { type: "integer", minimum: 0, maximum: 100 },
+            source: { type: "string" },
+            input: { type: "object" },
+            result: { type: "object", nullable: true },
+            error: { type: "string", nullable: true },
+            total_ms: { type: "integer", nullable: true },
+            created_at: { type: "string", format: "date-time" },
+            started_at: { type: "string", format: "date-time", nullable: true },
+            finished_at: { type: "string", format: "date-time", nullable: true },
+          },
+        },
+      },
+    },
+    security: [bearer],
+    paths: {
+      "/api/public/health": {
+        get: {
+          summary: "Health + endpoint catalog",
+          security: [],
+          responses: { "200": { description: "OK" } },
+        },
+      },
+      "/api/public/discover": {
+        get: {
+          summary: "Machine-readable onboarding (use-cases, registries, tips)",
+          security: [],
+          responses: { "200": { description: "OK" } },
+        },
+      },
+      "/api/public/openapi.json": {
+        get: { summary: "This document", security: [], responses: { "200": { description: "OpenAPI spec" } } },
+      },
+      "/api/public/templates": {
+        get: { summary: "List compose templates + marketing styles", responses: { "200": { description: "OK" } } },
+      },
+      "/api/public/archive": {
+        get: { summary: "List archive assets (raw + replicate-able)", responses: { "200": { description: "OK" } } },
+      },
+      "/api/public/generate": {
+        post: {
+          summary: "Generate a single slide (with optional text composition + reference images)",
+          requestBody: {
+            required: true,
+            content: { "application/json": { schema: { $ref: "#/components/schemas/SlideInput" } } },
+          },
+          responses: {
+            "200": { description: "Generated", content: { "application/json": { schema: { $ref: "#/components/schemas/GenerateResponse" } } } },
+            "401": { description: "Unauthorized", content: { "application/json": { schema: { $ref: "#/components/schemas/ErrorResponse" } } } },
+            "422": { description: "Validation failed", content: { "application/json": { schema: { $ref: "#/components/schemas/ErrorResponse" } } } },
+            "500": { description: "Server error", content: { "application/json": { schema: { $ref: "#/components/schemas/ErrorResponse" } } } },
+          },
+        },
+      },
+      "/api/public/carousel": {
+        post: {
+          summary: "Generate a multi-slide carousel in one call",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["slides"],
+                  properties: {
+                    prompt: { type: "string", maxLength: 4000 },
+                    referenceImages: { type: "array", items: { type: "string", format: "uri" }, maxItems: 6 },
+                    role: { type: "string" },
+                    roleDescription: { type: "string" },
+                    stylePreset: { type: "string", enum: STYLE_PRESETS },
+                    marketingStyle: { type: "string", enum: MARKETING_STYLE_IDS },
+                    aspect: { type: "string", enum: ASPECTS },
+                    provider: { type: "string", enum: ["fal-seedream", "lovable-gemini"] },
+                    model: { type: "string" },
+                    renderPng: { type: "boolean", default: true },
+                    bestOf: { type: "integer", minimum: 1, maximum: 4 },
+                    bundleZip: { type: "boolean", default: true },
+                    debug: { type: "boolean", default: false },
+                    slides: {
+                      type: "array", minItems: 1, maxItems: 10,
+                      items: {
+                        type: "object",
+                        required: ["compose"],
+                        properties: {
+                          prompt: { type: "string" },
+                          bgImageUrl: { type: "string", format: "uri" },
+                          referenceImages: { type: "array", items: { type: "string", format: "uri" }, maxItems: 6 },
+                          aspect: { type: "string", enum: ASPECTS },
+                          bestOf: { type: "integer", minimum: 1, maximum: 4 },
+                          compose: { $ref: "#/components/schemas/ComposeInput" },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          responses: { "200": { description: "Carousel generated" } },
+        },
+      },
+      "/api/public/replicate": {
+        post: {
+          summary: "Replicate an archive asset with overrides",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["id"],
+                  properties: {
+                    id: { type: "string", description: "Archive asset id (see /archive)" },
+                    run: { type: "boolean", default: true, description: "When false, returns the resolved generate body without executing." },
+                    overrides: {
+                      type: "object",
+                      properties: {
+                        prompt: { type: "string" },
+                        bgImageUrl: { type: "string", format: "uri" },
+                        stylePreset: { type: "string" },
+                        marketingStyle: { type: "string" },
+                        aspect: { type: "string", enum: ASPECTS },
+                        provider: { type: "string", enum: ["fal-seedream", "lovable-gemini"] },
+                        model: { type: "string" },
+                        renderPng: { type: "boolean" },
+                        noCompose: { type: "boolean" },
+                        compose: {
+                          type: "object",
+                          properties: {
+                            template: { type: "string" },
+                            copy: { type: "object", additionalProperties: true },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          responses: { "200": { description: "OK" } },
+        },
+      },
+      "/api/public/recompose": {
+        post: {
+          summary: "Re-compose text on an existing image without re-spending on the model",
+          responses: { "200": { description: "OK" } },
+        },
+      },
+      "/api/public/variants": {
+        post: {
+          summary: "Generate prompt + copy variants for A/B testing",
+          responses: { "200": { description: "OK" } },
+        },
+      },
+      "/api/public/upload": {
+        post: {
+          summary: "Upload a reference image and get back a public URL",
+          responses: { "200": { description: "OK" } },
+        },
+      },
+      "/api/public/qa": {
+        post: {
+          summary: "Run composition QA on a copy payload without generating",
+          responses: { "200": { description: "OK" } },
+        },
+      },
+      "/api/public/jobs/{id}": {
+        get: {
+          summary: "Fetch the persisted status + result of a previous API run",
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
+          responses: {
+            "200": {
+              description: "OK",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    properties: { ok: { type: "boolean" }, job: { $ref: "#/components/schemas/Job" } },
+                  },
+                },
+              },
+            },
+            "404": { description: "Not found" },
+          },
+        },
+      },
+    },
+  };
+}
+
+export const Route = createFileRoute("/api/public/openapi/json")({
+  server: {
+    handlers: {
+      OPTIONS: async () => new Response(null, { status: 204, headers: CORS }),
+      GET: async ({ request }) => {
+        const url = new URL(request.url);
+        const origin = `${url.protocol}//${url.host}`;
+        const spec = buildSpec(origin);
+        return new Response(JSON.stringify(spec, null, 2), {
+          status: 200,
+          headers: { "Content-Type": "application/json", ...CORS },
+        });
+      },
+    },
+  },
+});

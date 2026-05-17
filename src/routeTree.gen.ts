@@ -25,6 +25,7 @@ import { Route as ApiPublicGenerateRouteImport } from './routes/api/public/gener
 import { Route as ApiPublicDiscoverRouteImport } from './routes/api/public/discover'
 import { Route as ApiPublicCarouselRouteImport } from './routes/api/public/carousel'
 import { Route as ApiPublicArchiveRouteImport } from './routes/api/public/archive'
+import { Route as ApiPublicOpenapiJsonRouteImport } from './routes/api/public/openapi.json'
 import { Route as ApiPublicJobsIdRouteImport } from './routes/api/public/jobs.$id'
 
 const LoginRoute = LoginRouteImport.update({
@@ -106,6 +107,11 @@ const ApiPublicArchiveRoute = ApiPublicArchiveRouteImport.update({
   path: '/api/public/archive',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicOpenapiJsonRoute = ApiPublicOpenapiJsonRouteImport.update({
+  id: '/api/public/openapi/json',
+  path: '/api/public/openapi/json',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicJobsIdRoute = ApiPublicJobsIdRouteImport.update({
   id: '/api/public/jobs/$id',
   path: '/api/public/jobs/$id',
@@ -129,6 +135,7 @@ export interface FileRoutesByFullPath {
   '/api/public/upload': typeof ApiPublicUploadRoute
   '/api/public/variants': typeof ApiPublicVariantsRoute
   '/api/public/jobs/$id': typeof ApiPublicJobsIdRoute
+  '/api/public/openapi/json': typeof ApiPublicOpenapiJsonRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -147,6 +154,7 @@ export interface FileRoutesByTo {
   '/api/public/upload': typeof ApiPublicUploadRoute
   '/api/public/variants': typeof ApiPublicVariantsRoute
   '/api/public/jobs/$id': typeof ApiPublicJobsIdRoute
+  '/api/public/openapi/json': typeof ApiPublicOpenapiJsonRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -167,6 +175,7 @@ export interface FileRoutesById {
   '/api/public/upload': typeof ApiPublicUploadRoute
   '/api/public/variants': typeof ApiPublicVariantsRoute
   '/api/public/jobs/$id': typeof ApiPublicJobsIdRoute
+  '/api/public/openapi/json': typeof ApiPublicOpenapiJsonRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -187,6 +196,7 @@ export interface FileRouteTypes {
     | '/api/public/upload'
     | '/api/public/variants'
     | '/api/public/jobs/$id'
+    | '/api/public/openapi/json'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -205,6 +215,7 @@ export interface FileRouteTypes {
     | '/api/public/upload'
     | '/api/public/variants'
     | '/api/public/jobs/$id'
+    | '/api/public/openapi/json'
   id:
     | '__root__'
     | '/'
@@ -224,6 +235,7 @@ export interface FileRouteTypes {
     | '/api/public/upload'
     | '/api/public/variants'
     | '/api/public/jobs/$id'
+    | '/api/public/openapi/json'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -243,6 +255,7 @@ export interface RootRouteChildren {
   ApiPublicUploadRoute: typeof ApiPublicUploadRoute
   ApiPublicVariantsRoute: typeof ApiPublicVariantsRoute
   ApiPublicJobsIdRoute: typeof ApiPublicJobsIdRoute
+  ApiPublicOpenapiJsonRoute: typeof ApiPublicOpenapiJsonRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -359,6 +372,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicArchiveRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/openapi/json': {
+      id: '/api/public/openapi/json'
+      path: '/api/public/openapi/json'
+      fullPath: '/api/public/openapi/json'
+      preLoaderRoute: typeof ApiPublicOpenapiJsonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/$id': {
       id: '/api/public/jobs/$id'
       path: '/api/public/jobs/$id'
@@ -398,6 +418,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicUploadRoute: ApiPublicUploadRoute,
   ApiPublicVariantsRoute: ApiPublicVariantsRoute,
   ApiPublicJobsIdRoute: ApiPublicJobsIdRoute,
+  ApiPublicOpenapiJsonRoute: ApiPublicOpenapiJsonRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
