@@ -14,7 +14,63 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      generation_logs: {
+        Row: {
+          aspect: string | null
+          created_at: string
+          error: string | null
+          id: string
+          marketing_style: string | null
+          media_type: string | null
+          media_url: string | null
+          model: string | null
+          prompt: string
+          provider: string | null
+          role: string | null
+          source: string
+          status: string
+          style_preset: string | null
+          total_ms: number | null
+          user_email: string | null
+        }
+        Insert: {
+          aspect?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          marketing_style?: string | null
+          media_type?: string | null
+          media_url?: string | null
+          model?: string | null
+          prompt: string
+          provider?: string | null
+          role?: string | null
+          source: string
+          status: string
+          style_preset?: string | null
+          total_ms?: number | null
+          user_email?: string | null
+        }
+        Update: {
+          aspect?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          marketing_style?: string | null
+          media_type?: string | null
+          media_url?: string | null
+          model?: string | null
+          prompt?: string
+          provider?: string | null
+          role?: string | null
+          source?: string
+          status?: string
+          style_preset?: string | null
+          total_ms?: number | null
+          user_email?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

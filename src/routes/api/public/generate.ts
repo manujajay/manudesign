@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SlideInputSchema, runSlideGeneration } from "@/lib/generate.core";
+import { logGeneration } from "@/lib/generation-log.server";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -48,12 +49,27 @@ export const Route = createFileRoute("/api/public/generate")({
         }
         try {
           const result = await runSlideGeneration(parsed.data);
+          await logGeneration({
+            source: "mavey-api",
+            input: parsed.data,
+            status: "ok",
+            totalMs: result.timing.totalMs,
+            mediaUrl: result.media,
+            provider: result.settings.provider,
+            model: result.settings.model,
+          });
           return new Response(JSON.stringify({ ok: true, ...result }), {
             status: 200,
             headers: { "Content-Type": "application/json", ...CORS },
           });
         } catch (err) {
           const message = err instanceof Error ? err.message : "Generation failed";
+          await logGeneration({
+            source: "mavey-api",
+            input: parsed.data,
+            status: "error",
+            error: message,
+          });
           return new Response(JSON.stringify({ ok: false, error: message }), {
             status: 500,
             headers: { "Content-Type": "application/json", ...CORS },
