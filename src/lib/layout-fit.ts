@@ -26,8 +26,8 @@ export type FitViolation = {
   field: "headline" | "sub" | "ctaLabel" | "footerUrl" | "eyebrow" | "layout";
   severity: "info" | "warning" | "error";
   message: string;
-  before?: unknown;
-  after?: unknown;
+  before?: string | number;
+  after?: string | number;
 };
 
 export type LayoutPlan = {
