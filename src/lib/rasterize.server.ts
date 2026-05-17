@@ -6,15 +6,20 @@ import { Resvg, initWasm } from "@resvg/resvg-wasm";
 // yields a `WebAssembly.Module` synchronously bundled into the Worker.
 // This avoids the runtime `fetch(<relative-url>)` that fails in the Worker
 // (no base URL) and broke every renderPng=true call.
-// @ts-expect-error wasm import resolves to WebAssembly.Module in workerd
-import wasmModule from "@resvg/resvg-wasm/index_bg.wasm";
+// Vite's `?init` suffix yields a function that instantiates the WASM module.
+// This works in both dev and the Cloudflare Worker production build.
+// @ts-ignore vite wasm?init import
+import wasmInit from "@resvg/resvg-wasm/index_bg.wasm?init";
 import { INTER_700_DATA, INSTRUMENT_SERIF_ITALIC_DATA } from "./fonts";
 
 let initPromise: Promise<void> | null = null;
 
 async function ensureInit() {
   if (!initPromise) {
-    initPromise = initWasm(wasmModule as WebAssembly.Module);
+    initPromise = (async () => {
+      const instance: WebAssembly.Instance = await wasmInit({});
+      await initWasm(instance.exports as any);
+    })();
   }
   return initPromise;
 }
