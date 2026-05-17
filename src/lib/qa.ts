@@ -102,6 +102,17 @@ export function analyzeComposition(input: QaInput) {
   if (copy.sub && copy.sub.length > 180)
     warnings.push(`sub is ${copy.sub.length} chars — keep under 180 for clean wrap.`);
 
+  // Run the real layout-fit pass so QA reports exactly what the composer
+  // will render (auto-shrinks, truncations, vertical bleed).
+  const fit = planAndFit(template, copy, aspect);
+  for (const v of fit.plan.bleed) {
+    if (v.severity === "error") errors.push(`bleed: ${v.message}`);
+    else warnings.push(`bleed: ${v.message}`);
+  }
+  for (const a of fit.adjustments) {
+    warnings.push(`auto-fit ${a.field}: ${a.message}`);
+  }
+
   return {
     ok: errors.length === 0,
     fontsEmbedded,
@@ -115,6 +126,14 @@ export function analyzeComposition(input: QaInput) {
       comfortable: headlineComfortable,
     },
     canvas: { w, h, padPx: PAD, maxTextWidth: maxWidth },
+    // Full structured layout-fit report — used by the Compose Editor's
+    // bleed panel and by /api/public/qa consumers to know exactly which
+    // fields the renderer modified vs. the input copy.
+    layoutFit: {
+      plan: fit.plan,
+      adjustments: fit.adjustments,
+      adjustedCopy: fit.adjustedCopy,
+    },
     warnings,
     errors,
   };
