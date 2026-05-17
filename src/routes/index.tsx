@@ -261,6 +261,7 @@ type Settings = {
   model: string;
   slotCount: number;
   mediaType: (typeof MEDIA_OPTIONS)[number]["id"];
+  marketingStyle: MarketingStyleId;
 };
 
 
@@ -274,6 +275,7 @@ function WorkflowGenerator() {
     model: "fal-ai/bytedance/seedream/v4/text-to-image",
     slotCount: 3,
     mediaType: "image",
+    marketingStyle: "mobile-editing-club",
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
