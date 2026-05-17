@@ -71,9 +71,18 @@ export const SlideInputSchema = z.object({
   mediaType: z.enum(["image", "video"]).default("image"),
   overlay: OverlaySchema.optional(),
   compose: ComposeSchema.optional(),
+  // When true (default), and `compose` is omitted, the server auto-builds a
+  // sensible default compose block from the role/roleDescription/prompt and
+  // the resolved aspect so the response ALWAYS includes a text-rendered
+  // slide (matching the archive look). Set to false to get a bare image.
+  autoCompose: z.boolean().default(true),
+  // Forces a theme on the auto-composed slide. "auto" picks dark for
+  // warm-analog-film / "dark"/"problem"/"night" roles, light otherwise.
+  autoComposeTheme: z.enum(["auto", "light", "dark"]).default("auto"),
   // Render the composed slide to PNG server-side and return it as a base64
   // data URL on `composed.pngDataUrl`. SVG is always included regardless.
-  renderPng: z.boolean().default(false),
+  // Defaults to true so Hermes / WhatsApp callers get a ready-to-send PNG.
+  renderPng: z.boolean().default(true),
   // When true, the response includes a `debug` object with the resolved
   // provider/model, the composed prompt, the per-template typography hint,
   // and (when compose is present) the full QA analysis for the request.
