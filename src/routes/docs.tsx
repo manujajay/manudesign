@@ -644,7 +644,7 @@ const results = await Promise.all(slides.map(s =>
             produce the exact analog-film / editorial-chromatic look from the original archive.
           </p>
           <Pre>{`You are generating marketing imagery via the Mavey image API at
-${BASE.replace(/\\/$/, "")}/api/public. Auth: header
+${BASE}/api/public. Auth: header
   Authorization: Bearer <MAVEY_API_KEY>
 
 GOAL — match the original archive's editorial caliber (warm analog film grain
