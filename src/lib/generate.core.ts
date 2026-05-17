@@ -423,8 +423,11 @@ export async function runSlideGeneration(data: SlideInput) {
   // from role/prompt + aspect so text-on-image is the DEFAULT, not opt-in.
   const resolvedAspectForCompose =
     (marketing?.suggestedAspect ?? data.aspect) as (typeof ASPECTS)[number];
-  const effectiveCompose: ComposeInput | undefined =
-    data.compose ?? (data.autoCompose ? buildDefaultCompose(data, resolvedAspectForCompose) : undefined);
+  const autoBuilt = !data.compose && data.autoCompose
+    ? buildDefaultCompose(data, resolvedAspectForCompose)
+    : null;
+  const effectiveCompose: ComposeInput | undefined = data.compose ?? autoBuilt?.compose;
+  const autoComposeTrace: AutoComposeTrace | null = autoBuilt?.trace ?? null;
   const composeAutoFilled = !data.compose && !!effectiveCompose;
   const tmpl = effectiveCompose?.template;
   const compositionHint = tmpl ? TEMPLATE_COMPOSITION_HINT[tmpl] : undefined;
