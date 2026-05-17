@@ -62,8 +62,12 @@ Content-Type: application/json`}</Pre>
             ok: "true",
             media: "string — URL to generated asset",
             kind: "'image' | 'video'",
-            composedPrompt: "string — final prompt sent to model",
-            aspect: "string — actual aspect used",
+            composedPrompt: "string — base prompt before motion hints",
+            finalPrompt: "string — exact prompt sent to the model",
+            aspect: "string — actual aspect used (may differ if marketingStyle overrides)",
+            settings: "object — { input, resolved: {styleClause, marketingClause, negativePrompt, motionHint, aspect, aspectOverridden}, provider, model }",
+            timing: "object — { startedAt, finishedAt, totalMs, providerMs }",
+            logs: "array — [{ t: ms-since-start, level: 'info'|'warn'|'error', msg }]",
             generatedAt: "number — unix ms",
           }}
           curl={`curl -X POST ${BASE}/api/public/generate \\
