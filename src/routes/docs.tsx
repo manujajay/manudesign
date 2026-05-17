@@ -323,6 +323,7 @@ GET   /api/public/templates        # public — list compose templates + sample 
 GET   /api/public/presets          # public — layout presets per template + carousel sequences
 GET   /api/public/archive          # public — every archive asset + ready-to-POST body
 GET   /api/public/archive?id=…     # public — single archive item
+GET   /api/public/jobs            # auth — list recent runs (history). Filters: ?kind=&status=&source=&before=&limit=&slim=
 GET   /api/public/jobs/{id}        # auth — fetch the persisted result of any prior run (every POST returns a jobId)
 POST  /api/public/upload           # auth — upload a reference/background image, get a public URL
 POST  /api/public/variants         # auth — expand a seed prompt into N prompts
