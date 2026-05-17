@@ -83,6 +83,8 @@ const THEMES = {
 };
 
 function themeFor(t: ComposeTemplate) {
+  // quote_card is dark by default (warm-lit typewriter scene in the archive).
+  if (t === "quote_card") return THEMES.dark;
   return t.endsWith("_dark") ? THEMES.dark : THEMES.light;
 }
 
