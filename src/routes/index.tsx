@@ -231,18 +231,37 @@ const STYLE_OPTIONS = [
 
 const ASPECT_OPTIONS = ["4:5", "1:1", "16:9", "9:16", "3:4"] as const;
 
-const MODEL_OPTIONS = [
-  { id: "google/gemini-3.1-flash-image-preview", name: "Nano Banana 2", hint: "Fast · default" },
-  { id: "google/gemini-3-pro-image-preview", name: "Gemini 3 Pro", hint: "Higher fidelity" },
-  { id: "google/gemini-2.5-flash-image", name: "Nano Banana", hint: "Classic fast" },
+const PROVIDER_OPTIONS = [
+  { id: "fal-seedream", name: "fal · Seedream", hint: "Matches gallery" },
+  { id: "lovable-gemini", name: "Lovable · Gemini", hint: "Nano Banana" },
+] as const;
+
+const MODELS_BY_PROVIDER = {
+  "fal-seedream": [
+    { id: "fal-ai/bytedance/seedream/v4/text-to-image", name: "Seedream v4", hint: "Default" },
+    { id: "fal-ai/flux-pro/v1.1-ultra", name: "Flux Pro 1.1 Ultra", hint: "Photoreal" },
+  ],
+  "lovable-gemini": [
+    { id: "google/gemini-3.1-flash-image-preview", name: "Nano Banana 2", hint: "Fast" },
+    { id: "google/gemini-3-pro-image-preview", name: "Gemini 3 Pro", hint: "Higher fidelity" },
+    { id: "google/gemini-2.5-flash-image", name: "Nano Banana", hint: "Classic" },
+  ],
+} as const;
+
+const MEDIA_OPTIONS = [
+  { id: "image", name: "Image", hint: "1-4 stills" },
+  { id: "video", name: "Video", hint: "1 clip · fal Kling · ~30s" },
 ] as const;
 
 type Settings = {
   stylePreset: (typeof STYLE_OPTIONS)[number]["id"];
   aspectRatio: (typeof ASPECT_OPTIONS)[number];
-  model: (typeof MODEL_OPTIONS)[number]["id"];
+  provider: (typeof PROVIDER_OPTIONS)[number]["id"];
+  model: string;
   slotCount: number;
+  mediaType: (typeof MEDIA_OPTIONS)[number]["id"];
 };
+
 
 function WorkflowGenerator() {
   const generate = useServerFn(generateWorkflowAssets);
@@ -250,8 +269,10 @@ function WorkflowGenerator() {
   const [settings, setSettings] = useState<Settings>({
     stylePreset: "editorial",
     aspectRatio: "4:5",
-    model: "google/gemini-3.1-flash-image-preview",
+    provider: "fal-seedream",
+    model: "fal-ai/bytedance/seedream/v4/text-to-image",
     slotCount: 3,
+    mediaType: "image",
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
