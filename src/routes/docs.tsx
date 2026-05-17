@@ -167,7 +167,8 @@ function DocsPage() {
 
         <section>
           <h2 className="text-xl font-semibold">Endpoint map</h2>
-          <Pre>{`GET   /api/public/health           # public — provider + font status
+          <Pre>{`GET   /api/public/discover         # public — one-shot agent tour: every style, template, archive id, example payload
+GET   /api/public/health           # public — provider + font status
 GET   /api/public/templates        # public — list compose templates + sample copy
 GET   /api/public/archive          # public — every archive asset + ready-to-POST body
 GET   /api/public/archive?id=…     # public — single archive item
