@@ -449,7 +449,7 @@ export async function runSlideGeneration(data: SlideInput) {
         data.prompt ? `Subject: ${data.prompt}.` : "",
         compositionHint ?? "",
         styleClause,
-        `Aspect ratio ${resolvedAspect}. No text, no logos, no watermarks. Premium art direction.`,
+        `Aspect ratio ${resolvedAspect}. No text, no letters, no logos, no watermarks, no overlay cards, no white panels, no rectangles, no scrims, no frames anywhere in the image. Premium art direction.`,
       ].filter(Boolean).join(" ");
 
   log("info", `Composed prompt (${composedPrompt.length} chars)`);
