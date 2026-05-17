@@ -509,8 +509,9 @@ export async function runSlideGeneration(data: SlideInput) {
             sourceMediaUrl: best.media,
             svg: best.composedSvg,
             manifest: {
-              template: data.compose?.template ?? null,
-              copy: data.compose?.copy ?? null,
+              template: effectiveCompose?.template ?? null,
+              copy: effectiveCompose?.copy ?? null,
+              autoComposed: composeAutoFilled,
               aspect: resolvedAspect,
               provider: providerUsed,
               model: modelUsed,
