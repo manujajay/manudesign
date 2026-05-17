@@ -68,7 +68,12 @@ const FAL_IMAGE_SIZE: Record<GenerateInput["aspectRatio"], string> = {
   "9:16": "portrait_16_9",
 };
 
-async function generateFalImage(prompt: string, aspect: GenerateInput["aspectRatio"], model: string) {
+async function generateFalImage(
+  prompt: string,
+  aspect: GenerateInput["aspectRatio"],
+  model: string,
+  negativePrompt?: string,
+) {
   const key = process.env.FAL_KEY;
   if (!key) throw new Error("Missing FAL_KEY");
   const res = await fetch(`https://fal.run/${model}`, {
@@ -79,6 +84,7 @@ async function generateFalImage(prompt: string, aspect: GenerateInput["aspectRat
       image_size: FAL_IMAGE_SIZE[aspect],
       num_images: 1,
       enable_safety_checker: true,
+      ...(negativePrompt ? { negative_prompt: negativePrompt } : {}),
     }),
   });
   if (!res.ok) {
