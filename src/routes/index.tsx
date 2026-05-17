@@ -1167,13 +1167,13 @@ function AssetCard({ a, batch, styleId }: { a: Asset; batch: Batch; styleId: Mar
         </div>
         <div className="flex gap-1.5 pt-1">
           <button
-            onClick={() => navigator.clipboard.writeText(a.prompt)}
+            onClick={() => navigator.clipboard.writeText(a.prompt ?? "")}
             className="flex-1 text-[10px] uppercase tracking-[0.15em] px-2 py-1.5 rounded border border-white/15 hover:border-white/40 transition-colors"
           >
             ⧉ Copy prompt
           </button>
           <button
-            onClick={() => dispatchPrefill({ prompt: a.prompt, styleId, aspect })}
+            onClick={() => dispatchPrefill({ prompt: a.prompt ?? "", styleId, aspect })}
             className="flex-1 text-[10px] uppercase tracking-[0.15em] px-2 py-1.5 rounded border border-[#ff5a3d]/40 text-[#ff5a3d] hover:bg-[#ff5a3d]/10 transition-colors"
           >
             ↑ Use in Studio
