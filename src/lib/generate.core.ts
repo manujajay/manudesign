@@ -230,12 +230,43 @@ export async function runSlideGeneration(data: SlideInput) {
 
   const finishedAt = Date.now();
 
+  // Optional editorial composition: brand mark + eyebrow + headline + sub +
+  // CTA + footer URL burned onto the generated image as SVG. Skipped silently
+  // on failure so the caller still gets the raw media URL.
+  let composedSvg: string | undefined;
+  let composedDataUrl: string | undefined;
+  let composeError: string | undefined;
+  if (data.compose && kind === "image") {
+    try {
+      const out = await composeFromImageUrl(
+        media,
+        data.compose as ComposeInput,
+        resolvedAspect,
+      );
+      composedSvg = out.svg;
+      composedDataUrl = out.dataUrl;
+      log("info", `Composition rendered (${data.compose.template})`);
+    } catch (err) {
+      composeError = err instanceof Error ? err.message : String(err);
+      log("warn", `Composition failed: ${composeError}`);
+    }
+  }
+
   return {
     media,
     kind,
     composedPrompt,
     finalPrompt,
     aspect: resolvedAspect,
+    composed: data.compose
+      ? {
+          template: data.compose.template,
+          copy: data.compose.copy,
+          svg: composedSvg ?? null,
+          dataUrl: composedDataUrl ?? null,
+          error: composeError ?? null,
+        }
+      : null,
     settings: {
       input: data,
       resolved: {
@@ -246,9 +277,10 @@ export async function runSlideGeneration(data: SlideInput) {
         marketingClause: marketingClause || null,
         negativePrompt: negativePrompt ?? null,
         motionHint: motionHint ?? null,
-      aspect: resolvedAspect,
+        aspect: resolvedAspect,
         aspectOverridden,
         overlay: data.overlay ?? null,
+        compose: data.compose ?? null,
       },
       provider: providerUsed,
       model: modelUsed,
