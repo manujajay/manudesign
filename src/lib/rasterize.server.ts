@@ -1,18 +1,28 @@
 // Server-side PNG rasterizer using @resvg/resvg-wasm.
 // Works in Cloudflare Worker / TanStack server runtime.
 // First call lazy-initialises the WASM module; subsequent calls reuse it.
-import { Resvg, initWasm } from "@resvg/resvg-wasm";
-// vite-plugin-wasm makes the default import yield a WebAssembly.Module,
-// bundled into the Worker — no runtime fetch needed.
-// @ts-ignore wasm module import handled by vite-plugin-wasm
-import wasmModule from "@resvg/resvg-wasm/index_bg.wasm";
+//
+// We dynamic-import everything (incl. the .wasm) so the client build never
+// touches resvg-wasm or its wasm-bindgen "wbg" imports.
 import { INTER_700_DATA, INSTRUMENT_SERIF_ITALIC_DATA } from "./fonts";
 
-let initPromise: Promise<void> | null = null;
+type ResvgCtor = new (svg: string, opts: any) => { render(): { asPng(): Uint8Array } };
+
+let initPromise: Promise<{ Resvg: ResvgCtor }> | null = null;
 
 async function ensureInit() {
   if (!initPromise) {
-    initPromise = initWasm(wasmModule as WebAssembly.Module);
+    initPromise = (async () => {
+      const [{ Resvg, initWasm }, wasmMod] = await Promise.all([
+        import("@resvg/resvg-wasm"),
+        // vite-plugin-wasm transforms this into a WebAssembly.Module bundled
+        // into the Worker — no runtime fetch needed.
+        // @ts-ignore handled by vite-plugin-wasm
+        import("@resvg/resvg-wasm/index_bg.wasm"),
+      ]);
+      await initWasm((wasmMod as any).default as WebAssembly.Module);
+      return { Resvg: Resvg as unknown as ResvgCtor };
+    })();
   }
   return initPromise;
 }
@@ -30,9 +40,7 @@ function dataUrlToBuffer(dataUrl: string): Uint8Array {
 }
 
 export async function rasterizeSvgToPng(svg: string, width: number): Promise<Uint8Array> {
-  await ensureInit();
-  // Provide the same two fonts as raw buffers so resvg renders text even if it
-  // can't parse the @font-face inside the SVG.
+  const { Resvg } = await ensureInit();
   const interBuf = dataUrlToBuffer(INTER_700_DATA);
   const serifBuf = dataUrlToBuffer(INSTRUMENT_SERIF_ITALIC_DATA);
   const r = new Resvg(svg, {
@@ -43,6 +51,5 @@ export async function rasterizeSvgToPng(svg: string, width: number): Promise<Uin
       defaultFontFamily: "Inter",
     },
   });
-  const png = r.render().asPng();
-  return png;
+  return r.render().asPng();
 }
