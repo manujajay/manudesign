@@ -279,15 +279,17 @@ export function renderCompositionSvg(
 ): string {
   const { w, h } = ASPECT_DIM[aspect];
   const isStory = template === "story_dark" || template === "story_light";
-  const PAD = isStory ? 64 : 70;
+  const isWide = template === "linkedin_wide";
+  const isStat = template === "stat_card";
+  const PAD = isStory ? 64 : isWide ? 56 : 70;
   const HEAD_Y = PAD + 22;
   const EYE_Y = HEAD_Y + 60;
   const HEAD_TOP = EYE_Y + (isStory ? 80 : 70);
   // Archive-calibrated headline: ~88px on a 1080px canvas, 2-line wrap, shrink
   // in 6px steps if the copy genuinely overflows. Matches warm_analog_02 etc.
   const LINE_HEIGHT = 1.08;
-  const HEAD_MAX_LINES = isStory ? 3 : 2;
-  const HEAD_SIZE_BASE = isStory ? 96 : 88;
+  const HEAD_MAX_LINES = isStory ? 3 : isStat ? 3 : 2;
+  const HEAD_SIZE_BASE = isStat ? 180 : isStory ? 96 : isWide ? 72 : 88;
   const innerW = w - PAD * 2;
   let trySize = HEAD_SIZE_BASE;
   let headOut = headlineBlock(PAD, HEAD_TOP, template, copy.headline, copy.accent, trySize, innerW, LINE_HEIGHT);
