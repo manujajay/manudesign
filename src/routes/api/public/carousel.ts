@@ -34,15 +34,17 @@ function checkAuth(request: Request): Response | null {
 
 const SlideSpec = z.object({
   // Per-slide overrides. Falls back to the carousel-level shared field.
-  prompt: z.string().min(1).max(2000).optional(),
+  prompt: z.string().min(1).max(4000).optional(),
   bgImageUrl: z.string().url().max(2000).optional(),
+  referenceImages: z.array(z.string().url().max(2000)).max(6).optional(),
   aspect: z.enum(ASPECTS).optional(),
   bestOf: z.number().int().min(1).max(4).optional(),
   compose: ComposeSchema,
 });
 
 const Body = z.object({
-  prompt: z.string().min(1).max(2000).optional(),
+  prompt: z.string().min(1).max(4000).optional(),
+  referenceImages: z.array(z.string().url().max(2000)).max(6).optional(),
   role: z.string().min(1).max(80).default("Carousel"),
   roleDescription: z.string().min(1).max(240).default("Editorial carousel slide"),
   stylePreset: z.enum(STYLE_PRESETS).default("editorial"),
@@ -52,9 +54,6 @@ const Body = z.object({
   model: z.string().min(1).max(160).optional(),
   renderPng: z.boolean().default(true),
   bestOf: z.number().int().min(1).max(4).default(1),
-  // Default true: a single zip with every slide's PNG + SVG + manifest is
-  // uploaded to public storage and returned on `archive.url`. Forward this
-  // link through WhatsApp / chat without any quality loss.
   bundleZip: z.boolean().default(true),
   debug: z.boolean().default(false),
   slides: z.array(SlideSpec).min(1).max(10),
