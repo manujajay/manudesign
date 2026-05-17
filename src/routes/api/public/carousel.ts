@@ -13,6 +13,7 @@ import {
 } from "@/lib/generate.core";
 import { ComposeSchema } from "@/lib/composers";
 import { logGeneration, extractRequestMeta, artifactFromResult } from "@/lib/generation-log.server";
+import { bundleAndUpload } from "@/lib/asset-bundle.server";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -51,6 +52,10 @@ const Body = z.object({
   model: z.string().min(1).max(160).optional(),
   renderPng: z.boolean().default(true),
   bestOf: z.number().int().min(1).max(4).default(1),
+  // Default true: a single zip with every slide's PNG + SVG + manifest is
+  // uploaded to public storage and returned on `archive.url`. Forward this
+  // link through WhatsApp / chat without any quality loss.
+  bundleZip: z.boolean().default(true),
   debug: z.boolean().default(false),
   slides: z.array(SlideSpec).min(1).max(10),
 });
@@ -103,6 +108,8 @@ export const Route = createFileRoute("/api/public/carousel")({
             renderPng: cfg.renderPng,
             bestOf: s.bestOf ?? cfg.bestOf,
             debug: cfg.debug,
+            // Suppress per-slide zips — we build one combined archive below.
+            bundleZip: false,
             compose: s.compose,
           });
           try {
@@ -114,6 +121,48 @@ export const Route = createFileRoute("/api/public/carousel")({
             errors.push({ index: i, error: message });
             results.push({ index: i, ok: false, error: message });
             slideArtifacts.push({ index: i, ok: false, error: message });
+          }
+        }
+
+        // Build one combined ZIP across all successful slides.
+        let archive: { url: string; path: string; bucket: string; size: number; fileCount: number } | null = null;
+        if (cfg.bundleZip) {
+          try {
+            const slideAssets = results
+              .map((r, idx) => {
+                const rec = r as { ok: boolean; composed?: { pngDataUrl?: string | null; svg?: string | null; template?: string; copy?: unknown }; media?: string };
+                if (!rec.ok) return null;
+                const pad = String(idx + 1).padStart(2, "0");
+                return {
+                  slug: `slide-${pad}`,
+                  pngDataUrl: rec.composed?.pngDataUrl ?? null,
+                  sourceMediaUrl: rec.media ?? null,
+                  svg: rec.composed?.svg ?? null,
+                  manifest: {
+                    index: idx,
+                    template: rec.composed?.template ?? null,
+                    copy: rec.composed?.copy ?? null,
+                  },
+                };
+              })
+              .filter((x): x is NonNullable<typeof x> => !!x);
+            if (slideAssets.length > 0) {
+              archive = await bundleAndUpload(
+                slideAssets,
+                {
+                  generatedAt: new Date().toISOString(),
+                  slideCount: cfg.slides.length,
+                  marketingStyle: cfg.marketingStyle,
+                  stylePreset: cfg.stylePreset,
+                  aspect: cfg.aspect,
+                  role: cfg.role,
+                },
+                { prefix: "bundles/carousel", filename: `carousel-${cfg.marketingStyle}.zip` },
+              );
+            }
+          } catch (err) {
+            // Non-fatal — slides are still returned individually.
+            console.error("[carousel] bundle failed", err);
           }
         }
 
@@ -143,6 +192,7 @@ export const Route = createFileRoute("/api/public/carousel")({
           slideCount: cfg.slides.length,
           successCount: cfg.slides.length - errors.length,
           slides: results,
+          archive,
           errors: errors.length ? errors : undefined,
           timing: { totalMs },
         });

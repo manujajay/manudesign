@@ -76,6 +76,10 @@ export const SlideInputSchema = z.object({
   // composition QA (fewest errors → fewest warnings → headline fit). All
   // variants are returned on `variants` so the caller can override.
   bestOf: z.number().int().min(1).max(4).default(1),
+  // When true (default), bundle the composed PNG + SVG + manifest into a ZIP
+  // and upload it to public storage. The URL is returned on `archive.url` and
+  // is safe to forward through WhatsApp / chat without quality loss.
+  bundleZip: z.boolean().default(true),
 }).refine((d) => d.bgImageUrl || d.prompt, {
   message: "Either prompt or bgImageUrl is required",
   path: ["prompt"],
@@ -401,6 +405,45 @@ export async function runSlideGeneration(data: SlideInput) {
 
   const finishedAt = Date.now();
 
+  // Bundle into a ZIP and upload — preserves quality through chat re-compression.
+  let archive: { url: string; path: string; bucket: string; size: number; fileCount: number } | null = null;
+  if (data.bundleZip) {
+    try {
+      const { bundleAndUpload } = await import("./asset-bundle.server");
+      archive = await bundleAndUpload(
+        [
+          {
+            slug: "slide-01",
+            pngDataUrl: best.composedPngDataUrl,
+            sourceMediaUrl: best.media,
+            svg: best.composedSvg,
+            manifest: {
+              template: data.compose?.template ?? null,
+              copy: data.compose?.copy ?? null,
+              aspect: resolvedAspect,
+              provider: providerUsed,
+              model: modelUsed,
+              qa: best.qa,
+            },
+          },
+        ],
+        {
+          generatedAt: new Date(finishedAt).toISOString(),
+          provider: providerUsed,
+          model: modelUsed,
+          aspect: resolvedAspect,
+          prompt: composedPrompt,
+          marketingStyle: data.marketingStyle,
+          stylePreset: data.stylePreset,
+        },
+        { prefix: "bundles/generate", filename: `manu-${data.compose?.template ?? "asset"}.zip` },
+      );
+      log("info", `Archive uploaded: ${archive.url} (${archive.size} bytes, ${archive.fileCount} files)`);
+    } catch (err) {
+      log("warn", `Archive bundle failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+
   const debugBlock = data.debug
     ? {
         resolvedProvider,
@@ -443,6 +486,7 @@ export async function runSlideGeneration(data: SlideInput) {
       dataUrl: v.composedDataUrl,
     })),
     chosenVariantIndex: best.index,
+    archive,
     settings: {
       input: data,
       resolved: {
