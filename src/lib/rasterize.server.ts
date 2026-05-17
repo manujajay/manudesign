@@ -2,18 +2,19 @@
 // Works in Cloudflare Worker / TanStack server runtime.
 // First call lazy-initialises the WASM module; subsequent calls reuse it.
 import { Resvg, initWasm } from "@resvg/resvg-wasm";
-import wasmUrl from "@resvg/resvg-wasm/index_bg.wasm?url";
+// Cloudflare Workers + @cloudflare/vite-plugin: importing a .wasm file
+// yields a `WebAssembly.Module` synchronously bundled into the Worker.
+// This avoids the runtime `fetch(<relative-url>)` that fails in the Worker
+// (no base URL) and broke every renderPng=true call.
+// @ts-expect-error wasm import resolves to WebAssembly.Module in workerd
+import wasmModule from "@resvg/resvg-wasm/index_bg.wasm";
 import { INTER_700_DATA, INSTRUMENT_SERIF_ITALIC_DATA } from "./fonts";
 
 let initPromise: Promise<void> | null = null;
 
 async function ensureInit() {
   if (!initPromise) {
-    initPromise = (async () => {
-      const res = await fetch(wasmUrl);
-      const buf = await res.arrayBuffer();
-      await initWasm(buf);
-    })();
+    initPromise = initWasm(wasmModule as WebAssembly.Module);
   }
   return initPromise;
 }
