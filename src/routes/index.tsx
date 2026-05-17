@@ -695,29 +695,14 @@ function SettingsEditor({
         </Field>
       </div>
 
-      <SectionLabel>Marketing style</SectionLabel>
-      <div className="space-y-1.5">
-        {STYLE_NICHES.map((niche) => (
-          <div key={niche} className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[9px] uppercase tracking-[0.18em] text-white/35 w-14">
-              {niche}
-            </span>
-            {MARKETING_STYLES.filter((s) => s.niche === niche).map((s) => (
-              <Pill
-                key={s.id}
-                active={spec.marketingStyle === s.id}
-                onClick={() => onUpdate({ marketingStyle: s.id as MarketingStyleId })}
-              >
-                <span
-                  className="inline-block w-1.5 h-1.5 rounded-full mr-1.5 align-middle"
-                  style={{ background: s.accent }}
-                />
-                {s.label}
-              </Pill>
-            ))}
-          </div>
-        ))}
+      <div className="flex items-center justify-between">
+        <SectionLabel>Marketing style</SectionLabel>
+        <HelpTip text="The visual + copy tone. Pick a creator/brand vibe — Hormozi yellow caption, Apple minimal, MrBeast thumbnail, etc. Sets fonts, colors, mood." />
       </div>
+      <StyleGrid
+        activeId={spec.marketingStyle}
+        onSelect={(id) => onUpdate({ marketingStyle: id })}
+      />
 
       <SectionLabel>Tone preset</SectionLabel>
       <PillRow
