@@ -15,6 +15,7 @@ import { Route as DocsRouteImport } from './routes/docs'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedStudioRouteImport } from './routes/_authenticated/studio'
+import { Route as AuthenticatedComposeEditorRouteImport } from './routes/_authenticated/compose-editor'
 import { Route as ApiPublicVariantsRouteImport } from './routes/api/public/variants'
 import { Route as ApiPublicUploadRouteImport } from './routes/api/public/upload'
 import { Route as ApiPublicTemplatesRouteImport } from './routes/api/public/templates'
@@ -60,6 +61,12 @@ const AuthenticatedStudioRoute = AuthenticatedStudioRouteImport.update({
   path: '/studio',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedComposeEditorRoute =
+  AuthenticatedComposeEditorRouteImport.update({
+    id: '/compose-editor',
+    path: '/compose-editor',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const ApiPublicVariantsRoute = ApiPublicVariantsRouteImport.update({
   id: '/api/public/variants',
   path: '/api/public/variants',
@@ -142,6 +149,7 @@ export interface FileRoutesByFullPath {
   '/docs': typeof DocsRoute
   '/login': typeof LoginRoute
   '/templates-history': typeof TemplatesHistoryRoute
+  '/compose-editor': typeof AuthenticatedComposeEditorRoute
   '/studio': typeof AuthenticatedStudioRoute
   '/api/public/archive': typeof ApiPublicArchiveRoute
   '/api/public/carousel': typeof ApiPublicCarouselRoute
@@ -164,6 +172,7 @@ export interface FileRoutesByTo {
   '/docs': typeof DocsRoute
   '/login': typeof LoginRoute
   '/templates-history': typeof TemplatesHistoryRoute
+  '/compose-editor': typeof AuthenticatedComposeEditorRoute
   '/studio': typeof AuthenticatedStudioRoute
   '/api/public/archive': typeof ApiPublicArchiveRoute
   '/api/public/carousel': typeof ApiPublicCarouselRoute
@@ -188,6 +197,7 @@ export interface FileRoutesById {
   '/docs': typeof DocsRoute
   '/login': typeof LoginRoute
   '/templates-history': typeof TemplatesHistoryRoute
+  '/_authenticated/compose-editor': typeof AuthenticatedComposeEditorRoute
   '/_authenticated/studio': typeof AuthenticatedStudioRoute
   '/api/public/archive': typeof ApiPublicArchiveRoute
   '/api/public/carousel': typeof ApiPublicCarouselRoute
@@ -212,6 +222,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/login'
     | '/templates-history'
+    | '/compose-editor'
     | '/studio'
     | '/api/public/archive'
     | '/api/public/carousel'
@@ -234,6 +245,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/login'
     | '/templates-history'
+    | '/compose-editor'
     | '/studio'
     | '/api/public/archive'
     | '/api/public/carousel'
@@ -257,6 +269,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/login'
     | '/templates-history'
+    | '/_authenticated/compose-editor'
     | '/_authenticated/studio'
     | '/api/public/archive'
     | '/api/public/carousel'
@@ -339,6 +352,13 @@ declare module '@tanstack/react-router' {
       path: '/studio'
       fullPath: '/studio'
       preLoaderRoute: typeof AuthenticatedStudioRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/compose-editor': {
+      id: '/_authenticated/compose-editor'
+      path: '/compose-editor'
+      fullPath: '/compose-editor'
+      preLoaderRoute: typeof AuthenticatedComposeEditorRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/api/public/variants': {
@@ -450,10 +470,12 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteChildren {
+  AuthenticatedComposeEditorRoute: typeof AuthenticatedComposeEditorRoute
   AuthenticatedStudioRoute: typeof AuthenticatedStudioRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedComposeEditorRoute: AuthenticatedComposeEditorRoute,
   AuthenticatedStudioRoute: AuthenticatedStudioRoute,
 }
 
