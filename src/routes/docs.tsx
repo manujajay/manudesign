@@ -329,6 +329,8 @@ Content-Type: application/json`}</Pre>
               "boolean (default: false) — when true and compose is set, server rasterises the SVG to PNG and returns composed.pngDataUrl (base64 data URI). Adds ~300–600 ms.",
             bestOf:
               "int 1–4 (default: 1) — generate N image variants in parallel; server auto-picks the best by QA score (errors → warnings → headline fit). All variants returned on variants[].",
+            bundleZip:
+              "boolean (default: true) — bundle the composed PNG + SVG + manifest into a single .zip and upload to public storage. The URL is returned on `archive.url` and is the recommended way to forward assets through WhatsApp / Slack / chat without quality loss (chat apps re-compress images but pass .zip through untouched).",
             debug:
               "boolean (default: false) — include a `debug` object on the response with resolvedProvider, resolvedModel, composedPrompt, typographyHint, archiveReplication, marketingClause, negativePrompt, styleClause, qa, variantCount, chosenVariantIndex.",
           }}
@@ -341,6 +343,8 @@ Content-Type: application/json`}</Pre>
             aspect: "string — actual aspect used (marketingStyle may override)",
             composed:
               "object | null — when compose is set: { template, copy, svg, dataUrl (svg base64), pngDataUrl (when renderPng=true), error }",
+            archive:
+              "object | null — { url, path, bucket, size, fileCount } when bundleZip is true. `url` is a public direct-download link to a .zip containing the original PNG (no recompression), the SVG overlay, and manifest.json. Forward this to chat clients to preserve full quality.",
             settings:
               "object — { input, resolved: {styleClause, marketingClause, negativePrompt, motionHint, aspect, aspectOverridden, overlay, compose}, provider, model }",
             timing: "object — { startedAt, finishedAt, totalMs, providerMs }",
