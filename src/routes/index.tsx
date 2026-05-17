@@ -569,8 +569,10 @@ function RunCard({
           <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] uppercase tracking-[0.15em]">
             <Tag>{run.stylePreset}</Tag>
             <Tag>{run.aspectRatio}</Tag>
+            <Tag>{run.provider}</Tag>
             <Tag>{modelShort}</Tag>
-            <Tag>{run.slides.length} slots</Tag>
+            <Tag>{run.mediaType}</Tag>
+            <Tag>{run.slides.length} slot{run.slides.length === 1 ? "" : "s"}</Tag>
             <Tag>{new Date(run.createdAt).toLocaleTimeString()}</Tag>
           </div>
         </div>
@@ -589,17 +591,29 @@ function RunCard({
         <p className="text-xs text-white/65 leading-relaxed italic">"{run.styleClause}"</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-5">
+      <div className={`grid grid-cols-1 gap-4 p-5 ${run.slides.length > 1 ? "md:grid-cols-3" : ""}`}>
         {run.slides.map((s) => (
           <figure
             key={s.label}
             className="rounded-lg overflow-hidden border border-white/10 bg-black/30 flex flex-col"
           >
-            <img
-              src={s.image}
-              alt={`${s.label} for ${run.workflow}`}
-              className="w-full aspect-[4/5] object-cover"
-            />
+            {s.kind === "video" ? (
+              <video
+                src={s.media}
+                controls
+                autoPlay
+                muted
+                loop
+                playsInline
+                className="w-full aspect-video object-cover bg-black"
+              />
+            ) : (
+              <img
+                src={s.media}
+                alt={`${s.label} for ${run.workflow}`}
+                className="w-full aspect-[4/5] object-cover"
+              />
+            )}
             <figcaption className="p-4 space-y-3 flex-1 flex flex-col">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] tracking-[0.2em] uppercase text-[#c9b8ff]">
@@ -607,8 +621,10 @@ function RunCard({
                 </span>
                 <div className="flex items-center gap-3">
                   <a
-                    href={s.image}
-                    download={`${run.workflow.replace(/\s+/g, "-")}-${s.label.toLowerCase().replace(/\s+/g, "-")}.png`}
+                    href={s.media}
+                    target="_blank"
+                    rel="noreferrer"
+                    download={`${run.workflow.replace(/\s+/g, "-")}-${s.label.toLowerCase().replace(/\s+/g, "-")}.${s.kind === "video" ? "mp4" : "png"}`}
                     className="text-[10px] uppercase tracking-[0.15em] text-white/50 hover:text-[#c9b8ff]"
                   >
                     Download
