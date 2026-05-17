@@ -21,6 +21,8 @@ function Gallery() {
   const total = data.batches.reduce((n, b) => n + b.assets.length, 0);
   return (
     <div className="min-h-screen bg-[#0d0a1f] text-[#f1eef8]">
+      <WorkflowGenerator />
+
       {/* hero */}
       <header className="border-b border-white/5">
         <div className="mx-auto max-w-6xl px-6 pt-24 pb-16">
@@ -50,8 +52,6 @@ function Gallery() {
           </nav>
         </div>
       </header>
-
-      <WorkflowGenerator />
 
       <main className="mx-auto max-w-6xl px-6 py-20 space-y-32">
         {data.batches.map((b) => (
