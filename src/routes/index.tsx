@@ -402,7 +402,16 @@ function ResultCard({
             <span className="truncate">{style?.label}</span>
             <span className="ml-auto">{spec.aspect}</span>
           </div>
-          <p className="text-xs text-white/80 line-clamp-2">{spec.prompt}</p>
+          <div>
+            <div className="text-[9px] uppercase tracking-[0.18em] text-white/35 mb-0.5">Prompt</div>
+            <p className="text-xs text-white/85 line-clamp-3">{spec.prompt}</p>
+          </div>
+          <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-[10px] pt-1 border-t border-white/5">
+            <MetaRow label="Provider" value={PROVIDER_OPTIONS.find((p) => p.id === spec.provider)?.name ?? spec.provider} />
+            <MetaRow label="Model" value={MODELS_BY_PROVIDER[spec.provider]?.find((m) => m.id === spec.model)?.name ?? spec.model.split("/").pop() ?? spec.model} />
+            <MetaRow label="Media" value={spec.mediaType} />
+            <MetaRow label="Aspect" value={spec.aspect} />
+          </div>
           <div className="flex gap-1.5 pt-1">
             <button
               onClick={onRun}
