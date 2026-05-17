@@ -394,14 +394,24 @@ export async function composeFromImageUrl(
   imageUrl: string,
   compose: ComposeInput,
   aspect: AspectRatio,
-): Promise<{ svg: string; dataUrl: string }> {
+): Promise<{
+  svg: string;
+  dataUrl: string;
+  plan: LayoutPlan;
+  adjustments: FitViolation[];
+}> {
   const bgDataUrl = await fetchAsDataUrl(imageUrl);
-  const svg = renderCompositionSvg(compose.template, compose.copy, aspect, bgDataUrl);
+  const { svg, plan, adjustments } = renderCompositionSvgWithPlan(
+    compose.template,
+    compose.copy,
+    aspect,
+    bgDataUrl,
+  );
   const svgB64 =
     typeof btoa === "function"
       ? btoa(unescape(encodeURIComponent(svg)))
       : Buffer.from(svg, "utf-8").toString("base64");
-  return { svg, dataUrl: `data:image/svg+xml;base64,${svgB64}` };
+  return { svg, dataUrl: `data:image/svg+xml;base64,${svgB64}`, plan, adjustments };
 }
 
 export const COMPOSE_TEMPLATE_DESCRIPTIONS: Record<ComposeTemplate, string> = {
