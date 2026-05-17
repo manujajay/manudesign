@@ -695,3 +695,108 @@ function DebugRow({
     </div>
   );
 }
+
+// ContrastPanel — surfaces the WCAG contrast checker. Runs in the browser
+// against the bg image whenever bg/template/aspect change, and shows per-zone
+// ratios + concrete suggestions (flip theme / apply scrim) BEFORE the user
+// commits to a preview.
+function ContrastPanel({
+  report,
+  loading,
+  hasBg,
+  currentTemplate,
+  onFlipTheme,
+}: {
+  report: ContrastReport | null;
+  loading: boolean;
+  hasBg: boolean;
+  currentTemplate: ComposeTemplate;
+  onFlipTheme: () => void;
+}) {
+  if (!hasBg) return null;
+
+  const flipTarget = THEME_FLIP[currentTemplate];
+  const globalBadge =
+    !report || loading
+      ? { label: "Checking…", cls: "bg-muted text-muted-foreground" }
+      : report.error
+        ? { label: "Skipped", cls: "bg-amber-500/15 text-amber-700 dark:text-amber-400" }
+        : report.ok
+          ? { label: "PASS", cls: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400" }
+          : { label: "FAIL", cls: "bg-destructive/15 text-destructive" };
+
+  const anyFail = !!report?.zones.some((z) => z.status === "FAIL");
+
+  return (
+    <section className="space-y-3 rounded-xl border border-border bg-muted/20 p-4 text-sm">
+      <header className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Readability check
+          </h3>
+          <span
+            className={`rounded px-2 py-0.5 text-[10px] font-medium ${globalBadge.cls}`}
+          >
+            {globalBadge.label}
+          </span>
+        </div>
+        {anyFail && report?.themeFlipWouldFix && (
+          <button
+            onClick={onFlipTheme}
+            className="rounded-md border border-input px-2 py-1 text-xs hover:bg-accent"
+            title={`Switch ${currentTemplate} → ${flipTarget}`}
+          >
+            Flip to {flipTarget}
+          </button>
+        )}
+      </header>
+
+      {report?.error && (
+        <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
+          {report.error}
+        </p>
+      )}
+
+      {report && !report.error && (
+        <ul className="space-y-2">
+          {report.zones.map((z) => (
+            <ZoneRow key={z.name} zone={z} />
+          ))}
+        </ul>
+      )}
+
+      {report && !report.error && !report.ok && (
+        <p className="text-xs text-muted-foreground">
+          Targets: ≥ 4.5:1 for body text, ≥ 3.0:1 for large headlines (WCAG AA).
+        </p>
+      )}
+    </section>
+  );
+}
+
+function ZoneRow({ zone }: { zone: ZoneReport }) {
+  const statusCls =
+    zone.status === "PASS"
+      ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+      : zone.status === "AA"
+        ? "bg-amber-500/15 text-amber-700 dark:text-amber-400"
+        : "bg-destructive/15 text-destructive";
+  return (
+    <li className="flex items-start gap-3 rounded-md border border-border/60 bg-background/40 px-3 py-2">
+      <span
+        className="mt-0.5 inline-block h-5 w-5 shrink-0 rounded border border-border"
+        style={{ background: zone.bgAvg }}
+        title={`avg bg ${zone.bgAvg}`}
+      />
+      <div className="min-w-0 flex-1 space-y-0.5">
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-medium">{zone.name}</span>
+          <span className={`rounded px-1.5 py-0.5 text-[10px] ${statusCls}`}>
+            {zone.status} · {zone.ratio.toFixed(1)}:1
+          </span>
+        </div>
+        <p className="text-xs text-muted-foreground">{zone.message}</p>
+      </div>
+    </li>
+  );
+}
