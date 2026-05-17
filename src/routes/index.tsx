@@ -21,9 +21,9 @@ import data from "@/data/assets.json";
 import { generateSlide } from "@/lib/generate.functions";
 import {
   MARKETING_STYLES,
-  STYLE_NICHES,
   type MarketingStyleId,
 } from "@/lib/marketing-styles";
+import { StyleGrid, HelpTip } from "@/components/studio/StyleThumb";
 import {
   DEFAULT_OVERLAY,
   FONT_OPTIONS,
@@ -111,6 +111,61 @@ function Page() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 type Tab = "composer" | "canvas" | "history";
+
+function Walkthrough() {
+  const [dismissed, setDismissed] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return localStorage.getItem("studio-walkthrough-dismissed") === "1";
+  });
+  if (dismissed) return null;
+  const steps = [
+    {
+      n: 1,
+      title: "Pick a slide on the left",
+      body: "Each row is one image. Drag to reorder, click to edit.",
+    },
+    {
+      n: 2,
+      title: "Write your subject + pick a style",
+      body: "Subject = what's in the shot. Style = the visual vibe (Hormozi, Apple, MrBeast…). Click a thumbnail to see the look.",
+    },
+    {
+      n: 3,
+      title: "Generate + add overlay text",
+      body: "Hit Generate. Then turn on Text overlay below the canvas to bake in a headline. Export PNG when done.",
+    },
+  ];
+  return (
+    <div className="mb-5 rounded-xl border border-[#c9b8ff]/30 bg-[#c9b8ff]/[0.04] p-4 relative">
+      <button
+        onClick={() => {
+          localStorage.setItem("studio-walkthrough-dismissed", "1");
+          setDismissed(true);
+        }}
+        className="absolute top-2 right-2 text-white/40 hover:text-white text-sm w-6 h-6 grid place-items-center rounded hover:bg-white/10"
+        aria-label="Dismiss"
+      >
+        ✕
+      </button>
+      <p className="text-[10px] uppercase tracking-[0.22em] text-[#c9b8ff] mb-3">
+        How this works
+      </p>
+      <div className="grid sm:grid-cols-3 gap-4">
+        {steps.map((s) => (
+          <div key={s.n} className="flex gap-3">
+            <span className="flex-shrink-0 w-6 h-6 rounded-full bg-[#c9b8ff] text-[#0d0a1f] text-xs font-bold grid place-items-center">
+              {s.n}
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-white">{s.title}</p>
+              <p className="text-xs text-white/55 leading-relaxed mt-0.5">{s.body}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function Studio() {
   const [slides, setSlides] = useState<SlideSpec[]>(() => [
@@ -265,6 +320,8 @@ function Studio() {
             </button>
           </div>
         </header>
+
+        <Walkthrough />
 
         {/* Mobile tab switcher */}
         <div className="lg:hidden mb-4 flex gap-1.5 rounded-lg border border-white/10 bg-black/30 p-1">
@@ -672,15 +729,22 @@ function SettingsEditor({
     <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 space-y-4">
       <SectionLabel>Subject & role</SectionLabel>
       <div className="grid sm:grid-cols-2 gap-3">
-        <Field label="Subject / prompt">
+        <Field
+          label="Subject / prompt"
+          tip="What the image is OF. A short description — 'mobile editing club kickoff', 'cohort welcome banner'. Gets combined with the style + role automatically."
+        >
           <textarea
             value={spec.prompt}
             onChange={(e) => onUpdate({ prompt: e.target.value })}
             rows={2}
+            placeholder="e.g. mobile editing club kickoff"
             className="w-full bg-black/30 border border-white/10 rounded-md px-3 py-2 text-sm text-[#f1eef8] focus:outline-none focus:border-[#c9b8ff] resize-none"
           />
         </Field>
-        <Field label="Slide role">
+        <Field
+          label="Slide role"
+          tip="Where this slide sits in the workflow. Hero = wide opener, Hook = punchy first frame, Call to action = closer. Controls composition only."
+        >
           <select
             value={spec.role}
             onChange={(e) => onUpdate({ role: e.target.value as SlideRole })}
@@ -695,31 +759,19 @@ function SettingsEditor({
         </Field>
       </div>
 
-      <SectionLabel>Marketing style</SectionLabel>
-      <div className="space-y-1.5">
-        {STYLE_NICHES.map((niche) => (
-          <div key={niche} className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[9px] uppercase tracking-[0.18em] text-white/35 w-14">
-              {niche}
-            </span>
-            {MARKETING_STYLES.filter((s) => s.niche === niche).map((s) => (
-              <Pill
-                key={s.id}
-                active={spec.marketingStyle === s.id}
-                onClick={() => onUpdate({ marketingStyle: s.id as MarketingStyleId })}
-              >
-                <span
-                  className="inline-block w-1.5 h-1.5 rounded-full mr-1.5 align-middle"
-                  style={{ background: s.accent }}
-                />
-                {s.label}
-              </Pill>
-            ))}
-          </div>
-        ))}
+      <div className="flex items-center justify-between">
+        <SectionLabel>Marketing style</SectionLabel>
+        <HelpTip text="The visual + copy tone. Pick a creator/brand vibe — Hormozi yellow caption, Apple minimal, MrBeast thumbnail, etc. Sets fonts, colors, mood." />
       </div>
+      <StyleGrid
+        activeId={spec.marketingStyle}
+        onSelect={(id: MarketingStyleId) => onUpdate({ marketingStyle: id })}
+      />
 
-      <SectionLabel>Tone preset</SectionLabel>
+      <div className="flex items-center justify-between">
+        <SectionLabel>Tone preset</SectionLabel>
+        <HelpTip text="Extra lighting/finish layered on top of the marketing style. Editorial = cinematic, Studio = clean white, Neon = noir wet streets." />
+      </div>
       <PillRow
         items={STYLE_OPTIONS}
         activeId={spec.stylePreset}
@@ -727,7 +779,10 @@ function SettingsEditor({
       />
 
       <div className="grid sm:grid-cols-2 gap-3">
-        <Field label="Aspect">
+        <Field
+          label="Aspect"
+          tip="Image shape. 9:16 = TikTok/Reels, 1:1 = Instagram square, 16:9 = YouTube, 4:5 = Insta feed portrait."
+        >
           <div className="flex flex-wrap gap-1.5">
             {ASPECT_OPTIONS.map((a) => (
               <Pill key={a} active={spec.aspect === a} onClick={() => onUpdate({ aspect: a })}>
@@ -736,7 +791,10 @@ function SettingsEditor({
             ))}
           </div>
         </Field>
-        <Field label="Media">
+        <Field
+          label="Media"
+          tip="Image = single still (fast, 1-4 stills). Video = 5-second clip via fal Kling (~30s wait)."
+        >
           <div className="flex flex-wrap gap-1.5">
             <Pill active={spec.mediaType === "image"} onClick={() => onUpdate({ mediaType: "image" })}>
               Image
@@ -749,7 +807,10 @@ function SettingsEditor({
       </div>
 
       <div className="grid sm:grid-cols-2 gap-3">
-        <Field label="Provider">
+        <Field
+          label="Provider"
+          tip="Which AI service generates the image. fal · Seedream matches the gallery look. Lovable · Gemini is Google's Nano Banana."
+        >
           <PillRow
             items={PROVIDER_OPTIONS}
             activeId={spec.provider}
@@ -758,7 +819,10 @@ function SettingsEditor({
             }
           />
         </Field>
-        <Field label="Model">
+        <Field
+          label="Model"
+          tip="The specific model from the provider. Defaults are usually best — try others if results look off."
+        >
           <PillRow
             items={MODELS_BY_PROVIDER[spec.provider]}
             activeId={spec.model}
@@ -1005,10 +1069,21 @@ function HistoryPane({
 // Shared bits
 // ─────────────────────────────────────────────────────────────────────────────
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({
+  label,
+  tip,
+  children,
+}: {
+  label: string;
+  tip?: string;
+  children: React.ReactNode;
+}) {
   return (
     <div>
-      <p className="text-[10px] tracking-[0.18em] uppercase text-white/40 mb-1.5">{label}</p>
+      <p className="text-[10px] tracking-[0.18em] uppercase text-white/40 mb-1.5 flex items-center">
+        {label}
+        {tip && <HelpTip text={tip} />}
+      </p>
       {children}
     </div>
   );
