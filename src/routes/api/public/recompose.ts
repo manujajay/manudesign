@@ -4,8 +4,9 @@
 // existing asset in one obvious call. Always free — no model spend.
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
-import { ComposeSchema, composeFromImageUrl, ASPECT_DIM } from "@/lib/composers";
+import { ComposeSchema, ComposeCopySchema, composeFromImageUrl, ASPECT_DIM, type ComposeInput } from "@/lib/composers";
 import { logGeneration, extractRequestMeta } from "@/lib/generation-log.server";
+import { getJob } from "@/lib/jobs.server";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -24,11 +25,29 @@ function checkAuth(request: Request): Response | null {
   return null;
 }
 
+// Two ways to call this endpoint:
+//
+// 1) "Update text only" — easiest. Pass `jobId` from a previous /generate
+//    (or /replicate, /carousel, /recompose) response, plus a partial
+//    `copyPatch`. The server reuses the previous background image,
+//    template, aspect, and full copy, and only overrides the fields you
+//    specify. Zero AI spend, ~300 ms.
+//
+// 2) "Full control" — pass `bgImageUrl`, `aspect`, and a complete
+//    `compose` block. Works without any prior job.
 const Body = z.object({
-  bgImageUrl: z.string().url().max(2000),
-  aspect: z.enum(["4:5", "1:1", "16:9", "9:16", "3:4"]).default("4:5"),
-  compose: ComposeSchema,
+  jobId: z.string().uuid().optional(),
+  bgImageUrl: z.string().url().max(2000).optional(),
+  aspect: z.enum(["4:5", "1:1", "16:9", "9:16", "3:4"]).optional(),
+  compose: ComposeSchema.optional(),
+  // Partial copy override when chaining off a jobId. Merged onto the
+  // previous job's compose.copy. Same shape as compose.copy but every
+  // field is optional, so you can change only the headline.
+  copyPatch: ComposeCopySchema.partial().optional(),
   renderPng: z.boolean().default(true),
+}).refine((d) => d.jobId || (d.bgImageUrl && d.compose), {
+  message: "Provide either `jobId` (with optional copyPatch/compose overrides) OR both `bgImageUrl` and `compose`.",
+  path: ["jobId"],
 });
 
 export const Route = createFileRoute("/api/public/recompose")({
