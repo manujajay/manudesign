@@ -196,7 +196,7 @@ export async function runSlideGeneration(data: SlideInput) {
   const composedPrompt = [
     marketingClause,
     `${data.role}: ${data.roleDescription}.`,
-    `Subject: ${data.prompt}.`,
+    data.prompt ? `Subject: ${data.prompt}.` : "",
     styleClause,
     `Aspect ratio ${resolvedAspect}. No text, no logos, no watermarks. Premium art direction.`,
   ]
