@@ -75,12 +75,16 @@ function DocsPage() {
             <h3 className="text-sm font-semibold">Pick a template by intent</h3>
             <FieldTable
               rows={{
-                hero_light: "Opening / brand intro on a soft light scene. Eyebrow + big headline + sub + footer URL.",
-                problem_dark: "Tension / problem framing on a moody dark scene. Same structure as hero_light.",
-                modules_grid: "3-step explainer at the bottom of a light scene. Requires `steps: [{num,title,sub}, …]`.",
-                cta_light: "Closer with a tappable CTA pill. Set `ctaLabel` (e.g. 'theaiinternship.com').",
-                story_dark: "9:16 vertical story cover, dark. Big headline + optional CTA.",
-                story_light: "9:16 vertical story cover, light. Big headline + optional CTA.",
+                hero_light: "Opening / brand intro on a soft light scene. Eyebrow + big headline + sub + footer URL. (1080×1350)",
+                problem_dark: "Tension / problem framing on a moody dark scene. Same structure as hero_light. (1080×1350)",
+                modules_grid: "3-step explainer at the bottom of a light scene. Requires `steps: [{num,title,sub}, …]`. (1080×1350)",
+                cta_light: "Closer with a tappable CTA pill. Set `ctaLabel` (e.g. 'Book a discovery call'). (1080×1350)",
+                stat_card: "Oversized stat (e.g. '10K+ professionals trained'). Use a short `headline` + italic `accent` substring + descriptive `sub`. (1080×1350)",
+                trusted_by: "Logo-wall slide. `headline` is the social-proof line, `sub` is the company list (e.g. 'Google · Amazon · MIT'). (1080×1080)",
+                quote_card: "Pull-quote on a warm dark scene. `headline` is the quoted line (with quotes), `sub` is the attribution (e.g. '— Engineering Lead, Capital One'). (1080×1080)",
+                story_dark: "9:16 vertical story cover, dark. Big headline + optional CTA. (1080×1920)",
+                story_light: "9:16 vertical story cover, light. Big headline + optional CTA. (1080×1920)",
+                linkedin_wide: "LinkedIn banner. Left-aligned headline, sub, CTA pill, footer URL. (1200×628, set `aspect: '16:9'` or omit if archive replica)",
               }}
             />
           </div>
