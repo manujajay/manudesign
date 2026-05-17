@@ -89,6 +89,8 @@ export const Route = createFileRoute("/api/public/carousel")({
 
         const cfg = parsed.data;
         const started = Date.now();
+        let jobId: string | null = null;
+        try { jobId = await createJob({ kind: "carousel", source: "mavey-api-carousel", input: cfg }); } catch { /* non-fatal */ }
         const results: Array<unknown> = [];
         const errors: Array<{ index: number; error: string }> = [];
         const slideArtifacts: Array<unknown> = [];
