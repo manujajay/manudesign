@@ -393,9 +393,31 @@ function WorkflowGenerator() {
               </div>
             </Field>
 
+            <Field label="Provider">
+              <div className="flex flex-wrap gap-1.5">
+                {PROVIDER_OPTIONS.map((p) => (
+                  <Pill
+                    key={p.id}
+                    active={settings.provider === p.id}
+                    onClick={() =>
+                      setSettings((s) => ({
+                        ...s,
+                        provider: p.id,
+                        model: MODELS_BY_PROVIDER[p.id][0].id,
+                      }))
+                    }
+                    disabled={loading}
+                  >
+                    {p.name}
+                    <span className="opacity-50 ml-1.5">{p.hint}</span>
+                  </Pill>
+                ))}
+              </div>
+            </Field>
+
             <Field label="Model">
               <div className="flex flex-wrap gap-1.5">
-                {MODEL_OPTIONS.map((m) => (
+                {MODELS_BY_PROVIDER[settings.provider].map((m) => (
                   <Pill
                     key={m.id}
                     active={settings.model === m.id}
@@ -409,25 +431,40 @@ function WorkflowGenerator() {
               </div>
             </Field>
 
-            <Field label={`Slots (${settings.slotCount})`}>
+            <Field label="Media">
               <div className="flex flex-wrap gap-1.5">
-                {[1, 2, 3, 4].map((n) => (
+                {MEDIA_OPTIONS.map((m) => (
                   <Pill
-                    key={n}
-                    active={settings.slotCount === n}
-                    onClick={() => setSettings((s) => ({ ...s, slotCount: n }))}
+                    key={m.id}
+                    active={settings.mediaType === m.id}
+                    onClick={() => setSettings((s) => ({ ...s, mediaType: m.id }))}
                     disabled={loading}
                   >
-                    {n}
+                    {m.name}
+                    <span className="opacity-50 ml-1.5">{m.hint}</span>
                   </Pill>
                 ))}
               </div>
             </Field>
+
+            {settings.mediaType === "image" && (
+              <Field label={`Slots (${settings.slotCount})`}>
+                <div className="flex flex-wrap gap-1.5">
+                  {[1, 2, 3, 4].map((n) => (
+                    <Pill
+                      key={n}
+                      active={settings.slotCount === n}
+                      onClick={() => setSettings((s) => ({ ...s, slotCount: n }))}
+                      disabled={loading}
+                    >
+                      {n}
+                    </Pill>
+                  ))}
+                </div>
+              </Field>
+            )}
           </div>
 
-          <p className="text-[11px] text-white/35 leading-relaxed pt-1 border-t border-white/5">
-            Video generation isn't wired to the runtime gateway yet — add a video
-            provider key and we'll surface a Video tab here.
           </p>
         </div>
 
