@@ -362,7 +362,14 @@ POST  /api/public/qa               # auth — structural QA of a composition (fo
   id, kind: "generate", status: "succeeded",
   progress: 100, result: { … same shape as /generate … },
   total_ms, created_at, finished_at
-} }`}</Pre>
+} }
+
+# Browse history — every run is queryable, pipe an id straight into /recompose
+GET /api/public/jobs?kind=generate&status=succeeded&limit=25
+  →  { ok: true, count, jobs: [{ id, kind, status, input, result, … }], nextBefore }
+
+# Edit text of a previous slide without re-running the model
+POST /api/public/recompose  { "jobId": "9f1c…", "copyPatch": { "headline": "New line" } }`}</Pre>
           </div>
 
           <div className="mt-6 space-y-3 rounded-md border border-primary/30 bg-primary/5 p-4">
