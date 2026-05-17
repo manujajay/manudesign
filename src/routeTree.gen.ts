@@ -10,12 +10,18 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedStudioRouteImport } from './routes/_authenticated/studio'
 import { Route as ApiPublicVariantsRouteImport } from './routes/api/public/variants'
 import { Route as ApiPublicGenerateRouteImport } from './routes/api/public/generate'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedStudioRoute = AuthenticatedStudioRouteImport.update({
+  id: '/_authenticated/studio',
+  path: '/studio',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicVariantsRoute = ApiPublicVariantsRouteImport.update({
@@ -31,30 +37,39 @@ const ApiPublicGenerateRoute = ApiPublicGenerateRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/studio': typeof AuthenticatedStudioRoute
   '/api/public/generate': typeof ApiPublicGenerateRoute
   '/api/public/variants': typeof ApiPublicVariantsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/studio': typeof AuthenticatedStudioRoute
   '/api/public/generate': typeof ApiPublicGenerateRoute
   '/api/public/variants': typeof ApiPublicVariantsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated/studio': typeof AuthenticatedStudioRoute
   '/api/public/generate': typeof ApiPublicGenerateRoute
   '/api/public/variants': typeof ApiPublicVariantsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/public/generate' | '/api/public/variants'
+  fullPaths: '/' | '/studio' | '/api/public/generate' | '/api/public/variants'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/public/generate' | '/api/public/variants'
-  id: '__root__' | '/' | '/api/public/generate' | '/api/public/variants'
+  to: '/' | '/studio' | '/api/public/generate' | '/api/public/variants'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated/studio'
+    | '/api/public/generate'
+    | '/api/public/variants'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedStudioRoute: typeof AuthenticatedStudioRoute
   ApiPublicGenerateRoute: typeof ApiPublicGenerateRoute
   ApiPublicVariantsRoute: typeof ApiPublicVariantsRoute
 }
@@ -66,6 +81,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/studio': {
+      id: '/_authenticated/studio'
+      path: '/studio'
+      fullPath: '/studio'
+      preLoaderRoute: typeof AuthenticatedStudioRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/variants': {
@@ -87,6 +109,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedStudioRoute: AuthenticatedStudioRoute,
   ApiPublicGenerateRoute: ApiPublicGenerateRoute,
   ApiPublicVariantsRoute: ApiPublicVariantsRoute,
 }
