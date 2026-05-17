@@ -52,6 +52,10 @@ const Body = z.object({
   model: z.string().min(1).max(160).optional(),
   renderPng: z.boolean().default(true),
   bestOf: z.number().int().min(1).max(4).default(1),
+  // Default true: a single zip with every slide's PNG + SVG + manifest is
+  // uploaded to public storage and returned on `archive.url`. Forward this
+  // link through WhatsApp / chat without any quality loss.
+  bundleZip: z.boolean().default(true),
   debug: z.boolean().default(false),
   slides: z.array(SlideSpec).min(1).max(10),
 });
