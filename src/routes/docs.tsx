@@ -169,6 +169,104 @@ function DocsPage() {
           </div>
         </section>
 
+        <section className="space-y-6">
+          <div>
+            <h2 className="text-xl font-semibold">Restored template schemas</h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Full parameter contract for the four archive-era templates that were recovered
+              (<code>stat_card</code>, <code>trusted_by</code>, <code>quote_card</code>,{" "}
+              <code>linkedin_wide</code>). Each lists required fields, optional fields with
+              their defaults, allowed values, and rendering specifics so you can reproduce
+              the original archive look 1:1. Live machine-readable version:{" "}
+              <code>GET /api/public/templates</code>.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-sm font-semibold"><code>stat_card</code> — oversized stat (1080×1350)</h3>
+            <FieldTable
+              rows={{
+                "compose.template": "literal: 'stat_card'",
+                "compose.copy.headline": "REQUIRED. string ≤200. First whitespace-separated token renders huge (HEAD_SIZE_BASE 180px, max 3 lines, auto-shrunk to fit); remaining tokens render italic-serif underneath. e.g. '10K+ professionals trained'.",
+                "compose.copy.accent": "optional substring of headline rendered italic-serif inline (case-insensitive).",
+                "compose.copy.eyebrow": "optional ≤60 chars — small uppercase tag with leading dash.",
+                "compose.copy.sub": "optional ≤240 chars — caption beneath the stat.",
+                "compose.copy.footerUrl": "optional ≤80 chars — bottom-right URL line.",
+                "compose.copy.brandLead": "default 'the/' (italic serif). ≤20 chars.",
+                "compose.copy.brandLabel": "default 'AI INTERNSHIP' (Inter 600, tracked +0.18em). ≤40 chars.",
+                aspect: "default '4:5' (1080×1350). Allowed: 4:5 | 1:1 | 16:9 | 9:16 | 3:4.",
+                theme: "light (text #0B1230, accent #5B6BFF). Auto-applied.",
+              }}
+            />
+          </div>
+
+          <div>
+            <h3 className="text-sm font-semibold"><code>trusted_by</code> — logo-wall / social proof (1080×1080)</h3>
+            <FieldTable
+              rows={{
+                "compose.template": "literal: 'trusted_by'",
+                "compose.copy.headline": "REQUIRED. string ≤200. The social-proof line, e.g. 'Trusted by teams shipping with AI'. HEAD_SIZE_BASE 88px, max 2 lines.",
+                "compose.copy.sub": "optional ≤240 chars — the company list, typically interpunct-separated, e.g. 'Google · Amazon · MIT · Capital One'.",
+                "compose.copy.eyebrow": "optional ≤60 chars — uppercase tag.",
+                "compose.copy.footerUrl": "optional ≤80 chars.",
+                "compose.copy.brandLead": "default 'the/'.",
+                "compose.copy.brandLabel": "default 'AI INTERNSHIP'.",
+                "compose.copy.accent": "NOT USED by this template (ignored if provided).",
+                "compose.copy.ctaLabel": "NOT USED by this template (ignored if provided).",
+                aspect: "default '1:1' (1080×1080).",
+                theme: "light.",
+              }}
+            />
+          </div>
+
+          <div>
+            <h3 className="text-sm font-semibold"><code>quote_card</code> — pull-quote on warm dark scene (1080×1080)</h3>
+            <FieldTable
+              rows={{
+                "compose.template": "literal: 'quote_card'",
+                "compose.copy.headline": "REQUIRED. string ≤200. The quoted line, typically wrapped in curly quotes (“…”). HEAD_SIZE_BASE 88px, max 2 lines, auto-shrunk.",
+                "compose.copy.sub": "optional ≤240 chars — attribution, conventionally prefixed '— ', e.g. '— Engineering Lead, Capital One'.",
+                "compose.copy.accent": "optional italic-serif substring of headline.",
+                "compose.copy.eyebrow": "optional ≤60 chars.",
+                "compose.copy.footerUrl": "optional ≤80 chars.",
+                "compose.copy.brandLead": "default 'the/'.",
+                "compose.copy.brandLabel": "default 'AI INTERNSHIP'.",
+                aspect: "default '1:1' (1080×1080).",
+                theme: "DARK by default (overrides the _light/_dark suffix rule). Text #FFFFFF, accent #B8C0FF. Pair with marketingStyle 'warm-analog-film' for the archive look.",
+              }}
+            />
+          </div>
+
+          <div>
+            <h3 className="text-sm font-semibold"><code>linkedin_wide</code> — LinkedIn banner (1200×628)</h3>
+            <FieldTable
+              rows={{
+                "compose.template": "literal: 'linkedin_wide'",
+                "compose.copy.headline": "REQUIRED. string ≤200. Left-aligned. HEAD_SIZE_BASE 72px (smaller because canvas is short), max 2 lines.",
+                "compose.copy.sub": "optional ≤240 chars — supporting line below headline.",
+                "compose.copy.ctaLabel": "optional ≤40 chars — renders as CTA pill (e.g. 'Apply now').",
+                "compose.copy.accent": "optional italic-serif substring of headline.",
+                "compose.copy.eyebrow": "optional ≤60 chars — small uppercase tag.",
+                "compose.copy.footerUrl": "optional ≤80 chars — bottom-left.",
+                "compose.copy.brandLead": "default 'the/'.",
+                "compose.copy.brandLabel": "default 'AI INTERNSHIP'.",
+                aspect: "default '16:9' (1200×628 — banner-tuned, PAD 56). Omit or pass '16:9'. Other aspects will render but break LinkedIn safe-area.",
+                theme: "light.",
+              }}
+            />
+          </div>
+
+          <p className="text-xs text-muted-foreground">
+            All four templates accept the same top-level <code>/generate</code> fields as the
+            originals: <code>prompt</code>, <code>stylePreset</code>, <code>marketingStyle</code>,{" "}
+            <code>provider</code>, <code>model</code>, <code>aspect</code>,{" "}
+            <code>referenceImages</code>, <code>renderPng</code>, <code>bestOf</code>,{" "}
+            <code>bundleZip</code>, <code>debug</code>. To reproduce a specific archive item
+            verbatim, fetch its ready-to-POST body from{" "}
+            <code>GET /api/public/templates/history?id=&lt;archiveId&gt;</code>.
+          </p>
+        </section>
+
         <section>
           <h2 className="text-xl font-semibold">Endpoint map</h2>
           <Pre>{`GET   /api/public/discover         # public — one-shot agent tour: every style, template, archive id, example payload
