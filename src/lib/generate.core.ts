@@ -52,7 +52,13 @@ export const SlideInputSchema = z.object({
   // Use this to re-text a previously generated asset without re-spending on
   // the model — pass the same compose.copy with edited text.
   bgImageUrl: z.string().url().max(2000).optional(),
-  prompt: z.string().min(1).max(2000).optional(),
+  prompt: z.string().min(1).max(4000).optional(),
+  // Reference images attached to the prompt (multimodal). Up to 6 URLs.
+  // - Gemini: sent as additional `image_url` parts in the user message.
+  // - fal Seedream: when present, switches to seedream/v4/edit (image-to-image)
+  //   and passes `image_urls`. Useful when the agent (Hermes/WhatsApp) forwards
+  //   a user-supplied photo together with the prompt.
+  referenceImages: z.array(z.string().url().max(2000)).max(6).optional(),
   role: z.string().min(1).max(80).default("Hero"),
   roleDescription: z.string().min(1).max(240).default("Primary marketing asset"),
   stylePreset: z.enum(STYLE_PRESETS).default("editorial"),
