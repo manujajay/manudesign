@@ -558,10 +558,11 @@ export async function runSlideGeneration(data: SlideInput) {
     composedPrompt,
     finalPrompt,
     aspect: resolvedAspect,
-    composed: data.compose
+    composed: effectiveCompose
       ? {
-          template: data.compose.template,
-          copy: data.compose.copy,
+          template: effectiveCompose.template,
+          copy: effectiveCompose.copy,
+          autoFilled: composeAutoFilled,
           svg: best.composedSvg,
           dataUrl: best.composedDataUrl,
           pngDataUrl: best.composedPngDataUrl,
