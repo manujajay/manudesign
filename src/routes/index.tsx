@@ -220,21 +220,50 @@ const SUGGESTIONS = [
   "AI portfolio review",
 ];
 
+const STYLE_OPTIONS = [
+  { id: "editorial", name: "Editorial", hint: "Cinematic, magazine" },
+  { id: "brutalist", name: "Brutalist", hint: "B&W, hard shadows" },
+  { id: "vapor", name: "Vapor chrome", hint: "Y2K iridescent" },
+  { id: "analog", name: "Warm analog", hint: "Kodak Portra 400" },
+  { id: "neon", name: "Neon noir", hint: "Wet streets, magenta" },
+  { id: "studio", name: "Studio", hint: "Seamless backdrop" },
+] as const;
+
+const ASPECT_OPTIONS = ["4:5", "1:1", "16:9", "9:16", "3:4"] as const;
+
+const MODEL_OPTIONS = [
+  { id: "google/gemini-3.1-flash-image-preview", name: "Nano Banana 2", hint: "Fast · default" },
+  { id: "google/gemini-3-pro-image-preview", name: "Gemini 3 Pro", hint: "Higher fidelity" },
+  { id: "google/gemini-2.5-flash-image", name: "Nano Banana", hint: "Classic fast" },
+] as const;
+
+type Settings = {
+  stylePreset: (typeof STYLE_OPTIONS)[number]["id"];
+  aspectRatio: (typeof ASPECT_OPTIONS)[number];
+  model: (typeof MODEL_OPTIONS)[number]["id"];
+  slotCount: number;
+};
+
 function WorkflowGenerator() {
   const generate = useServerFn(generateWorkflowAssets);
   const [workflow, setWorkflow] = useState("mobile editing club");
+  const [settings, setSettings] = useState<Settings>({
+    stylePreset: "editorial",
+    aspectRatio: "4:5",
+    model: "google/gemini-3.1-flash-image-preview",
+    slotCount: 3,
+  });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<GenResult | null>(null);
+  const [history, setHistory] = useState<GenResult[]>([]);
 
   async function run(value: string) {
     if (!value.trim() || loading) return;
     setLoading(true);
     setError(null);
-    setResult(null);
     try {
-      const r = await generate({ data: { workflow: value.trim() } });
-      setResult(r);
+      const r = await generate({ data: { workflow: value.trim(), ...settings } });
+      setHistory((h) => [r, ...h]);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Generation failed");
     } finally {
@@ -242,61 +271,143 @@ function WorkflowGenerator() {
     }
   }
 
+  function deleteRun(id: string) {
+    setHistory((h) => h.filter((r) => r.id !== id));
+  }
+
+  function deleteSlide(runId: string, label: string) {
+    setHistory((h) =>
+      h
+        .map((r) =>
+          r.id === runId ? { ...r, slides: r.slides.filter((s) => s.label !== label) } : r,
+        )
+        .filter((r) => r.slides.length > 0),
+    );
+  }
+
   return (
-    <section className="border-b border-white/5 bg-gradient-to-b from-[#15102e] to-[#0d0a1f]">
-      <div className="mx-auto max-w-6xl px-6 py-16">
-        <div className="flex items-end justify-between gap-6 mb-8 flex-wrap">
-          <div>
-            <p className="text-[11px] tracking-[0.22em] uppercase text-[#c9b8ff]">
-              — Live generator
-            </p>
-            <h2 className="mt-3 text-3xl md:text-4xl font-medium tracking-[-0.02em]">
-              Spin up marketing assets for a workflow
-            </h2>
-            <p className="mt-2 text-white/55 max-w-xl text-sm">
-              Type any cohort, event, or program — e.g. "mobile editing club" — and we'll generate a hero, a stat backdrop, and a CTA scene.
-            </p>
-          </div>
+    <section className="bg-gradient-to-b from-[#1a1340] via-[#15102e] to-[#0d0a1f] border-b border-white/5">
+      <div className="mx-auto max-w-6xl px-6 pt-16 pb-20">
+        <div className="mb-8">
+          <p className="text-[11px] tracking-[0.22em] uppercase text-[#c9b8ff]">
+            — Marketing asset generator
+          </p>
+          <h1 className="mt-3 text-4xl md:text-5xl font-medium tracking-[-0.025em] leading-[1.05]">
+            Spin up a full workflow of assets.
+          </h1>
+          <p className="mt-2 text-white/55 max-w-2xl text-sm">
+            Workflow name + style + aspect + model. Every generation keeps its full
+            prompt, settings, and outputs below — delete anything you don't want.
+          </p>
         </div>
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void run(workflow);
-          }}
-          className="flex flex-col sm:flex-row gap-3"
-        >
-          <input
-            value={workflow}
-            onChange={(e) => setWorkflow(e.target.value)}
-            placeholder="Workflow name…"
-            className="flex-1 bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-[#f1eef8] placeholder:text-white/30 focus:outline-none focus:border-[#c9b8ff] transition-colors"
-            disabled={loading}
-          />
-          <button
-            type="submit"
-            disabled={loading || !workflow.trim()}
-            className="px-6 py-3 rounded-lg bg-[#c9b8ff] text-[#0d0a1f] font-medium tracking-tight hover:bg-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        {/* Form */}
+        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-5 space-y-5">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void run(workflow);
+            }}
+            className="flex flex-col sm:flex-row gap-3"
           >
-            {loading ? "Generating 3 images…" : "Generate assets"}
-          </button>
-        </form>
-
-        <div className="mt-4 flex flex-wrap gap-2">
-          {SUGGESTIONS.map((s) => (
-            <button
-              key={s}
-              type="button"
-              onClick={() => {
-                setWorkflow(s);
-                void run(s);
-              }}
+            <input
+              value={workflow}
+              onChange={(e) => setWorkflow(e.target.value)}
+              placeholder="Workflow name — e.g. mobile editing club"
+              className="flex-1 bg-black/30 border border-white/10 rounded-lg px-4 py-3 text-[#f1eef8] placeholder:text-white/30 focus:outline-none focus:border-[#c9b8ff] transition-colors"
               disabled={loading}
-              className="text-xs px-3 py-1.5 rounded-full border border-white/10 hover:border-[#c9b8ff] hover:text-[#c9b8ff] transition-colors disabled:opacity-40"
+            />
+            <button
+              type="submit"
+              disabled={loading || !workflow.trim()}
+              className="px-6 py-3 rounded-lg bg-[#c9b8ff] text-[#0d0a1f] font-medium tracking-tight hover:bg-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
-              {s}
+              {loading ? `Generating ${settings.slotCount}…` : "Generate workflow"}
             </button>
-          ))}
+          </form>
+
+          <div className="flex flex-wrap gap-1.5">
+            {SUGGESTIONS.map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => setWorkflow(s)}
+                disabled={loading}
+                className="text-[11px] px-2.5 py-1 rounded-full border border-white/10 text-white/60 hover:border-[#c9b8ff] hover:text-[#c9b8ff] transition-colors disabled:opacity-40"
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
+            <Field label="Style preset">
+              <div className="flex flex-wrap gap-1.5">
+                {STYLE_OPTIONS.map((o) => (
+                  <Pill
+                    key={o.id}
+                    active={settings.stylePreset === o.id}
+                    onClick={() => setSettings((s) => ({ ...s, stylePreset: o.id }))}
+                    disabled={loading}
+                  >
+                    {o.name}
+                    <span className="opacity-50 ml-1.5">{o.hint}</span>
+                  </Pill>
+                ))}
+              </div>
+            </Field>
+
+            <Field label="Aspect ratio">
+              <div className="flex flex-wrap gap-1.5">
+                {ASPECT_OPTIONS.map((a) => (
+                  <Pill
+                    key={a}
+                    active={settings.aspectRatio === a}
+                    onClick={() => setSettings((s) => ({ ...s, aspectRatio: a }))}
+                    disabled={loading}
+                  >
+                    {a}
+                  </Pill>
+                ))}
+              </div>
+            </Field>
+
+            <Field label="Model">
+              <div className="flex flex-wrap gap-1.5">
+                {MODEL_OPTIONS.map((m) => (
+                  <Pill
+                    key={m.id}
+                    active={settings.model === m.id}
+                    onClick={() => setSettings((s) => ({ ...s, model: m.id }))}
+                    disabled={loading}
+                  >
+                    {m.name}
+                    <span className="opacity-50 ml-1.5">{m.hint}</span>
+                  </Pill>
+                ))}
+              </div>
+            </Field>
+
+            <Field label={`Slots (${settings.slotCount})`}>
+              <div className="flex flex-wrap gap-1.5">
+                {[1, 2, 3, 4].map((n) => (
+                  <Pill
+                    key={n}
+                    active={settings.slotCount === n}
+                    onClick={() => setSettings((s) => ({ ...s, slotCount: n }))}
+                    disabled={loading}
+                  >
+                    {n}
+                  </Pill>
+                ))}
+              </div>
+            </Field>
+          </div>
+
+          <p className="text-[11px] text-white/35 leading-relaxed pt-1 border-t border-white/5">
+            Video generation isn't wired to the runtime gateway yet — add a video
+            provider key and we'll surface a Video tab here.
+          </p>
         </div>
 
         {error && (
@@ -305,9 +416,9 @@ function WorkflowGenerator() {
           </div>
         )}
 
-        {loading && !result && (
-          <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-4">
-            {[0, 1, 2].map((i) => (
+        {loading && (
+          <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
+            {Array.from({ length: settings.slotCount }).map((_, i) => (
               <div
                 key={i}
                 className="aspect-[4/5] rounded-lg bg-white/5 border border-white/10 animate-pulse"
@@ -316,45 +427,164 @@ function WorkflowGenerator() {
           </div>
         )}
 
-        {result && (
-          <div className="mt-10">
-            <p className="text-[11px] tracking-[0.22em] uppercase text-[#a99fc6] mb-4">
-              — Results for "{result.workflow}" · {result.model}
-            </p>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {result.slides.map((s) => (
-                <figure
-                  key={s.label}
-                  className="rounded-lg overflow-hidden border border-white/10 bg-white/[0.02]"
-                >
-                  <img
-                    src={s.image}
-                    alt={`${s.label} for ${result.workflow}`}
-                    className="w-full aspect-[4/5] object-cover"
-                  />
-                  <figcaption className="p-4 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] tracking-[0.2em] uppercase text-[#c9b8ff]">
-                        {s.label}
-                      </span>
-                      <a
-                        href={s.image}
-                        download={`${result.workflow.replace(/\s+/g, "-")}-${s.label.toLowerCase().replace(/\s+/g, "-")}.png`}
-                        className="text-[10px] uppercase tracking-[0.15em] text-white/50 hover:text-[#c9b8ff]"
-                      >
-                        Download
-                      </a>
-                    </div>
-                    <p className="text-xs text-white/55 leading-relaxed line-clamp-4">
-                      {s.prompt}
-                    </p>
-                  </figcaption>
-                </figure>
-              ))}
+        {/* History */}
+        {history.length > 0 && (
+          <div className="mt-10 space-y-12">
+            <div className="flex items-center justify-between">
+              <p className="text-[11px] tracking-[0.22em] uppercase text-[#a99fc6]">
+                — Your workflow runs · {history.length}
+              </p>
+              <button
+                onClick={() => setHistory([])}
+                className="text-[11px] uppercase tracking-[0.15em] text-white/40 hover:text-red-300 transition-colors"
+              >
+                Clear all
+              </button>
             </div>
+            {history.map((r) => (
+              <RunCard
+                key={r.id}
+                run={r}
+                onDeleteRun={() => deleteRun(r.id)}
+                onDeleteSlide={(label) => deleteSlide(r.id, label)}
+              />
+            ))}
           </div>
         )}
       </div>
     </section>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <p className="text-[10px] tracking-[0.2em] uppercase text-white/40 mb-2">{label}</p>
+      {children}
+    </div>
+  );
+}
+
+function Pill({
+  active,
+  onClick,
+  disabled,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  disabled?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={`text-[11px] px-2.5 py-1 rounded-full border transition-colors disabled:opacity-40 ${
+        active
+          ? "border-[#c9b8ff] bg-[#c9b8ff]/10 text-[#c9b8ff]"
+          : "border-white/10 text-white/70 hover:border-white/30"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function RunCard({
+  run,
+  onDeleteRun,
+  onDeleteSlide,
+}: {
+  run: GenResult;
+  onDeleteRun: () => void;
+  onDeleteSlide: (label: string) => void;
+}) {
+  const modelShort = run.model.split("/").pop();
+  return (
+    <article className="rounded-xl border border-white/10 bg-white/[0.02] overflow-hidden">
+      <header className="flex items-start justify-between gap-4 p-5 border-b border-white/5 flex-wrap">
+        <div>
+          <h3 className="text-2xl font-medium tracking-[-0.02em]">
+            {run.workflow}
+          </h3>
+          <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] uppercase tracking-[0.15em]">
+            <Tag>{run.stylePreset}</Tag>
+            <Tag>{run.aspectRatio}</Tag>
+            <Tag>{modelShort}</Tag>
+            <Tag>{run.slides.length} slots</Tag>
+            <Tag>{new Date(run.createdAt).toLocaleTimeString()}</Tag>
+          </div>
+        </div>
+        <button
+          onClick={onDeleteRun}
+          className="text-[11px] uppercase tracking-[0.15em] text-white/40 hover:text-red-300 transition-colors"
+        >
+          Delete run
+        </button>
+      </header>
+
+      <div className="p-5 border-b border-white/5">
+        <p className="text-[10px] tracking-[0.2em] uppercase text-white/40 mb-2">
+          Style clause
+        </p>
+        <p className="text-xs text-white/65 leading-relaxed italic">"{run.styleClause}"</p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-5">
+        {run.slides.map((s) => (
+          <figure
+            key={s.label}
+            className="rounded-lg overflow-hidden border border-white/10 bg-black/30 flex flex-col"
+          >
+            <img
+              src={s.image}
+              alt={`${s.label} for ${run.workflow}`}
+              className="w-full aspect-[4/5] object-cover"
+            />
+            <figcaption className="p-4 space-y-3 flex-1 flex flex-col">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] tracking-[0.2em] uppercase text-[#c9b8ff]">
+                  {s.label}
+                </span>
+                <div className="flex items-center gap-3">
+                  <a
+                    href={s.image}
+                    download={`${run.workflow.replace(/\s+/g, "-")}-${s.label.toLowerCase().replace(/\s+/g, "-")}.png`}
+                    className="text-[10px] uppercase tracking-[0.15em] text-white/50 hover:text-[#c9b8ff]"
+                  >
+                    Download
+                  </a>
+                  <button
+                    onClick={() => onDeleteSlide(s.label)}
+                    className="text-[10px] uppercase tracking-[0.15em] text-white/40 hover:text-red-300"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+              <p className="text-[11px] text-white/55 leading-relaxed flex-1">
+                {s.prompt}
+              </p>
+              <button
+                onClick={() => navigator.clipboard.writeText(s.prompt)}
+                className="text-[10px] uppercase tracking-[0.15em] text-white/40 hover:text-[#c9b8ff] text-left"
+              >
+                Copy prompt
+              </button>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+    </article>
+  );
+}
+
+function Tag({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="px-2 py-0.5 rounded-full border border-white/10 text-white/60">
+      {children}
+    </span>
   );
 }
