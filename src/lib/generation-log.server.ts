@@ -140,8 +140,8 @@ export async function logGeneration(r: LogRecord): Promise<void> {
       error: r.error ?? null,
       total_ms: r.totalMs ?? null,
       media_url: r.mediaUrl ?? null,
-      request_payload: sanitisedPayload as object,
-      artifact: sanitisedArtifact,
+      request_payload: sanitisedPayload as never,
+      artifact: sanitisedArtifact as never,
       client_ip: r.clientIp ?? null,
       user_agent: r.userAgent ?? null,
     });
