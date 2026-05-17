@@ -70,7 +70,10 @@ Content-Type: application/json`}</Pre>
           path="/api/public/generate"
           summary="Generate a single image or video with optional text overlay config."
           body={{
-            prompt: "string (1–500) — the visual concept",
+            prompt:
+              "string (1–500) — the visual concept. Required UNLESS bgImageUrl is provided.",
+            bgImageUrl:
+              "string url (optional) — when set, AI generation is SKIPPED and the composer re-texts this existing image. Use it to edit just the headline/CTA/sub without re-spending model credits.",
             role: "string (default: 'Hero')",
             roleDescription: "string (default: 'Primary marketing asset')",
             stylePreset: `enum: ${STYLE_PRESETS.join(" | ")}`,
@@ -81,16 +84,20 @@ Content-Type: application/json`}</Pre>
             mediaType: "enum: image (default) | video",
             overlay: "object (optional) — single-element text overlay (legacy)",
             compose: "object (optional) — full editorial template. See Composer below.",
+            renderPng:
+              "boolean (default: false) — when true and compose is set, server rasterises the SVG to PNG and returns composed.pngDataUrl (base64 data URI). Adds ~300–600 ms.",
           }}
           response={{
             ok: "true",
-            media: "string — URL to generated asset (image or video)",
+            media: "string — URL to generated/passed-through image or video",
             kind: "'image' | 'video'",
             composedPrompt: "string — base prompt before motion hints",
             finalPrompt: "string — exact prompt sent to the model",
             aspect: "string — actual aspect used (marketingStyle may override)",
+            composed:
+              "object | null — when compose is set: { template, copy, svg, dataUrl (svg base64), pngDataUrl (when renderPng=true), error }",
             settings:
-              "object — { input, resolved: {styleClause, marketingClause, negativePrompt, motionHint, aspect, aspectOverridden, overlay}, provider, model }",
+              "object — { input, resolved: {styleClause, marketingClause, negativePrompt, motionHint, aspect, aspectOverridden, overlay, compose}, provider, model }",
             timing: "object — { startedAt, finishedAt, totalMs, providerMs }",
             logs: "array — [{ t: ms-since-start, level: 'info'|'warn'|'error', msg }]",
             generatedAt: "number — unix ms",
