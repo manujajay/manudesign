@@ -94,10 +94,10 @@ function esc(s: string) {
 }
 
 function splitHeadline(
-  headline: string,
+  lines: string[],
   accent?: string,
 ): Array<{ pre: string; mid?: string; post?: string }> {
-  return headline.split("\n").map((line) => {
+  return lines.map((line) => {
     if (!accent) return { pre: line };
     const idx = line.toLowerCase().indexOf(accent.toLowerCase());
     if (idx < 0) return { pre: line };
