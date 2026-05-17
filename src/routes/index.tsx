@@ -1,21 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useState } from "react";
-import {
-  DndContext,
-  PointerSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from "@dnd-kit/core";
-import {
-  SortableContext,
-  arrayMove,
-  useSortable,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
+import { useState } from "react";
 
 import data from "@/data/assets.json";
 import { generateSlide } from "@/lib/generate.functions";
@@ -23,7 +8,7 @@ import {
   MARKETING_STYLES,
   type MarketingStyleId,
 } from "@/lib/marketing-styles";
-import { StyleGrid, StyleThumb, HelpTip } from "@/components/studio/StyleThumb";
+import { StyleThumb } from "@/components/studio/StyleThumb";
 import {
   DEFAULT_OVERLAY,
   FONT_OPTIONS,
