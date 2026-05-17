@@ -14,6 +14,54 @@ export type Database = {
   }
   public: {
     Tables: {
+      generation_jobs: {
+        Row: {
+          created_at: string
+          error: string | null
+          finished_at: string | null
+          id: string
+          input: Json | null
+          kind: string
+          progress: number
+          result: Json | null
+          source: string | null
+          started_at: string | null
+          status: string
+          total_ms: number | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          input?: Json | null
+          kind: string
+          progress?: number
+          result?: Json | null
+          source?: string | null
+          started_at?: string | null
+          status?: string
+          total_ms?: number | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          input?: Json | null
+          kind?: string
+          progress?: number
+          result?: Json | null
+          source?: string | null
+          started_at?: string | null
+          status?: string
+          total_ms?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       generation_logs: {
         Row: {
           artifact: Json | null

@@ -10,6 +10,7 @@ import { z } from "zod";
 import assets from "@/data/assets.json";
 import { SlideInputSchema, runSlideGeneration } from "@/lib/generate.core";
 import { logGeneration, extractRequestMeta, artifactFromResult } from "@/lib/generation-log.server";
+import { createJob, completeJob, failJob } from "@/lib/jobs.server";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -161,8 +162,12 @@ export const Route = createFileRoute("/api/public/replicate")({
         if (!valid.success)
           return json(422, { error: "Merged body invalid", issues: valid.error.issues, merged });
         const meta = extractRequestMeta(request);
+        let jobId: string | null = null;
+        try { jobId = await createJob({ kind: "replicate", source: "mavey-api-replicate", input: { id: parsed.data.id, overrides: parsed.data.overrides, merged } }); } catch { /* non-fatal */ }
+        const repStart = Date.now();
         try {
           const result = await runSlideGeneration(valid.data);
+          if (jobId) { try { await completeJob(jobId, { id: parsed.data.id, generate: merged, ...result }, Date.now() - repStart); } catch { /* non-fatal */ } }
           await logGeneration({
             source: "mavey-api-replicate", endpoint: "/api/public/replicate",
             input: valid.data,
@@ -175,9 +180,10 @@ export const Route = createFileRoute("/api/public/replicate")({
             artifact: artifactFromResult(result),
             ...meta,
           });
-          return json(200, { ok: true, id: parsed.data.id, generate: merged, ...result });
+          return json(200, { ok: true, jobId, id: parsed.data.id, generate: merged, ...result });
         } catch (err) {
           const message = err instanceof Error ? err.message : "Replicate failed";
+          if (jobId) { try { await failJob(jobId, message, Date.now() - repStart); } catch { /* non-fatal */ } }
           await logGeneration({
             source: "mavey-api-replicate", endpoint: "/api/public/replicate",
             input: valid.data,
@@ -186,7 +192,7 @@ export const Route = createFileRoute("/api/public/replicate")({
             requestPayload: { id: parsed.data.id, overrides: parsed.data.overrides, merged },
             ...meta,
           });
-          return json(500, { ok: false, error: message });
+          return json(500, { ok: false, jobId, error: message });
         }
       },
     },

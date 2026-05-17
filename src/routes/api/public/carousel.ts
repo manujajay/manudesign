@@ -14,6 +14,7 @@ import {
 import { ComposeSchema } from "@/lib/composers";
 import { logGeneration, extractRequestMeta, artifactFromResult } from "@/lib/generation-log.server";
 import { bundleAndUpload } from "@/lib/asset-bundle.server";
+import { createJob, completeJob, failJob } from "@/lib/jobs.server";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -34,15 +35,17 @@ function checkAuth(request: Request): Response | null {
 
 const SlideSpec = z.object({
   // Per-slide overrides. Falls back to the carousel-level shared field.
-  prompt: z.string().min(1).max(2000).optional(),
+  prompt: z.string().min(1).max(4000).optional(),
   bgImageUrl: z.string().url().max(2000).optional(),
+  referenceImages: z.array(z.string().url().max(2000)).max(6).optional(),
   aspect: z.enum(ASPECTS).optional(),
   bestOf: z.number().int().min(1).max(4).optional(),
   compose: ComposeSchema,
 });
 
 const Body = z.object({
-  prompt: z.string().min(1).max(2000).optional(),
+  prompt: z.string().min(1).max(4000).optional(),
+  referenceImages: z.array(z.string().url().max(2000)).max(6).optional(),
   role: z.string().min(1).max(80).default("Carousel"),
   roleDescription: z.string().min(1).max(240).default("Editorial carousel slide"),
   stylePreset: z.enum(STYLE_PRESETS).default("editorial"),
@@ -52,9 +55,6 @@ const Body = z.object({
   model: z.string().min(1).max(160).optional(),
   renderPng: z.boolean().default(true),
   bestOf: z.number().int().min(1).max(4).default(1),
-  // Default true: a single zip with every slide's PNG + SVG + manifest is
-  // uploaded to public storage and returned on `archive.url`. Forward this
-  // link through WhatsApp / chat without any quality loss.
   bundleZip: z.boolean().default(true),
   debug: z.boolean().default(false),
   slides: z.array(SlideSpec).min(1).max(10),
@@ -89,6 +89,8 @@ export const Route = createFileRoute("/api/public/carousel")({
 
         const cfg = parsed.data;
         const started = Date.now();
+        let jobId: string | null = null;
+        try { jobId = await createJob({ kind: "carousel", source: "mavey-api-carousel", input: cfg }); } catch { /* non-fatal */ }
         const results: Array<unknown> = [];
         const errors: Array<{ index: number; error: string }> = [];
         const slideArtifacts: Array<unknown> = [];
@@ -98,6 +100,7 @@ export const Route = createFileRoute("/api/public/carousel")({
           const slideInput = SlideInputSchema.parse({
             prompt: s.prompt ?? cfg.prompt,
             bgImageUrl: s.bgImageUrl,
+            referenceImages: s.referenceImages ?? cfg.referenceImages,
             role: cfg.role,
             roleDescription: cfg.roleDescription,
             stylePreset: cfg.stylePreset,
@@ -108,7 +111,6 @@ export const Route = createFileRoute("/api/public/carousel")({
             renderPng: cfg.renderPng,
             bestOf: s.bestOf ?? cfg.bestOf,
             debug: cfg.debug,
-            // Suppress per-slide zips — we build one combined archive below.
             bundleZip: false,
             compose: s.compose,
           });
@@ -187,15 +189,23 @@ export const Route = createFileRoute("/api/public/carousel")({
           ...meta,
         });
 
-        return json(statusCode, {
+        const responsePayload = {
           ok: errors.length === 0,
+          jobId,
           slideCount: cfg.slides.length,
           successCount: cfg.slides.length - errors.length,
           slides: results,
           archive,
           errors: errors.length ? errors : undefined,
           timing: { totalMs },
-        });
+        };
+        if (jobId) {
+          try {
+            if (errors.length === 0) await completeJob(jobId, responsePayload, totalMs);
+            else await failJob(jobId, `${errors.length} slide(s) failed`, totalMs);
+          } catch { /* non-fatal */ }
+        }
+        return json(statusCode, responsePayload);
       },
     },
   },

@@ -52,7 +52,13 @@ export const SlideInputSchema = z.object({
   // Use this to re-text a previously generated asset without re-spending on
   // the model — pass the same compose.copy with edited text.
   bgImageUrl: z.string().url().max(2000).optional(),
-  prompt: z.string().min(1).max(2000).optional(),
+  prompt: z.string().min(1).max(4000).optional(),
+  // Reference images attached to the prompt (multimodal). Up to 6 URLs.
+  // - Gemini: sent as additional `image_url` parts in the user message.
+  // - fal Seedream: when present, switches to seedream/v4/edit (image-to-image)
+  //   and passes `image_urls`. Useful when the agent (Hermes/WhatsApp) forwards
+  //   a user-supplied photo together with the prompt.
+  referenceImages: z.array(z.string().url().max(2000)).max(6).optional(),
   role: z.string().min(1).max(80).default("Hero"),
   roleDescription: z.string().min(1).max(240).default("Primary marketing asset"),
   stylePreset: z.enum(STYLE_PRESETS).default("editorial"),
@@ -159,19 +165,29 @@ async function generateFalImage(
   aspect: (typeof ASPECTS)[number],
   model: string,
   negativePrompt?: string,
+  referenceImages?: string[],
 ) {
   const key = process.env.FAL_KEY;
   if (!key) throw new Error("Missing FAL_KEY");
-  const res = await fetch(`https://fal.run/${model}`, {
+  // When reference images are present and caller didn't explicitly pick an
+  // edit model, switch to seedream v4 edit (image-to-image).
+  const hasRefs = !!(referenceImages && referenceImages.length);
+  const effectiveModel =
+    hasRefs && model === "fal-ai/bytedance/seedream/v4/text-to-image"
+      ? "fal-ai/bytedance/seedream/v4/edit"
+      : model;
+  const body: Record<string, unknown> = {
+    prompt,
+    image_size: FAL_IMAGE_SIZE[aspect],
+    num_images: 1,
+    enable_safety_checker: true,
+    ...(negativePrompt ? { negative_prompt: negativePrompt } : {}),
+    ...(hasRefs ? { image_urls: referenceImages } : {}),
+  };
+  const res = await fetch(`https://fal.run/${effectiveModel}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Key ${key}` },
-    body: JSON.stringify({
-      prompt,
-      image_size: FAL_IMAGE_SIZE[aspect],
-      num_images: 1,
-      enable_safety_checker: true,
-      ...(negativePrompt ? { negative_prompt: negativePrompt } : {}),
-    }),
+    body: JSON.stringify(body),
   });
   if (!res.ok) {
     const text = await res.text();
@@ -202,15 +218,24 @@ async function generateFalVideo(prompt: string, aspect: (typeof ASPECTS)[number]
   return url;
 }
 
-async function generateGeminiImage(prompt: string, model: string) {
+async function generateGeminiImage(prompt: string, model: string, referenceImages?: string[]) {
   const key = process.env.LOVABLE_API_KEY;
   if (!key) throw new Error("Missing LOVABLE_API_KEY");
+  // Build multimodal content: text + any reference image URLs (Hermes
+  // forwards WhatsApp photos this way — { prompt, referenceImages: [url] }).
+  const userContent: unknown =
+    referenceImages && referenceImages.length
+      ? [
+          { type: "text", text: prompt },
+          ...referenceImages.map((url) => ({ type: "image_url", image_url: { url } })),
+        ]
+      : prompt;
   const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
     method: "POST",
     headers: { "Content-Type": "application/json", "Lovable-API-Key": key },
     body: JSON.stringify({
       model,
-      messages: [{ role: "user", content: prompt }],
+      messages: [{ role: "user", content: userContent }],
       modalities: ["image", "text"],
     }),
   });
@@ -327,9 +352,9 @@ export async function runSlideGeneration(data: SlideInput) {
       return generateFalVideo(finalPrompt, resolvedAspect);
     }
     if (resolvedProvider === "fal-seedream") {
-      return generateFalImage(composedPrompt, resolvedAspect, resolvedModel, negativePrompt);
+      return generateFalImage(composedPrompt, resolvedAspect, resolvedModel, negativePrompt, data.referenceImages);
     }
-    return generateGeminiImage(composedPrompt, resolvedModel);
+    return generateGeminiImage(composedPrompt, resolvedModel, data.referenceImages);
   }
 
   // Resolve provider/model labels for the response.
