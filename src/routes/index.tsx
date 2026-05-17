@@ -1,6 +1,30 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
+type PrefillDetail = {
+  prompt: string;
+  styleId: MarketingStyleId;
+  aspect: AspectRatio;
+};
+const PREFILL_EVENT = "studio:prefill";
+function dispatchPrefill(detail: PrefillDetail) {
+  window.dispatchEvent(new CustomEvent<PrefillDetail>(PREFILL_EVENT, { detail }));
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function deriveAspect(w: number, h: number): AspectRatio {
+  const r = w / h;
+  const opts: [AspectRatio, number][] = [
+    ["1:1", 1], ["4:5", 0.8], ["3:4", 0.75], ["9:16", 0.5625], ["16:9", 16/9],
+  ];
+  return opts.reduce((best, cur) =>
+    Math.abs(cur[1] - r) < Math.abs(best[1] - r) ? cur : best
+  )[0];
+}
+function batchIdToStyleId(id: string): MarketingStyleId {
+  const dashed = id.replace(/_/g, "-") as MarketingStyleId;
+  return MARKETING_STYLES.some((s) => s.id === dashed) ? dashed : "editorial-chromatic";
+}
 
 import data from "@/data/assets.json";
 import { generateSlide } from "@/lib/generate.functions";
