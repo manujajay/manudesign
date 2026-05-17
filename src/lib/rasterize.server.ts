@@ -2,7 +2,6 @@
 // Works in Cloudflare Worker / TanStack server runtime.
 // First call lazy-initialises the WASM module; subsequent calls reuse it.
 import { Resvg, initWasm } from "@resvg/resvg-wasm";
-// @ts-expect-error - Vite handles ?url for .wasm at build time
 import wasmUrl from "@resvg/resvg-wasm/index_bg.wasm?url";
 import { INTER_700_DATA, INSTRUMENT_SERIF_ITALIC_DATA } from "./fonts";
 
