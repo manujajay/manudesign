@@ -688,8 +688,7 @@ GUARDRAILS
 - For warm-analog-film, prefer fal-seedream (cleaner grain than gemini).`}</Pre>
         </section>
 
-        <section style={{ display: "none" }}>
-          <h2>
+        <section>
           <h2 className="text-xl font-semibold">Errors</h2>
           <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
             <li><code>401</code> — missing or invalid bearer token</li>
