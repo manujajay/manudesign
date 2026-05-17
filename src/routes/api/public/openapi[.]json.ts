@@ -141,11 +141,49 @@ function buildSpec(origin: string) {
     openapi: "3.1.0",
     info: {
       title: "Manu Design API",
-      version: "1.0.0",
-      description:
+      version: "1.1.0",
+      description: [
         "Programmatic access to The AI Internship's Manu Design system. Generate single slides, multi-slide carousels, replicate archive assets with overrides, and recompose existing images. All POSTs return a `jobId` you can fetch later via GET /api/public/jobs/{id}.",
+        "",
+        "## Quickstart",
+        "",
+        "**1. Discover defaults (no auth):**",
+        "- `GET /api/public/discover` — use-cases, registries, tips, sample payloads",
+        "- `GET /api/public/health` — endpoint catalog + status",
+        "- `GET /api/public/templates` — compose templates + marketing styles",
+        "- `GET /api/public/presets` — curated style presets",
+        "- `GET /api/public/archive` — all archive assets with replicate-ready bodies",
+        "- `GET /api/public/templates/history` — every archive asset grouped by composer",
+        "",
+        "**2. Inspect the exact payload before spending credits (no auth):**",
+        "- `GET /api/public/preview?archiveId=01_hero` — resolved /generate body",
+        "- `GET /api/public/preview?batchId=editorial_chromatic` — resolved /carousel body",
+        "- `POST /api/public/preview` — same with `overrides.compose.copy` patches",
+        "",
+        "**3. Generate (Bearer auth):**",
+        "- `POST /api/public/generate` — one slide (see examples on the endpoint)",
+        "- `POST /api/public/carousel` — multi-slide carousel",
+        "- `POST /api/public/replicate` — re-run an archive asset (`{ id, overrides? }`)",
+        "- `POST /api/public/workflows/carousel-from-archive` — full archive carousel in one call, with consistent typography across slides",
+        "- `POST /api/public/recompose` — edit text only over an existing bg (zero AI spend with `jobId` + `copyPatch`)",
+        "",
+        "**4. Inspect runs:**",
+        "- `GET /api/public/jobs` — recent runs",
+        "- `GET /api/public/jobs/{id}` — single run status + result",
+        "",
+        "All endpoints under `/api/public/*` are CORS-enabled. Auth is `Authorization: Bearer $MAVEY_API_KEY` except where marked otherwise.",
+      ].join("\n"),
     },
     servers: [{ url: origin }],
+    tags: [
+      { name: "Discovery", description: "No-auth introspection: defaults, registries, schemas, archive catalog." },
+      { name: "Preview", description: "Resolve the exact POST body that /generate or /carousel would use — no AI spend." },
+      { name: "Generate", description: "Produce images + composed PNGs. Requires bearer auth." },
+      { name: "Workflows", description: "High-level one-call recipes that pin shared rules across slides." },
+      { name: "Edit", description: "Modify text or recompose over existing images without regenerating AI art." },
+      { name: "Jobs", description: "Persisted history of every API run." },
+      { name: "Utilities", description: "Uploads, QA, and prompt/copy variant helpers." },
+    ],
     components: {
       securitySchemes: {
         BearerAuth: { type: "http", scheme: "bearer", description: "MAVEY_API_KEY" },
@@ -179,6 +217,7 @@ function buildSpec(origin: string) {
     paths: {
       "/api/public/health": {
         get: {
+          tags: ["Discovery"],
           summary: "Health + endpoint catalog",
           security: [],
           responses: { "200": { description: "OK" } },
@@ -186,20 +225,26 @@ function buildSpec(origin: string) {
       },
       "/api/public/discover": {
         get: {
+          tags: ["Discovery"],
           summary: "Machine-readable onboarding (use-cases, registries, tips)",
           security: [],
           responses: { "200": { description: "OK" } },
         },
       },
       "/api/public/openapi.json": {
-        get: { summary: "This document", security: [], responses: { "200": { description: "OpenAPI spec" } } },
+        get: { tags: ["Discovery"], summary: "This document", security: [], responses: { "200": { description: "OpenAPI spec" } } },
       },
       "/api/public/templates": {
-        get: { summary: "List compose templates + marketing styles", responses: { "200": { description: "OK" } } },
+        get: { tags: ["Discovery"], summary: "List compose templates + marketing styles", security: [], responses: { "200": { description: "OK" } } },
+      },
+      "/api/public/presets": {
+        get: { tags: ["Discovery"], summary: "List curated style presets (palettes, typography, layout rules)", security: [], responses: { "200": { description: "OK" } } },
       },
       "/api/public/templates/history": {
         get: {
+          tags: ["Discovery"],
           summary: "Template version history (provenance) — every archive asset grouped by composer with a ready-to-POST replicate body",
+          security: [],
           parameters: [
             { name: "template", in: "query", required: false, schema: { type: "string", enum: COMPOSE_TEMPLATES }, description: "Filter to one composer template." },
             { name: "id", in: "query", required: false, schema: { type: "string" }, description: "Return a single archive version by id." },
@@ -208,10 +253,11 @@ function buildSpec(origin: string) {
         },
       },
       "/api/public/archive": {
-        get: { summary: "List archive assets (raw + replicate-able)", responses: { "200": { description: "OK" } } },
+        get: { tags: ["Discovery"], summary: "List archive assets (raw + replicate-able)", security: [], responses: { "200": { description: "OK" } } },
       },
       "/api/public/generate": {
         post: {
+          tags: ["Generate"],
           summary: "Generate a single slide (with optional text composition + reference images)",
           description:
             "Recommended archive-grade payload: pass a rich subject `prompt` (1–3 sentences of art direction in the style of the archive — subject, lens/lighting, named photographers, color palette, where the natural negative space lives), pick `marketingStyle: \"editorial-chromatic\"` or `\"warm-analog-film\"` to trigger the Seedream archive pipeline, and provide a full `compose` block with `headline` + `accent` so the italic-serif word renders correctly. Skip `compose` and rely on `autoCompose:true` for quick drops.",
@@ -308,6 +354,7 @@ function buildSpec(origin: string) {
       },
       "/api/public/carousel": {
         post: {
+          tags: ["Generate"],
           summary: "Generate a multi-slide carousel in one call",
           requestBody: {
             required: true,
@@ -355,7 +402,9 @@ function buildSpec(origin: string) {
       },
       "/api/public/replicate": {
         post: {
+          tags: ["Generate"],
           summary: "Replicate an archive asset with overrides",
+          security: [],
           requestBody: {
             required: true,
             content: {
@@ -397,6 +446,7 @@ function buildSpec(origin: string) {
       },
       "/api/public/recompose": {
         post: {
+          tags: ["Edit"],
           summary: "Update text only — re-render the composed SVG/PNG over an existing background",
           description:
             "Two modes:\n\n1) **By jobId (recommended)** — pass `jobId` from a prior /generate or /replicate response plus a partial `copyPatch`. The server reuses the original bg image, template, aspect, and copy, and only overrides the fields you supply. Zero AI spend.\n\n2) **Manual** — pass `bgImageUrl`, `aspect`, and a full `compose` block.",
@@ -437,24 +487,28 @@ function buildSpec(origin: string) {
       },
       "/api/public/variants": {
         post: {
+          tags: ["Utilities"],
           summary: "Generate prompt + copy variants for A/B testing",
           responses: { "200": { description: "OK" } },
         },
       },
       "/api/public/upload": {
         post: {
+          tags: ["Utilities"],
           summary: "Upload a reference image and get back a public URL",
           responses: { "200": { description: "OK" } },
         },
       },
       "/api/public/qa": {
         post: {
+          tags: ["Utilities"],
           summary: "Run composition QA on a copy payload without generating",
           responses: { "200": { description: "OK" } },
         },
       },
       "/api/public/preview": {
         get: {
+          tags: ["Preview"],
           summary: "Resolve the ready-to-POST generate or carousel body for an archiveId/batchId (no AI spend)",
           security: [],
           parameters: [
@@ -466,6 +520,7 @@ function buildSpec(origin: string) {
           responses: { "200": { description: "OK" }, "404": { description: "Unknown id" } },
         },
         post: {
+          tags: ["Preview"],
           summary: "Same as GET but accepts overrides (copy patches, aspect, etc.) in the body",
           security: [],
           requestBody: {
@@ -509,6 +564,7 @@ function buildSpec(origin: string) {
       },
       "/api/public/workflows/carousel-from-archive": {
         post: {
+          tags: ["Workflows"],
           summary: "One-call workflow: generate a complete carousel from a single archiveId/batchId, with consistent typography, spacing, and overlay rules across every slide.",
           description:
             "Resolves the batch (either explicitly via `batchId`, or via the batch owning `archiveId`), expands every asset into a slide spec, and runs them through the same composer pipeline as /carousel so the brand mark, eyebrow, italic-serif accent, font sizes, padding, and footer URL stay identical across the set. Use `copyOverrides` to swap headlines per slide while keeping every other rule pinned. Set `dryRun:true` to return the resolved body without generating.",
@@ -549,8 +605,24 @@ function buildSpec(origin: string) {
           responses: { "200": { description: "OK" }, "404": { description: "Unknown id" }, "422": { description: "Validation failed" } },
         },
       },
+      "/api/public/jobs": {
+        get: {
+          tags: ["Jobs"],
+          summary: "List recent API runs (filter by kind / status / source)",
+          parameters: [
+            { name: "limit", in: "query", required: false, schema: { type: "integer", minimum: 1, maximum: 100, default: 25 } },
+            { name: "kind", in: "query", required: false, schema: { type: "string", enum: ["generate", "carousel", "replicate", "recompose"] } },
+            { name: "status", in: "query", required: false, schema: { type: "string", enum: ["queued", "running", "succeeded", "failed"] } },
+            { name: "source", in: "query", required: false, schema: { type: "string" } },
+            { name: "before", in: "query", required: false, schema: { type: "string", format: "date-time" } },
+            { name: "slim", in: "query", required: false, schema: { type: "integer", enum: [0, 1] }, description: "1 = omit input/result payloads." },
+          ],
+          responses: { "200": { description: "OK" } },
+        },
+      },
       "/api/public/jobs/{id}": {
         get: {
+          tags: ["Jobs"],
           summary: "Fetch the persisted status + result of a previous API run",
           parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
           responses: {
