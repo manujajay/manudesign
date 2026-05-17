@@ -268,13 +268,19 @@ export async function runSlideGeneration(data: SlideInput) {
       if (data.renderPng) {
         try {
           const { rasterizeSvgToPng } = await import("./rasterize.server");
-          const { w } = await import("./composers").then((m) => ({
-            w: (m as unknown as { ASPECT_DIM?: Record<string, { w: number }> }).ASPECT_DIM?.[resolvedAspect]?.w ?? 1080,
-          }));
+          const w = ASPECT_DIM[resolvedAspect].w;
           const png = await rasterizeSvgToPng(out.svg, w);
-          const b64 = typeof btoa === "function"
-            ? btoa(String.fromCharCode(...png))
-            : Buffer.from(png).toString("base64");
+          let b64: string;
+          if (typeof btoa === "function") {
+            let bin = "";
+            const chunk = 0x8000;
+            for (let i = 0; i < png.length; i += chunk) {
+              bin += String.fromCharCode.apply(null, Array.from(png.subarray(i, i + chunk)));
+            }
+            b64 = btoa(bin);
+          } else {
+            b64 = Buffer.from(png).toString("base64");
+          }
           composedPngDataUrl = `data:image/png;base64,${b64}`;
           log("info", `PNG rasterized (${png.length} bytes)`);
         } catch (err) {
