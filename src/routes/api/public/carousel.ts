@@ -192,6 +192,7 @@ export const Route = createFileRoute("/api/public/carousel")({
           slideCount: cfg.slides.length,
           successCount: cfg.slides.length - errors.length,
           slides: results,
+          archive,
           errors: errors.length ? errors : undefined,
           timing: { totalMs },
         });
