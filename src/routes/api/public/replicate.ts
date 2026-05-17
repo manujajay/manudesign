@@ -129,8 +129,11 @@ export const Route = createFileRoute("/api/public/replicate")({
 
         // Merge: deep-merge compose.copy, shallow-merge everything else.
         const o = parsed.data.overrides;
-        const merged: any = { ...base, ...o };
-        if (o.compose) {
+        const { noCompose, ...rest } = o;
+        const merged: any = { ...base, ...rest };
+        if (noCompose) {
+          delete merged.compose;
+        } else if (o.compose) {
           merged.compose = {
             template: o.compose.template ?? base.compose.template,
             copy: { ...base.compose.copy, ...(o.compose.copy ?? {}) },
