@@ -133,7 +133,7 @@ async function fetchAsDataUrl(url: string): Promise<string> {
 }
 
 const FONT_DEFS = `<defs><style type="text/css"><![CDATA[
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&amp;family=Instrument+Serif:ital@0;1&amp;display=swap');
+${EMBEDDED_FONT_CSS}
 ]]></style></defs>`;
 
 function brandMark(x: number, y: number, t: ComposeTemplate, lead: string, label: string) {
