@@ -20,12 +20,12 @@ import { Route as ApiPublicTemplatesRouteImport } from './routes/api/public/temp
 import { Route as ApiPublicReplicateRouteImport } from './routes/api/public/replicate'
 import { Route as ApiPublicRecomposeRouteImport } from './routes/api/public/recompose'
 import { Route as ApiPublicQaRouteImport } from './routes/api/public/qa'
+import { Route as ApiPublicOpenapiDotjsonRouteImport } from './routes/api/public/openapi[.]json'
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
 import { Route as ApiPublicGenerateRouteImport } from './routes/api/public/generate'
 import { Route as ApiPublicDiscoverRouteImport } from './routes/api/public/discover'
 import { Route as ApiPublicCarouselRouteImport } from './routes/api/public/carousel'
 import { Route as ApiPublicArchiveRouteImport } from './routes/api/public/archive'
-import { Route as ApiPublicOpenapiJsonRouteImport } from './routes/api/public/openapi.json'
 import { Route as ApiPublicJobsIdRouteImport } from './routes/api/public/jobs.$id'
 
 const LoginRoute = LoginRouteImport.update({
@@ -82,6 +82,11 @@ const ApiPublicQaRoute = ApiPublicQaRouteImport.update({
   path: '/api/public/qa',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicOpenapiDotjsonRoute = ApiPublicOpenapiDotjsonRouteImport.update({
+  id: '/api/public/openapi.json',
+  path: '/api/public/openapi.json',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicHealthRoute = ApiPublicHealthRouteImport.update({
   id: '/api/public/health',
   path: '/api/public/health',
@@ -107,11 +112,6 @@ const ApiPublicArchiveRoute = ApiPublicArchiveRouteImport.update({
   path: '/api/public/archive',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicOpenapiJsonRoute = ApiPublicOpenapiJsonRouteImport.update({
-  id: '/api/public/openapi/json',
-  path: '/api/public/openapi/json',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiPublicJobsIdRoute = ApiPublicJobsIdRouteImport.update({
   id: '/api/public/jobs/$id',
   path: '/api/public/jobs/$id',
@@ -128,6 +128,7 @@ export interface FileRoutesByFullPath {
   '/api/public/discover': typeof ApiPublicDiscoverRoute
   '/api/public/generate': typeof ApiPublicGenerateRoute
   '/api/public/health': typeof ApiPublicHealthRoute
+  '/api/public/openapi.json': typeof ApiPublicOpenapiDotjsonRoute
   '/api/public/qa': typeof ApiPublicQaRoute
   '/api/public/recompose': typeof ApiPublicRecomposeRoute
   '/api/public/replicate': typeof ApiPublicReplicateRoute
@@ -135,7 +136,6 @@ export interface FileRoutesByFullPath {
   '/api/public/upload': typeof ApiPublicUploadRoute
   '/api/public/variants': typeof ApiPublicVariantsRoute
   '/api/public/jobs/$id': typeof ApiPublicJobsIdRoute
-  '/api/public/openapi/json': typeof ApiPublicOpenapiJsonRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -147,6 +147,7 @@ export interface FileRoutesByTo {
   '/api/public/discover': typeof ApiPublicDiscoverRoute
   '/api/public/generate': typeof ApiPublicGenerateRoute
   '/api/public/health': typeof ApiPublicHealthRoute
+  '/api/public/openapi.json': typeof ApiPublicOpenapiDotjsonRoute
   '/api/public/qa': typeof ApiPublicQaRoute
   '/api/public/recompose': typeof ApiPublicRecomposeRoute
   '/api/public/replicate': typeof ApiPublicReplicateRoute
@@ -154,7 +155,6 @@ export interface FileRoutesByTo {
   '/api/public/upload': typeof ApiPublicUploadRoute
   '/api/public/variants': typeof ApiPublicVariantsRoute
   '/api/public/jobs/$id': typeof ApiPublicJobsIdRoute
-  '/api/public/openapi/json': typeof ApiPublicOpenapiJsonRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -168,6 +168,7 @@ export interface FileRoutesById {
   '/api/public/discover': typeof ApiPublicDiscoverRoute
   '/api/public/generate': typeof ApiPublicGenerateRoute
   '/api/public/health': typeof ApiPublicHealthRoute
+  '/api/public/openapi.json': typeof ApiPublicOpenapiDotjsonRoute
   '/api/public/qa': typeof ApiPublicQaRoute
   '/api/public/recompose': typeof ApiPublicRecomposeRoute
   '/api/public/replicate': typeof ApiPublicReplicateRoute
@@ -175,7 +176,6 @@ export interface FileRoutesById {
   '/api/public/upload': typeof ApiPublicUploadRoute
   '/api/public/variants': typeof ApiPublicVariantsRoute
   '/api/public/jobs/$id': typeof ApiPublicJobsIdRoute
-  '/api/public/openapi/json': typeof ApiPublicOpenapiJsonRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -189,6 +189,7 @@ export interface FileRouteTypes {
     | '/api/public/discover'
     | '/api/public/generate'
     | '/api/public/health'
+    | '/api/public/openapi.json'
     | '/api/public/qa'
     | '/api/public/recompose'
     | '/api/public/replicate'
@@ -196,7 +197,6 @@ export interface FileRouteTypes {
     | '/api/public/upload'
     | '/api/public/variants'
     | '/api/public/jobs/$id'
-    | '/api/public/openapi/json'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -208,6 +208,7 @@ export interface FileRouteTypes {
     | '/api/public/discover'
     | '/api/public/generate'
     | '/api/public/health'
+    | '/api/public/openapi.json'
     | '/api/public/qa'
     | '/api/public/recompose'
     | '/api/public/replicate'
@@ -215,7 +216,6 @@ export interface FileRouteTypes {
     | '/api/public/upload'
     | '/api/public/variants'
     | '/api/public/jobs/$id'
-    | '/api/public/openapi/json'
   id:
     | '__root__'
     | '/'
@@ -228,6 +228,7 @@ export interface FileRouteTypes {
     | '/api/public/discover'
     | '/api/public/generate'
     | '/api/public/health'
+    | '/api/public/openapi.json'
     | '/api/public/qa'
     | '/api/public/recompose'
     | '/api/public/replicate'
@@ -235,7 +236,6 @@ export interface FileRouteTypes {
     | '/api/public/upload'
     | '/api/public/variants'
     | '/api/public/jobs/$id'
-    | '/api/public/openapi/json'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -248,6 +248,7 @@ export interface RootRouteChildren {
   ApiPublicDiscoverRoute: typeof ApiPublicDiscoverRoute
   ApiPublicGenerateRoute: typeof ApiPublicGenerateRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
+  ApiPublicOpenapiDotjsonRoute: typeof ApiPublicOpenapiDotjsonRoute
   ApiPublicQaRoute: typeof ApiPublicQaRoute
   ApiPublicRecomposeRoute: typeof ApiPublicRecomposeRoute
   ApiPublicReplicateRoute: typeof ApiPublicReplicateRoute
@@ -255,7 +256,6 @@ export interface RootRouteChildren {
   ApiPublicUploadRoute: typeof ApiPublicUploadRoute
   ApiPublicVariantsRoute: typeof ApiPublicVariantsRoute
   ApiPublicJobsIdRoute: typeof ApiPublicJobsIdRoute
-  ApiPublicOpenapiJsonRoute: typeof ApiPublicOpenapiJsonRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -337,6 +337,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicQaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/openapi.json': {
+      id: '/api/public/openapi.json'
+      path: '/api/public/openapi.json'
+      fullPath: '/api/public/openapi.json'
+      preLoaderRoute: typeof ApiPublicOpenapiDotjsonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/health': {
       id: '/api/public/health'
       path: '/api/public/health'
@@ -372,13 +379,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicArchiveRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/openapi/json': {
-      id: '/api/public/openapi/json'
-      path: '/api/public/openapi/json'
-      fullPath: '/api/public/openapi/json'
-      preLoaderRoute: typeof ApiPublicOpenapiJsonRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/public/jobs/$id': {
       id: '/api/public/jobs/$id'
       path: '/api/public/jobs/$id'
@@ -411,6 +411,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicDiscoverRoute: ApiPublicDiscoverRoute,
   ApiPublicGenerateRoute: ApiPublicGenerateRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,
+  ApiPublicOpenapiDotjsonRoute: ApiPublicOpenapiDotjsonRoute,
   ApiPublicQaRoute: ApiPublicQaRoute,
   ApiPublicRecomposeRoute: ApiPublicRecomposeRoute,
   ApiPublicReplicateRoute: ApiPublicReplicateRoute,
@@ -418,7 +419,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicUploadRoute: ApiPublicUploadRoute,
   ApiPublicVariantsRoute: ApiPublicVariantsRoute,
   ApiPublicJobsIdRoute: ApiPublicJobsIdRoute,
-  ApiPublicOpenapiJsonRoute: ApiPublicOpenapiJsonRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
