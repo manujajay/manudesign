@@ -177,6 +177,42 @@ function DocsPage() {
           </div>
         </section>
 
+        <section className="space-y-4 rounded-lg border border-border bg-card/40 p-5">
+          <div>
+            <h2 className="text-xl font-semibold">Text settings — full feature index</h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Everything the API exposes for controlling the text layer on a slide.
+              Text is rendered <strong>by default on every call</strong> via{" "}
+              <code>autoCompose</code>; the controls below let you inspect, tweak,
+              and iterate without regenerating the image.
+            </p>
+          </div>
+          <FieldTable
+            rows={{
+              "autoCompose (on by default)":
+                "POST /generate with no `compose` block still returns a text-rendered slide. Template is inferred from aspect + role; headline pulled from roleDescription → prompt → role. Set `autoCompose: false` to get a bare image.",
+              "autoComposeTheme":
+                "Force light/dark on the auto-built slide ('auto' | 'light' | 'dark'). 'auto' picks dark for warm-analog-film, problem/night/noir roles, or vertical 9:16 stories.",
+              "compose.copy (full control)":
+                "Pass any subset — headline, accent (italic-serif substring), eyebrow, sub, ctaLabel, footerUrl, brandLead, brandLabel, steps[]. Every field has a brand-compliant default.",
+              "Layout presets (consistent typography)":
+                "GET /api/public/presets returns per-template typography metrics (pad, headline/sub size ranges, max lines, fonts) + named carousel sequences with ready-to-POST bodies. Same metrics power the auto-fit pass below.",
+              "Auto bleed / overflow checker":
+                "Every render runs a measurement pass: wraps each text block at template-specific widths, auto-shrinks font sizes within the preset range, truncates eyebrow/footerUrl with `…` if too wide, flags vertical/horizontal bleed. Adjustments + violations are surfaced on `report.layoutFit` (QA) and `composed.layoutFit` (generate).",
+              "Text-only update (no AI spend)":
+                "POST /api/public/recompose with `jobId` + `copyPatch` re-renders the SVG/PNG over the same background. ~300 ms, no model credits. Iterate copy as many times as you like.",
+              "AutoCompose debug trace":
+                "Response includes `composed.autoComposeTrace` explaining why each field was chosen — template rule, dark signals detected, headline/eyebrow source (roleDescription vs. prompt vs. role), truncation flags. Mirrored in the Compose Editor UI.",
+              "Compose Editor UI (/compose-editor)":
+                "Authenticated in-app editor: paste a jobId, inspect the auto-filled template + copy + theme, tweak any field, preview the new SVG/PNG instantly, and read the AutoCompose Debug panel that explains each decision. Use it to spot why text differs from the archive before re-running.",
+              "Pre-flight QA":
+                "POST /api/public/qa runs the full layout-fit + accent + font-embed checks without spending model credits. Returns `report.layoutFit.plan` (wrapped lines, final sizes), `report.layoutFit.adjustments` (what the fitter changed), warnings, and errors.",
+              "bestOf auto-pick":
+                "Set `bestOf: 2..4` on /generate or per slide on /carousel to generate N variants and auto-select the one with the fewest QA issues (errors → warnings → headline overflow).",
+            }}
+          />
+        </section>
+
         <section className="space-y-6">
           <div>
             <h2 className="text-xl font-semibold">Restored template schemas</h2>
@@ -502,7 +538,7 @@ Content-Type: application/json`}</Pre>
             finalPrompt: "string — exact prompt sent to the model",
             aspect: "string — actual aspect used (marketingStyle may override)",
             composed:
-              "object | null — when compose is set: { template, copy, svg, dataUrl (svg base64), pngDataUrl (when renderPng=true), error }",
+              "object | null — when compose is set: { template, copy, svg, dataUrl (svg base64), pngDataUrl (when renderPng=true), layoutFit { plan, adjustments, adjustedCopy, violations[] } — what the auto-fit pass measured/changed, autoComposeTrace { template:{value,rule,inputs}, theme:{value,darkSignals,rule}, headline:{value,source,truncated}, eyebrow:{value,source} } — why each field was picked, error }",
             archive:
               "object | null — { url, path, bucket, size, fileCount } when bundleZip is true. `url` is a public direct-download link to a .zip containing the original PNG (no recompression), the SVG overlay, and manifest.json. Forward this to chat clients to preserve full quality.",
             settings:
@@ -964,8 +1000,9 @@ curl -X POST ${BASE}/api/public/replicate \\
             "report.accent": "{ provided, matchesHeadline } — flags silent disappearance",
             "report.headline": "{ basePx, autoSizedTo, fitsAtBase, lines, widthRatio, comfortable }",
             "report.canvas": "{ w, h, padPx, maxTextWidth }",
-            "report.warnings": "string[] — soft issues (long sub, no eyebrow, auto-shrink, …)",
-            "report.errors": "string[] — hard issues (missing fonts, accent not in headline)",
+            "report.warnings": "string[] — soft issues (long sub, no eyebrow, auto-shrink, horizontal bleed warning, …)",
+            "report.errors": "string[] — hard issues (missing fonts, accent not in headline, vertical text bleed)",
+            "report.layoutFit": "{ plan, adjustments, adjustedCopy } — full output of the auto-fit pass. `plan` lists wrapped lines + final font sizes per text block; `adjustments` records what the fitter shrank or truncated to avoid bleed; `adjustedCopy` is the copy the renderer actually drew (post-truncation).",
             svg: "string | null",
             pngDataUrl: "string | null",
           }}
