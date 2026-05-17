@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import data from "@/data/assets.json";
 import { generateWorkflowAssets } from "@/lib/generate.functions";
+import { MARKETING_STYLES, STYLE_NICHES, type MarketingStyleId } from "@/lib/marketing-styles";
 
 export const Route = createFileRoute("/")({
   component: Gallery,
