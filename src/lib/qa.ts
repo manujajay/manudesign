@@ -12,6 +12,7 @@ import {
   type ComposeTemplate,
   type ComposeCopy,
 } from "./composers";
+import { planAndFit } from "./layout-fit";
 import { EMBEDDED_FONT_CSS } from "./fonts";
 import type { AspectRatio } from "./slide-types";
 
