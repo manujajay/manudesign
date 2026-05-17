@@ -275,19 +275,34 @@ export function renderCompositionSvg(
   const HEAD_Y = PAD + 22;
   const EYE_Y = HEAD_Y + 60;
   const HEAD_TOP = EYE_Y + (isStory ? 80 : 70);
-  const HEAD_SIZE_BASE = isStory ? 86 : 92;
-  const HEAD_SIZE = fitHeadlineSize(copy.headline, w - PAD * 2, HEAD_SIZE_BASE);
+  // Big archive-grade headline. We wrap rather than shrink, so the size stays
+  // near the base regardless of copy length. Cap at 3 lines tall — if it
+  // overflows, drop the size in 8px steps until it fits.
+  const LINE_HEIGHT = 1.05;
+  const HEAD_MAX_LINES = 3;
+  const HEAD_SIZE_BASE = isStory ? 140 : 150;
+  const innerW = w - PAD * 2;
+  let trySize = HEAD_SIZE_BASE;
+  let headOut = headlineBlock(PAD, HEAD_TOP, template, copy.headline, copy.accent, trySize, innerW, LINE_HEIGHT);
+  while (headOut.lineCount > HEAD_MAX_LINES && trySize > 72) {
+    trySize -= 8;
+    headOut = headlineBlock(PAD, HEAD_TOP, template, copy.headline, copy.accent, trySize, innerW, LINE_HEIGHT);
+  }
+  const HEAD_SIZE = headOut.sizePx;
+  const headlineHeight = headOut.lineCount * HEAD_SIZE * LINE_HEIGHT;
+  const headlineEndY = HEAD_TOP + headlineHeight;
 
   const bg = `<image href="${bgDataUrl}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>`;
   const brand = brandMark(PAD, HEAD_Y, template, copy.brandLead, copy.brandLabel);
   const eye = copy.eyebrow ? eyebrow(PAD, EYE_Y, template, copy.eyebrow) : "";
-  const head = headlineBlock(PAD, HEAD_TOP, template, copy.headline, copy.accent, HEAD_SIZE);
+  const head = headOut.svg;
 
   let extra = "";
   switch (template) {
     case "hero_light":
     case "problem_dark": {
-      if (copy.sub) extra += subText(PAD, h - 130, template, copy.sub, 22);
+      // Archive: sub sits right under the headline, not pinned to the bottom.
+      if (copy.sub) extra += subText(PAD, headlineEndY + 36, template, copy.sub, 26);
       if (copy.footerUrl) extra += footerUrl(PAD, h - 60, template, copy.footerUrl);
       break;
     }
@@ -298,9 +313,8 @@ export function renderCompositionSvg(
       break;
     }
     case "cta_light": {
-      const headEnd = HEAD_TOP + HEAD_SIZE * 2.3;
-      if (copy.sub) extra += subText(PAD, headEnd + 24, template, copy.sub, 22);
-      if (copy.ctaLabel) extra += ctaPill(PAD, headEnd + 64, template, copy.ctaLabel);
+      if (copy.sub) extra += subText(PAD, headlineEndY + 36, template, copy.sub, 26);
+      if (copy.ctaLabel) extra += ctaPill(PAD, headlineEndY + 96, template, copy.ctaLabel);
       if (copy.footerUrl) extra += footerUrl(PAD, h - 60, template, copy.footerUrl);
       break;
     }
