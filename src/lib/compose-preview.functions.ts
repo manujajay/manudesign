@@ -116,6 +116,8 @@ export const previewCompose = createServerFn({ method: "POST" })
         svg: out.svg,
         dataUrl: out.dataUrl,
         pngDataUrl,
+        autoFilled,
+        autoComposeTrace,
       },
       timing: { totalMs: Date.now() - started },
     };
