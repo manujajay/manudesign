@@ -538,7 +538,7 @@ Content-Type: application/json`}</Pre>
             finalPrompt: "string — exact prompt sent to the model",
             aspect: "string — actual aspect used (marketingStyle may override)",
             composed:
-              "object | null — when compose is set: { template, copy, svg, dataUrl (svg base64), pngDataUrl (when renderPng=true), error }",
+              "object | null — when compose is set: { template, copy, svg, dataUrl (svg base64), pngDataUrl (when renderPng=true), layoutFit { plan, adjustments, adjustedCopy, violations[] } — what the auto-fit pass measured/changed, autoComposeTrace { template:{value,rule,inputs}, theme:{value,darkSignals,rule}, headline:{value,source,truncated}, eyebrow:{value,source} } — why each field was picked, error }",
             archive:
               "object | null — { url, path, bucket, size, fileCount } when bundleZip is true. `url` is a public direct-download link to a .zip containing the original PNG (no recompression), the SVG overlay, and manifest.json. Forward this to chat clients to preserve full quality.",
             settings:
