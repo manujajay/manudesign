@@ -190,9 +190,13 @@ function headlineBlock(
   headline: string,
   accent: string | undefined,
   sizePx: number,
+  maxWidth: number,
   lineHeight = 1.05,
-) {
-  const lines = splitHeadline(headline, accent);
+): { svg: string; lineCount: number; sizePx: number } {
+  // Wrap to the canvas width at the requested size. This is what gives the
+  // archive its big stacked headline instead of one shrunken line.
+  const rawLines = headline.split("\n").flatMap((l) => wrapHeadline(l, maxWidth, sizePx));
+  const lines = splitHeadline(rawLines, accent);
   const th = themeFor(t);
   const tspans = lines
     .map((ln, i) => {
@@ -209,7 +213,11 @@ function headlineBlock(
       return `<tspan x="${x}" dy="${dy}">${pre}${mid}${post}</tspan>`;
     })
     .join("");
-  return `<text x="${x}" y="${y}" xml:space="preserve" font-size="${sizePx}" letter-spacing="-0.02em">${tspans}</text>`;
+  return {
+    svg: `<text x="${x}" y="${y}" xml:space="preserve" font-size="${sizePx}" letter-spacing="-0.02em">${tspans}</text>`,
+    lineCount: lines.length,
+    sizePx,
+  };
 }
 
 function subText(x: number, y: number, t: ComposeTemplate, text: string, sizePx = 22) {
