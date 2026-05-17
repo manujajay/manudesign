@@ -571,8 +571,78 @@ Content-Type: application/json`}</Pre>
           </p>
         </section>
 
-        <section className="space-y-3 border-t border-border pt-8">
-          <h2 className="text-xl font-semibold">Text overlay schema (legacy, single element)</h2>
+        <section className="space-y-4 border-t border-border pt-8">
+          <h2 className="text-xl font-semibold">Layout presets (per-template typography)</h2>
+          <p className="text-sm text-muted-foreground">
+            Each preset bundles a <code>template</code> + <code>aspect</code> + the exact
+            typography metrics the renderer will use (padding, headline/sub sizes, max
+            lines, font families) plus a sample <code>copy</code> object. Use them to keep
+            text overlays consistent across multiple assets without re-deriving sizes per
+            slide. Fetch the full list (with carousel sequences) at{" "}
+            <code>GET /api/public/presets</code>.
+          </p>
+          <div className="space-y-3">
+            {LAYOUT_PRESETS.map((p) => {
+              const body = {
+                role: "Hero",
+                roleDescription: p.description,
+                stylePreset: "editorial",
+                marketingStyle: "warm-analog-film",
+                aspect: p.aspect,
+                renderPng: true,
+                compose: { template: p.template, copy: p.sampleCopy },
+              };
+              return (
+                <details key={p.id} className="rounded-md border border-border bg-card/40 p-3">
+                  <summary className="cursor-pointer text-sm font-medium">
+                    <span className="font-mono text-xs text-muted-foreground">{p.id}</span>
+                    {" — "}
+                    {p.label}
+                  </summary>
+                  <p className="mt-2 text-xs text-muted-foreground">{p.description}</p>
+                  <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted-foreground sm:grid-cols-3">
+                    <div><b>template</b> <code>{p.template}</code></div>
+                    <div><b>aspect</b> <code>{p.aspect}</code></div>
+                    <div><b>canvas</b> {p.canvas.w}×{p.canvas.h}</div>
+                    <div><b>pad</b> {p.typography.pad}px</div>
+                    <div><b>headline</b> {p.typography.baseHeadPx}→{p.typography.minHeadPx}px · max {p.typography.headMaxLines} lines</div>
+                    <div><b>sub</b> {p.typography.baseSubPx}→{p.typography.minSubPx}px · max {p.typography.maxSubLines} lines</div>
+                    <div className="col-span-full"><b>headline font</b> <code className="text-[10px]">{p.typography.headlineFont}</code></div>
+                    <div className="col-span-full"><b>accent font</b> <code className="text-[10px]">{p.typography.accentFont}</code></div>
+                  </div>
+                  <p className="mt-3 text-xs font-medium">POST <code>/api/public/generate</code> body</p>
+                  <Pre>{JSON.stringify(body, null, 2)}</Pre>
+                </details>
+              );
+            })}
+          </div>
+
+          <h3 className="mt-6 text-sm font-semibold">Carousel sequences</h3>
+          <p className="text-xs text-muted-foreground">
+            Pre-wired multi-slide posts. Each one chains the presets above with sensible
+            shared defaults so an agent can ship a consistent carousel in one POST.
+          </p>
+          {CAROUSEL_PRESETS.map((c) => {
+            const body = buildCarouselBody(c);
+            return (
+              <details key={c.id} className="rounded-md border border-border bg-card/40 p-3">
+                <summary className="cursor-pointer text-sm font-medium">
+                  <span className="font-mono text-xs text-muted-foreground">{c.id}</span>
+                  {" — "}
+                  {c.label}
+                </summary>
+                <p className="mt-2 text-xs text-muted-foreground">{c.description}</p>
+                <p className="mt-2 text-xs">
+                  Slides: {c.slides.map((s) => s.presetId).join(" → ")}
+                </p>
+                <p className="mt-3 text-xs font-medium">POST <code>/api/public/carousel</code> body</p>
+                <Pre>{JSON.stringify(body, null, 2)}</Pre>
+              </details>
+            );
+          })}
+        </section>
+
+
           <p className="text-sm text-muted-foreground">
             Pass <code>overlay</code> with any generate request. We echo the resolved overlay
             back in <code>settings.resolved.overlay</code> so your caller can rasterize it
