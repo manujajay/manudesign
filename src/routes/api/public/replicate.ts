@@ -61,7 +61,11 @@ function baseBodyFor(id: string): any | null {
       role: a.title?.split("—")[0]?.trim() ?? "Asset",
       roleDescription: a.title ?? "Marketing asset",
       stylePreset: "editorial",
-      marketingStyle: b.id === "editorial_chromatic" ? "editorial-chromatic" : "warm-analog-film",
+      marketingStyle:
+        b.id === "editorial_chromatic" ? "editorial-chromatic"
+        : b.id === "brutalist_mono" ? "brutalist-mono"
+        : b.id === "vapor_chrome" ? "vapor-chrome"
+        : "warm-analog-film",
       aspect: aspectOf(a),
       provider: "fal-seedream",
       // Only honor batch.model when it looks like a real FAL slug (contains "/"
