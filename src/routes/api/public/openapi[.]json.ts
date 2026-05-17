@@ -520,6 +520,7 @@ function buildSpec(origin: string) {
           responses: { "200": { description: "OK" }, "404": { description: "Unknown id" } },
         },
         post: {
+          tags: ["Preview"],
           summary: "Same as GET but accepts overrides (copy patches, aspect, etc.) in the body",
           security: [],
           requestBody: {
