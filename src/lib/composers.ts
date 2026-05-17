@@ -181,7 +181,7 @@ function headlineBlock(
       return `<tspan x="${x}" dy="${dy}">${pre}${mid}${post}</tspan>`;
     })
     .join("");
-  return `<text x="${x}" y="${y}" font-size="${sizePx}" letter-spacing="-0.02em">${tspans}</text>`;
+  return `<text x="${x}" y="${y}" xml:space="preserve" font-size="${sizePx}" letter-spacing="-0.02em">${tspans}</text>`;
 }
 
 function subText(x: number, y: number, t: ComposeTemplate, text: string, sizePx = 22) {
