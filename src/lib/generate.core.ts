@@ -121,24 +121,24 @@ const STYLE_CLAUSES: Record<(typeof STYLE_PRESETS)[number], string> = {
 // the same "no text, no logos, museum-quality" guardrails Seedream was tuned
 // against during the archive shoot.
 const ARCHIVE_BASE_PROMPT =
-  "Editorial fine-art photograph for a premium AI education brand. Award-winning, cinematic, museum-quality, magazine cover energy. Crisp medium-format detail, subtle natural grain. Absolutely no text, no letters, no numbers, no signs, no logos, no posters, no watermarks anywhere in the image.";
+  "Editorial fine-art photograph for a premium AI education brand. Award-winning, cinematic, museum-quality, magazine cover energy. Crisp medium-format detail, subtle natural grain. Absolutely no text, no letters, no numbers, no signs, no logos, no posters, no watermarks, no captions, no UI, no overlay panels, no white card, no rectangular text box, no light scrim, no frame, no border, no banner, no plaque anywhere in the image. The negative space must be organic — coming from light, wall, sky or background — never a graphic overlay.";
 
 // Per-composer typography-space hint. This is what makes the archive shots
 // actually leave room for the headline — without it, models fill the canvas
 // and the overlaid text sits on top of the subject's face.
 export const TEMPLATE_COMPOSITION_HINT: Record<string, string> = {
   hero_light:
-    "Large empty area in the upper-left third of the frame for typography. Subject offset to the lower-right. Shallow depth of field.",
+    "Compose so the upper-left third of the frame is naturally quiet — soft wall, sky, or out-of-focus backdrop — with the subject offset to the lower-right. The quiet area must be part of the scene itself, never a painted card, panel, or rectangle.",
   problem_dark:
-    "Pitch-black negative space in the upper third for typography. Subject low and recessed.",
+    "Compose so the upper third of the frame fades into deep natural shadow, with the subject low and recessed. The dark area must come from real lighting falloff, never from a drawn black box or overlay.",
   modules_grid:
-    "Lots of clean negative space at the top half for typography. Compositional weight at the bottom.",
+    "Compose so the top half of the frame is naturally calm — sky, wall, or soft gradient from the scene — with the compositional weight resting at the bottom. No drawn panels or scrims.",
   cta_light:
-    "Soft empty backdrop on the left for typography and a CTA pill. Subject framed on the right.",
+    "Compose so the left side of the frame is a soft natural backdrop (wall, paper, gradient light) with the subject framed on the right. The left side must be organic scene, not a card or rectangle.",
   story_dark:
-    "Vertical 9:16. Lots of dark calm space top and bottom for typography.",
+    "Vertical 9:16. Compose so the top and bottom of the frame fade into natural deep shadow for typography. No drawn cards or letterbox bars.",
   story_light:
-    "Vertical 9:16. Lots of clean wall space above the figure for typography.",
+    "Vertical 9:16. Compose so there is generous clean wall, sky or paper above the figure, all part of the real scene. No drawn cards.",
 };
 
 // When these marketing styles are selected, replicate the archive build:
@@ -449,7 +449,7 @@ export async function runSlideGeneration(data: SlideInput) {
         data.prompt ? `Subject: ${data.prompt}.` : "",
         compositionHint ?? "",
         styleClause,
-        `Aspect ratio ${resolvedAspect}. No text, no logos, no watermarks. Premium art direction.`,
+        `Aspect ratio ${resolvedAspect}. No text, no letters, no logos, no watermarks, no overlay cards, no white panels, no rectangles, no scrims, no frames anywhere in the image. Premium art direction.`,
       ].filter(Boolean).join(" ");
 
   log("info", `Composed prompt (${composedPrompt.length} chars)`);
