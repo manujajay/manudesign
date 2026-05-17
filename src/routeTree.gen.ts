@@ -22,6 +22,7 @@ import { Route as ApiPublicTemplatesRouteImport } from './routes/api/public/temp
 import { Route as ApiPublicReplicateRouteImport } from './routes/api/public/replicate'
 import { Route as ApiPublicRecomposeRouteImport } from './routes/api/public/recompose'
 import { Route as ApiPublicQaRouteImport } from './routes/api/public/qa'
+import { Route as ApiPublicPresetsRouteImport } from './routes/api/public/presets'
 import { Route as ApiPublicOpenapiDotjsonRouteImport } from './routes/api/public/openapi[.]json'
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
 import { Route as ApiPublicGenerateRouteImport } from './routes/api/public/generate'
@@ -97,6 +98,11 @@ const ApiPublicQaRoute = ApiPublicQaRouteImport.update({
   path: '/api/public/qa',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicPresetsRoute = ApiPublicPresetsRouteImport.update({
+  id: '/api/public/presets',
+  path: '/api/public/presets',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicOpenapiDotjsonRoute = ApiPublicOpenapiDotjsonRouteImport.update({
   id: '/api/public/openapi.json',
   path: '/api/public/openapi.json',
@@ -158,6 +164,7 @@ export interface FileRoutesByFullPath {
   '/api/public/generate': typeof ApiPublicGenerateRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/openapi.json': typeof ApiPublicOpenapiDotjsonRoute
+  '/api/public/presets': typeof ApiPublicPresetsRoute
   '/api/public/qa': typeof ApiPublicQaRoute
   '/api/public/recompose': typeof ApiPublicRecomposeRoute
   '/api/public/replicate': typeof ApiPublicReplicateRoute
@@ -181,6 +188,7 @@ export interface FileRoutesByTo {
   '/api/public/generate': typeof ApiPublicGenerateRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/openapi.json': typeof ApiPublicOpenapiDotjsonRoute
+  '/api/public/presets': typeof ApiPublicPresetsRoute
   '/api/public/qa': typeof ApiPublicQaRoute
   '/api/public/recompose': typeof ApiPublicRecomposeRoute
   '/api/public/replicate': typeof ApiPublicReplicateRoute
@@ -206,6 +214,7 @@ export interface FileRoutesById {
   '/api/public/generate': typeof ApiPublicGenerateRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/openapi.json': typeof ApiPublicOpenapiDotjsonRoute
+  '/api/public/presets': typeof ApiPublicPresetsRoute
   '/api/public/qa': typeof ApiPublicQaRoute
   '/api/public/recompose': typeof ApiPublicRecomposeRoute
   '/api/public/replicate': typeof ApiPublicReplicateRoute
@@ -231,6 +240,7 @@ export interface FileRouteTypes {
     | '/api/public/generate'
     | '/api/public/health'
     | '/api/public/openapi.json'
+    | '/api/public/presets'
     | '/api/public/qa'
     | '/api/public/recompose'
     | '/api/public/replicate'
@@ -254,6 +264,7 @@ export interface FileRouteTypes {
     | '/api/public/generate'
     | '/api/public/health'
     | '/api/public/openapi.json'
+    | '/api/public/presets'
     | '/api/public/qa'
     | '/api/public/recompose'
     | '/api/public/replicate'
@@ -278,6 +289,7 @@ export interface FileRouteTypes {
     | '/api/public/generate'
     | '/api/public/health'
     | '/api/public/openapi.json'
+    | '/api/public/presets'
     | '/api/public/qa'
     | '/api/public/recompose'
     | '/api/public/replicate'
@@ -301,6 +313,7 @@ export interface RootRouteChildren {
   ApiPublicGenerateRoute: typeof ApiPublicGenerateRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
   ApiPublicOpenapiDotjsonRoute: typeof ApiPublicOpenapiDotjsonRoute
+  ApiPublicPresetsRoute: typeof ApiPublicPresetsRoute
   ApiPublicQaRoute: typeof ApiPublicQaRoute
   ApiPublicRecomposeRoute: typeof ApiPublicRecomposeRoute
   ApiPublicReplicateRoute: typeof ApiPublicReplicateRoute
@@ -401,6 +414,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/qa'
       fullPath: '/api/public/qa'
       preLoaderRoute: typeof ApiPublicQaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/presets': {
+      id: '/api/public/presets'
+      path: '/api/public/presets'
+      fullPath: '/api/public/presets'
+      preLoaderRoute: typeof ApiPublicPresetsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/openapi.json': {
@@ -507,6 +527,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicGenerateRoute: ApiPublicGenerateRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,
   ApiPublicOpenapiDotjsonRoute: ApiPublicOpenapiDotjsonRoute,
+  ApiPublicPresetsRoute: ApiPublicPresetsRoute,
   ApiPublicQaRoute: ApiPublicQaRoute,
   ApiPublicRecomposeRoute: ApiPublicRecomposeRoute,
   ApiPublicReplicateRoute: ApiPublicReplicateRoute,
