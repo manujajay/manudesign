@@ -3,6 +3,8 @@
 
 export type MarketingStyleId =
   | "none"
+  | "editorial-chromatic"
+  | "warm-analog-film"
   | "mobile-editing-club"
   | "jordi-colin-samir"
   | "tiktok-native"
@@ -16,7 +18,7 @@ export type MarketingStyleId =
   | "linear-vercel-saas"
   | "aesop-jacquemus";
 
-export type MarketingNiche = "Editor" | "Founder" | "Brand" | "Viral";
+export type MarketingNiche = "Featured" | "Editor" | "Founder" | "Brand" | "Viral";
 
 export type MarketingStyle = {
   id: MarketingStyleId;
@@ -40,6 +42,33 @@ export const MARKETING_STYLES: MarketingStyle[] = [
     accent: "#8a8aa0",
     captionFont: "—",
     stylePrompt: "",
+  },
+  // ── Featured house styles ─────────────────────────────────────────────
+  {
+    id: "editorial-chromatic",
+    label: "Editorial Chromatic",
+    niche: "Featured",
+    hint: "Magazine cinema · saturated yet refined",
+    accent: "#ff5a3d",
+    captionFont: "Instrument Serif",
+    stylePrompt:
+      "Editorial chromatic aesthetic: high-end magazine cinematography with saturated yet refined color, painterly key light, deliberate complementary color blocking (warm subject vs cool environment, or vice-versa), shallow depth of field, fashion-editorial framing, oversized serif headline space, controlled film highlight rolloff, premium cover-story gravitas.",
+    negativePrompt: "flat lighting, muddy color, washed out, amateur",
+    suggestedAspect: "4:5",
+    motionHint: "slow dolly-in, gentle parallax, controlled grain",
+  },
+  {
+    id: "warm-analog-film",
+    label: "Warm Analog Film",
+    niche: "Featured",
+    hint: "Portra 400 · soft amber sun",
+    accent: "#d99a5b",
+    captionFont: "Instrument Serif",
+    stylePrompt:
+      "Warm analog 35mm film aesthetic: Kodak Portra 400 color science, golden-hour amber key, soft halation around highlights, gentle film grain, creamy skin tones, warm cast in shadows, slight lens vignette, nostalgic faded contrast curve, hand-printed photograph feel, generous calm negative space.",
+    negativePrompt: "digital sharpness, neon, cool blue cast, plastic look",
+    suggestedAspect: "4:5",
+    motionHint: "drifting handheld, slow zoom, lens breathing",
   },
   // ── Mobile / short-form editors ───────────────────────────────────────
   {
@@ -199,4 +228,4 @@ export const STYLE_MAP: Record<MarketingStyleId, MarketingStyle> = Object.fromEn
   MARKETING_STYLES.map((s) => [s.id, s]),
 ) as Record<MarketingStyleId, MarketingStyle>;
 
-export const STYLE_NICHES: MarketingNiche[] = ["Editor", "Founder", "Brand", "Viral"];
+export const STYLE_NICHES: MarketingNiche[] = ["Featured", "Editor", "Founder", "Brand", "Viral"];

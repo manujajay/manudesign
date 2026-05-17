@@ -70,7 +70,7 @@ export function StyleThumb({
   );
 }
 
-// Grid of style thumbs grouped by niche.
+// Grid of style thumbs — Featured shown large + prominent, others grouped.
 export function StyleGrid({
   activeId,
   onSelect,
@@ -78,27 +78,53 @@ export function StyleGrid({
   activeId: MarketingStyleId;
   onSelect: (id: MarketingStyleId) => void;
 }) {
-  const niches: MarketingNiche[] = ["Editor", "Founder", "Brand", "Viral"];
+  const featured = MARKETING_STYLES.filter((s) => s.niche === "Featured");
+  const others: MarketingNiche[] = ["Editor", "Founder", "Brand", "Viral"];
   return (
-    <div className="space-y-3">
-      <StyleThumb id="none" active={activeId === "none"} onClick={() => onSelect("none")} />
-      {niches.map((niche) => (
-        <div key={niche}>
-          <p className="text-[9px] uppercase tracking-[0.22em] text-white/40 mb-1.5">
-            {niche}
+    <div className="space-y-4">
+      {featured.length > 0 && (
+        <div>
+          <p className="text-[9px] uppercase tracking-[0.22em] text-[#ff5a3d] mb-1.5">
+            ★ House styles
           </p>
           <div className="grid grid-cols-2 gap-2">
-            {MARKETING_STYLES.filter((s) => s.niche === niche && s.id !== "none").map((s) => (
+            {featured.map((s) => (
               <StyleThumb
                 key={s.id}
                 id={s.id}
                 active={activeId === s.id}
                 onClick={() => onSelect(s.id)}
+                size="md"
               />
             ))}
           </div>
         </div>
-      ))}
+      )}
+      <details>
+        <summary className="text-[10px] uppercase tracking-[0.18em] text-white/50 cursor-pointer hover:text-white py-1">
+          More styles (creator + brand presets)
+        </summary>
+        <div className="mt-3 space-y-3">
+          <StyleThumb id="none" active={activeId === "none"} onClick={() => onSelect("none")} />
+          {others.map((niche) => (
+            <div key={niche}>
+              <p className="text-[9px] uppercase tracking-[0.22em] text-white/40 mb-1.5">
+                {niche}
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                {MARKETING_STYLES.filter((s) => s.niche === niche && s.id !== "none").map((s) => (
+                  <StyleThumb
+                    key={s.id}
+                    id={s.id}
+                    active={activeId === s.id}
+                    onClick={() => onSelect(s.id)}
+                  />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </details>
     </div>
   );
 }
