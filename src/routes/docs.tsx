@@ -284,6 +284,7 @@ GET   /api/public/health           # public — provider + font status
 GET   /api/public/openapi.json     # public — OpenAPI 3.1 spec (Postman / LLM tools)
 GET   /api/public/docs             # public — Swagger UI for the spec above
 GET   /api/public/templates        # public — list compose templates + sample copy
+GET   /api/public/presets          # public — layout presets per template + carousel sequences
 GET   /api/public/archive          # public — every archive asset + ready-to-POST body
 GET   /api/public/archive?id=…     # public — single archive item
 GET   /api/public/jobs/{id}        # auth — fetch the persisted result of any prior run (every POST returns a jobId)
