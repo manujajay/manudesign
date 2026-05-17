@@ -76,6 +76,10 @@ export const SlideInputSchema = z.object({
   // composition QA (fewest errors → fewest warnings → headline fit). All
   // variants are returned on `variants` so the caller can override.
   bestOf: z.number().int().min(1).max(4).default(1),
+  // When true (default), bundle the composed PNG + SVG + manifest into a ZIP
+  // and upload it to public storage. The URL is returned on `archive.url` and
+  // is safe to forward through WhatsApp / chat without quality loss.
+  bundleZip: z.boolean().default(true),
 }).refine((d) => d.bgImageUrl || d.prompt, {
   message: "Either prompt or bgImageUrl is required",
   path: ["prompt"],
