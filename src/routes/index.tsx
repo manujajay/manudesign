@@ -21,9 +21,9 @@ import data from "@/data/assets.json";
 import { generateSlide } from "@/lib/generate.functions";
 import {
   MARKETING_STYLES,
-  STYLE_NICHES,
   type MarketingStyleId,
 } from "@/lib/marketing-styles";
+import { StyleGrid, HelpTip } from "@/components/studio/StyleThumb";
 import {
   DEFAULT_OVERLAY,
   FONT_OPTIONS,
