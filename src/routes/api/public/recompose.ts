@@ -1,0 +1,88 @@
+// POST /api/public/recompose — dedicated text-only edit endpoint.
+// Equivalent to POST /generate with bgImageUrl set, but with a slimmer
+// schema (no provider/model/marketingStyle) so agents can re-text an
+// existing asset in one obvious call. Always free — no model spend.
+import { createFileRoute } from "@tanstack/react-router";
+import { z } from "zod";
+import { ComposeSchema, composeFromImageUrl, ASPECT_DIM } from "@/lib/composers";
+import { logGeneration } from "@/lib/generation-log.server";
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+};
+const json = (s: number, b: unknown) =>
+  new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json", ...CORS } });
+
+function checkAuth(request: Request): Response | null {
+  const expected = process.env.MAVEY_API_KEY;
+  if (!expected) return json(401, { error: "Server missing MAVEY_API_KEY" });
+  const header = request.headers.get("authorization") ?? "";
+  const token = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
+  if (!token || token !== expected) return json(401, { error: "Invalid or missing bearer token" });
+  return null;
+}
+
+const Body = z.object({
+  bgImageUrl: z.string().url().max(2000),
+  aspect: z.enum(["4:5", "1:1", "16:9", "9:16", "3:4"]).default("4:5"),
+  compose: ComposeSchema,
+  renderPng: z.boolean().default(true),
+});
+
+export const Route = createFileRoute("/api/public/recompose")({
+  server: {
+    handlers: {
+      OPTIONS: async () => new Response(null, { status: 204, headers: CORS }),
+      POST: async ({ request }) => {
+        const auth = checkAuth(request);
+        if (auth) return auth;
+        let body: unknown;
+        try { body = await request.json(); } catch { return json(400, { error: "Invalid JSON body" }); }
+        const parsed = Body.safeParse(body);
+        if (!parsed.success) return json(422, { error: "Validation failed", issues: parsed.error.issues });
+
+        const started = Date.now();
+        try {
+          const out = await composeFromImageUrl(parsed.data.bgImageUrl, parsed.data.compose, parsed.data.aspect);
+          let pngDataUrl: string | null = null;
+          if (parsed.data.renderPng) {
+            const { rasterizeSvgToPng } = await import("@/lib/rasterize.server");
+            const w = ASPECT_DIM[parsed.data.aspect].w;
+            const png = await rasterizeSvgToPng(out.svg, w);
+            let bin = ""; const chunk = 0x8000;
+            for (let i = 0; i < png.length; i += chunk)
+              bin += String.fromCharCode.apply(null, Array.from(png.subarray(i, i + chunk)));
+            const b64 = typeof btoa === "function" ? btoa(bin) : Buffer.from(png).toString("base64");
+            pngDataUrl = `data:image/png;base64,${b64}`;
+          }
+          await logGeneration({
+            source: "mavey-api-recompose",
+            input: { compose: parsed.data.compose, bgImageUrl: parsed.data.bgImageUrl, aspect: parsed.data.aspect },
+            status: "ok",
+            totalMs: Date.now() - started,
+            mediaUrl: parsed.data.bgImageUrl,
+            provider: "bg-passthrough",
+            model: "n/a",
+          });
+          return json(200, {
+            ok: true,
+            media: parsed.data.bgImageUrl,
+            composed: {
+              template: parsed.data.compose.template,
+              copy: parsed.data.compose.copy,
+              svg: out.svg,
+              dataUrl: out.dataUrl,
+              pngDataUrl,
+            },
+            timing: { totalMs: Date.now() - started },
+          });
+        } catch (err) {
+          const message = err instanceof Error ? err.message : "Recompose failed";
+          return json(500, { ok: false, error: message });
+        }
+      },
+    },
+  },
+});
