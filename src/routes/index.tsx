@@ -1,16 +1,55 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  DndContext,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+
 import data from "@/data/assets.json";
-import { generateWorkflowAssets } from "@/lib/generate.functions";
-import { MARKETING_STYLES, STYLE_NICHES, type MarketingStyleId } from "@/lib/marketing-styles";
+import { generateSlide } from "@/lib/generate.functions";
+import {
+  MARKETING_STYLES,
+  STYLE_NICHES,
+  type MarketingStyleId,
+} from "@/lib/marketing-styles";
+import {
+  DEFAULT_OVERLAY,
+  FONT_OPTIONS,
+  POSITION_TO_FLEX,
+  SLIDE_ROLES,
+  newSlideSpec,
+  type AspectRatio,
+  type Overlay,
+  type OverlayPosition,
+  type ProviderId,
+  type SlideRole,
+  type SlideSpec,
+  type StylePresetId,
+} from "@/lib/slide-types";
+import { composeImageWithOverlay, downloadBlob } from "@/lib/overlay-render";
 
 export const Route = createFileRoute("/")({
-  component: Gallery,
+  component: Page,
   head: () => ({
     meta: [
-      { title: "The AI Internship — Generation Lab" },
-      { name: "description", content: "Every marketing image, every prompt, every setting. 4 style batches, 25 generations." },
+      { title: "The AI Internship — Generation Studio" },
+      {
+        name: "description",
+        content:
+          "Per-slide style + prompt + overlay editor. Generate, regenerate, reorder, export.",
+      },
     ],
   }),
 });
@@ -18,562 +57,979 @@ export const Route = createFileRoute("/")({
 type Batch = (typeof data.batches)[number];
 type Asset = Batch["assets"][number];
 
-function Gallery() {
-  const total = data.batches.reduce((n, b) => n + b.assets.length, 0);
+const STYLE_OPTIONS: { id: StylePresetId; name: string; hint: string }[] = [
+  { id: "editorial", name: "Editorial", hint: "Cinematic" },
+  { id: "brutalist", name: "Brutalist", hint: "B&W" },
+  { id: "vapor", name: "Vapor", hint: "Y2K chrome" },
+  { id: "analog", name: "Analog", hint: "Portra" },
+  { id: "neon", name: "Neon", hint: "Noir" },
+  { id: "studio", name: "Studio", hint: "Seamless" },
+];
+
+const ASPECT_OPTIONS: AspectRatio[] = ["4:5", "1:1", "16:9", "9:16", "3:4"];
+
+const PROVIDER_OPTIONS: { id: ProviderId; name: string; hint: string }[] = [
+  { id: "fal-seedream", name: "fal · Seedream", hint: "Default" },
+  { id: "lovable-gemini", name: "Lovable · Gemini", hint: "Nano Banana" },
+];
+
+const MODELS_BY_PROVIDER: Record<ProviderId, { id: string; name: string }[]> = {
+  "fal-seedream": [
+    { id: "fal-ai/bytedance/seedream/v4/text-to-image", name: "Seedream v4" },
+    { id: "fal-ai/flux-pro/v1.1-ultra", name: "Flux Pro 1.1 Ultra" },
+  ],
+  "lovable-gemini": [
+    { id: "google/gemini-3.1-flash-image-preview", name: "Nano Banana 2" },
+    { id: "google/gemini-3-pro-image-preview", name: "Gemini 3 Pro" },
+    { id: "google/gemini-2.5-flash-image", name: "Nano Banana" },
+  ],
+};
+
+const OVERLAY_POSITIONS: OverlayPosition[] = [
+  "top-left",
+  "top-center",
+  "top-right",
+  "middle-left",
+  "middle-center",
+  "middle-right",
+  "bottom-left",
+  "bottom-center",
+  "bottom-right",
+];
+
+function Page() {
   return (
     <div className="min-h-screen bg-[#0d0a1f] text-[#f1eef8]">
-      <WorkflowGenerator />
-
-      {/* hero */}
-      <header className="border-b border-white/5">
-        <div className="mx-auto max-w-6xl px-6 pt-24 pb-16">
-          <p className="text-[11px] tracking-[0.22em] uppercase text-[#a99fc6]">
-            — Generation lab · {total} images · {data.batches.length} style batches
-          </p>
-          <h1 className="mt-4 text-5xl md:text-7xl font-medium tracking-[-0.025em] leading-[0.98]">
-            Every image,{" "}
-            <span className="italic font-serif text-[#c9b8ff]">every prompt</span>,
-            <br />every setting.
-          </h1>
-          <p className="mt-6 max-w-2xl text-base text-white/60 leading-relaxed">
-            A working archive of marketing assets generated for theaiinternship.com.
-            Each batch is a different visual language — same brand, different camera.
-            Click any prompt to copy. Click any image to download.
-          </p>
-          <nav className="mt-10 flex flex-wrap gap-2 text-xs">
-            {data.batches.map((b) => (
-              <a
-                key={b.id}
-                href={`#${b.id}`}
-                className="px-3 py-1.5 rounded-full border border-white/10 hover:border-[#c9b8ff] hover:text-[#c9b8ff] transition-colors uppercase tracking-[0.15em]"
-              >
-                {b.name} · {b.assets.length}
-              </a>
-            ))}
-          </nav>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-6xl px-6 py-20 space-y-32">
-        {data.batches.map((b) => (
-          <BatchSection key={b.id} b={b as Batch} />
-        ))}
-      </main>
-
-      <footer className="border-t border-white/5">
-        <div className="mx-auto max-w-6xl px-6 py-12 text-xs text-white/40 leading-relaxed">
-          Composed with a custom Pillow + Inter Tight / Instrument Serif type system.
-          Backgrounds generated via Lovable AI Gateway + fal.ai. Brand:
-          theaiinternship.com.
-        </div>
-      </footer>
+      <Studio />
+      <Gallery />
     </div>
   );
 }
 
-function BatchSection({ b }: { b: Batch }) {
+// ─────────────────────────────────────────────────────────────────────────────
+// Studio: 3-pane on desktop, tab switcher on mobile
+// ─────────────────────────────────────────────────────────────────────────────
+
+type Tab = "composer" | "canvas" | "history";
+
+function Studio() {
+  const [slides, setSlides] = useState<SlideSpec[]>(() => [
+    newSlideSpec({ role: "Hero", prompt: "mobile editing club kickoff", aspect: "16:9" }),
+    newSlideSpec({
+      role: "Hook",
+      prompt: "mobile editing club kickoff",
+      marketingStyle: "hormozi-yellow",
+      aspect: "1:1",
+    }),
+    newSlideSpec({
+      role: "Call to action",
+      prompt: "mobile editing club kickoff",
+      marketingStyle: "apple-minimal",
+      aspect: "4:5",
+    }),
+  ]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>("composer");
+
+  useEffect(() => {
+    if (!selectedId && slides[0]) setSelectedId(slides[0].id);
+    if (selectedId && !slides.some((s) => s.id === selectedId)) {
+      setSelectedId(slides[0]?.id ?? null);
+    }
+  }, [slides, selectedId]);
+
+  const selected = slides.find((s) => s.id === selectedId) ?? null;
+  const generate = useServerFn(generateSlide);
+
+  function update(id: string, patch: Partial<SlideSpec>) {
+    setSlides((arr) => arr.map((s) => (s.id === id ? { ...s, ...patch } : s)));
+  }
+
+  function patchOverlay(id: string, patch: Partial<Overlay>) {
+    setSlides((arr) =>
+      arr.map((s) => (s.id === id ? { ...s, overlay: { ...s.overlay, ...patch } } : s)),
+    );
+  }
+
+  function addSlide() {
+    const last = slides[slides.length - 1];
+    const spec = newSlideSpec(
+      last
+        ? {
+            prompt: last.prompt,
+            marketingStyle: last.marketingStyle,
+            stylePreset: last.stylePreset,
+            aspect: last.aspect,
+            provider: last.provider,
+            model: last.model,
+          }
+        : undefined,
+    );
+    setSlides((arr) => [...arr, spec]);
+    setSelectedId(spec.id);
+  }
+
+  function duplicateSlide(id: string) {
+    const original = slides.find((s) => s.id === id);
+    if (!original) return;
+    const copy: SlideSpec = {
+      ...original,
+      id: crypto.randomUUID(),
+      status: "idle",
+      media: undefined,
+    };
+    setSlides((arr) => {
+      const idx = arr.findIndex((s) => s.id === id);
+      return [...arr.slice(0, idx + 1), copy, ...arr.slice(idx + 1)];
+    });
+  }
+
+  function removeSlide(id: string) {
+    setSlides((arr) => arr.filter((s) => s.id !== id));
+  }
+
+  function reorder(activeId: string, overId: string) {
+    setSlides((arr) => {
+      const from = arr.findIndex((s) => s.id === activeId);
+      const to = arr.findIndex((s) => s.id === overId);
+      if (from < 0 || to < 0) return arr;
+      return arrayMove(arr, from, to);
+    });
+  }
+
+  async function runOne(spec: SlideSpec) {
+    update(spec.id, { status: "loading", error: undefined });
+    try {
+      const r = await generate({
+        data: {
+          prompt: spec.prompt,
+          role: spec.role,
+          roleDescription:
+            SLIDE_ROLES.find((r) => r.id === spec.role)?.description ?? spec.role,
+          stylePreset: spec.stylePreset,
+          marketingStyle: spec.marketingStyle,
+          aspect: spec.aspect,
+          provider: spec.provider,
+          model: spec.model,
+          mediaType: spec.mediaType,
+        },
+      });
+      update(spec.id, {
+        status: "done",
+        media: r.media,
+        kind: r.kind,
+        composedPrompt: r.composedPrompt,
+        generatedAt: r.generatedAt,
+      });
+    } catch (e) {
+      update(spec.id, {
+        status: "error",
+        error: e instanceof Error ? e.message : "Generation failed",
+      });
+    }
+  }
+
+  async function runAll() {
+    const pending = slides.filter((s) => s.status !== "loading");
+    await Promise.all(pending.map(runOne));
+  }
+
   return (
-    <section id={b.id} className="scroll-mt-12">
-      <div className="mb-10 flex items-end justify-between gap-6 border-b border-white/10 pb-6">
-        <div>
-          <p className="text-[11px] tracking-[0.22em] uppercase text-[#a99fc6]">
-            — Batch · {b.assets.length} slides
-          </p>
-          <h2 className="mt-2 text-4xl md:text-5xl font-medium tracking-[-0.02em]">
-            {b.name}
-          </h2>
-          <p className="mt-2 text-white/60 max-w-xl">{b.tagline}</p>
-        </div>
-        <div className="hidden md:block text-right text-xs text-white/40 max-w-xs">
-          <p className="uppercase tracking-[0.15em] text-white/30">Model</p>
-          <p className="mt-1 font-mono text-[11px]">{b.model}</p>
-        </div>
-      </div>
+    <section className="border-b border-white/5 bg-gradient-to-b from-[#1a1340] via-[#15102e] to-[#0d0a1f]">
+      <div className="mx-auto max-w-[1600px] px-4 md:px-6 pt-10 pb-12">
+        <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-[11px] tracking-[0.22em] uppercase text-[#c9b8ff]">
+              — Generation studio
+            </p>
+            <h1 className="mt-2 text-3xl md:text-4xl font-medium tracking-[-0.025em]">
+              Compose. Generate. Overlay. Export.
+            </h1>
+            <p className="mt-1 text-sm text-white/55 max-w-2xl">
+              Each slide has its own style, prompt, aspect, and overlay text. Drag to
+              reorder, regenerate one at a time, or run them all.
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <button
+              onClick={addSlide}
+              className="px-3 py-2 text-xs rounded-lg border border-white/15 hover:border-[#c9b8ff] hover:text-[#c9b8ff] transition-colors"
+            >
+              + Add slide
+            </button>
+            <button
+              onClick={runAll}
+              className="px-4 py-2 text-sm rounded-lg bg-[#c9b8ff] text-[#0d0a1f] font-medium hover:bg-white transition-colors"
+            >
+              Generate all ({slides.length})
+            </button>
+          </div>
+        </header>
 
-      {"style_clause" in b && b.style_clause ? (
-        <details className="mb-12 rounded-lg bg-white/[0.03] border border-white/5 p-4">
-          <summary className="text-xs uppercase tracking-[0.15em] text-[#a99fc6] cursor-pointer">
-            Style clause (prefixed to every prompt in this batch)
-          </summary>
-          <p className="mt-3 text-sm text-white/70 leading-relaxed font-mono">
-            {b.style_clause}
-          </p>
-        </details>
-      ) : null}
+        {/* Mobile tab switcher */}
+        <div className="lg:hidden mb-4 flex gap-1.5 rounded-lg border border-white/10 bg-black/30 p-1">
+          {(["composer", "canvas", "history"] as Tab[]).map((t) => (
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              className={`flex-1 px-3 py-2 text-xs rounded-md uppercase tracking-[0.15em] transition-colors ${
+                tab === t
+                  ? "bg-[#c9b8ff] text-[#0d0a1f]"
+                  : "text-white/60 hover:text-white"
+              }`}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
 
-      <div className="grid gap-12">
-        {b.assets.map((a) => (
-          <AssetCard key={a.id} a={a as Asset} />
-        ))}
+        <div className="grid lg:grid-cols-[320px_1fr_340px] gap-4 lg:gap-5">
+          <div
+            className={`${tab === "composer" ? "block" : "hidden"} lg:block min-w-0`}
+          >
+            <Composer
+              slides={slides}
+              selectedId={selectedId}
+              onSelect={(id) => {
+                setSelectedId(id);
+                setTab("canvas");
+              }}
+              onReorder={reorder}
+              onAdd={addSlide}
+              onDuplicate={duplicateSlide}
+              onRemove={removeSlide}
+              onRunOne={runOne}
+            />
+          </div>
+
+          <div className={`${tab === "canvas" ? "block" : "hidden"} lg:block min-w-0`}>
+            <CanvasPane
+              spec={selected}
+              onUpdate={(patch) => selected && update(selected.id, patch)}
+              onPatchOverlay={(patch) => selected && patchOverlay(selected.id, patch)}
+              onRun={() => selected && runOne(selected)}
+            />
+          </div>
+
+          <div
+            className={`${tab === "history" ? "block" : "hidden"} lg:block min-w-0`}
+          >
+            <HistoryPane slides={slides} onSelect={(id) => { setSelectedId(id); setTab("canvas"); }} />
+          </div>
+        </div>
       </div>
     </section>
   );
 }
 
-function AssetCard({ a }: { a: Asset }) {
-  return (
-    <article className="grid md:grid-cols-[1.05fr_1fr] gap-8 items-start">
-      <a
-        href={a.image}
-        download
-        className="group relative bg-black rounded-xl overflow-hidden ring-1 ring-white/5 hover:ring-[#c9b8ff]/40 transition"
-      >
-        <img
-          src={a.image}
-          alt={a.title}
-          width={a.width}
-          height={a.height}
-          loading="lazy"
-          className="w-full h-auto block"
-        />
-        <span className="absolute bottom-3 right-3 px-2.5 py-1 rounded bg-black/70 backdrop-blur text-[10px] uppercase tracking-[0.15em] opacity-0 group-hover:opacity-100 transition">
-          ↓ Download PNG
-        </span>
-      </a>
+// ─────────────────────────────────────────────────────────────────────────────
+// Composer pane (left): sortable slide list with quick controls
+// ─────────────────────────────────────────────────────────────────────────────
 
-      <div className="space-y-6">
-        <div>
-          <p className="text-[10px] tracking-[0.18em] uppercase text-[#a99fc6] font-mono">
-            {a.id}
-          </p>
-          <h3 className="mt-1.5 text-2xl font-medium tracking-tight">{a.title}</h3>
-        </div>
+function Composer({
+  slides,
+  selectedId,
+  onSelect,
+  onReorder,
+  onAdd,
+  onDuplicate,
+  onRemove,
+  onRunOne,
+}: {
+  slides: SlideSpec[];
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+  onReorder: (active: string, over: string) => void;
+  onAdd: () => void;
+  onDuplicate: (id: string) => void;
+  onRemove: (id: string) => void;
+  onRunOne: (spec: SlideSpec) => void;
+}) {
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
 
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm border-y border-white/10 py-5">
-          <Meta label="Format" value={a.format} />
-          <Meta label="Composer" value={a.composer} />
-          <Meta label="Width" value={`${a.width}px`} />
-          <Meta label="Height" value={`${a.height}px`} />
-        </dl>
-
-        {a.prompt ? (
-          <CopyBlock label="Prompt" value={a.prompt} />
-        ) : (
-          <p className="text-xs text-white/40 italic">
-            No prompt — composed entirely from real client logos + brand type.
-          </p>
-        )}
-
-        <div className="space-y-2 text-sm">
-          <p className="text-[10px] uppercase tracking-[0.18em] text-[#a99fc6]">
-            Composed copy
-          </p>
-          <div className="rounded-lg bg-white/[0.03] border border-white/5 p-4 space-y-2 text-white/80">
-            <p className="text-[11px] uppercase tracking-[0.15em] text-white/40">
-              {a.copy.eyebrow}
-            </p>
-            <p className="text-base font-medium leading-tight">{a.copy.headline}</p>
-            <p className="text-xs text-white/50">{a.copy.sub}</p>
-          </div>
-        </div>
-      </div>
-    </article>
-  );
-}
-
-function Meta({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-[10px] uppercase tracking-[0.18em] text-white/40">{label}</dt>
-      <dd className="mt-1 font-mono text-xs text-white/85">{value}</dd>
-    </div>
-  );
-}
-
-function CopyBlock({ label, value }: { label: string; value: string }) {
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      /* ignore */
+  function handleEnd(e: DragEndEvent) {
+    if (e.over && e.active.id !== e.over.id) {
+      onReorder(String(e.active.id), String(e.over.id));
     }
-  };
+  }
+
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between">
-        <p className="text-[10px] uppercase tracking-[0.18em] text-[#a99fc6]">
-          {label}
+    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] overflow-y-auto">
+      <div className="flex items-center justify-between mb-3 px-1">
+        <p className="text-[10px] uppercase tracking-[0.18em] text-[#c9b8ff]">
+          Slides · {slides.length}
         </p>
         <button
-          onClick={copy}
-          className="text-[10px] uppercase tracking-[0.15em] px-2.5 py-1 rounded border border-white/15 hover:border-[#c9b8ff] hover:text-[#c9b8ff] transition"
+          onClick={onAdd}
+          className="text-[10px] uppercase tracking-[0.15em] px-2 py-1 rounded border border-white/15 hover:border-[#c9b8ff] hover:text-[#c9b8ff] transition-colors"
         >
-          {copied ? "Copied" : "Copy"}
+          + Add
         </button>
       </div>
-      <pre className="text-xs leading-relaxed font-mono text-white/70 bg-white/[0.03] border border-white/5 rounded-lg p-4 whitespace-pre-wrap break-words max-h-64 overflow-y-auto">
-        {value}
-      </pre>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleEnd}>
+        <SortableContext items={slides.map((s) => s.id)} strategy={verticalListSortingStrategy}>
+          <ul className="space-y-2">
+            {slides.map((s, i) => (
+              <SortableSlideRow
+                key={s.id}
+                index={i}
+                spec={s}
+                active={s.id === selectedId}
+                onSelect={() => onSelect(s.id)}
+                onDuplicate={() => onDuplicate(s.id)}
+                onRemove={() => onRemove(s.id)}
+                onRun={() => onRunOne(s)}
+              />
+            ))}
+          </ul>
+        </SortableContext>
+      </DndContext>
     </div>
   );
 }
 
-type GenResult = Awaited<ReturnType<typeof generateWorkflowAssets>>;
+function SortableSlideRow({
+  index,
+  spec,
+  active,
+  onSelect,
+  onDuplicate,
+  onRemove,
+  onRun,
+}: {
+  index: number;
+  spec: SlideSpec;
+  active: boolean;
+  onSelect: () => void;
+  onDuplicate: () => void;
+  onRemove: () => void;
+  onRun: () => void;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
+    useSortable({ id: spec.id });
 
-const SUGGESTIONS = [
-  "mobile editing club",
-  "weekend prompt jam",
-  "cohort kickoff",
-  "career switcher track",
-  "AI portfolio review",
-];
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
 
-const STYLE_OPTIONS = [
-  { id: "editorial", name: "Editorial", hint: "Cinematic, magazine" },
-  { id: "brutalist", name: "Brutalist", hint: "B&W, hard shadows" },
-  { id: "vapor", name: "Vapor chrome", hint: "Y2K iridescent" },
-  { id: "analog", name: "Warm analog", hint: "Kodak Portra 400" },
-  { id: "neon", name: "Neon noir", hint: "Wet streets, magenta" },
-  { id: "studio", name: "Studio", hint: "Seamless backdrop" },
-] as const;
+  const accent = MARKETING_STYLES.find((m) => m.id === spec.marketingStyle)?.accent ?? "#888";
 
-const ASPECT_OPTIONS = ["4:5", "1:1", "16:9", "9:16", "3:4"] as const;
+  return (
+    <li
+      ref={setNodeRef}
+      style={style}
+      className={`rounded-lg border transition-colors ${
+        active ? "border-[#c9b8ff] bg-[#c9b8ff]/5" : "border-white/10 bg-black/20 hover:border-white/25"
+      }`}
+    >
+      <div className="flex items-stretch">
+        <button
+          {...attributes}
+          {...listeners}
+          className="px-2 text-white/30 hover:text-white/70 cursor-grab active:cursor-grabbing text-sm"
+          aria-label="Drag"
+        >
+          ⋮⋮
+        </button>
+        <button onClick={onSelect} className="flex-1 text-left py-2.5 pr-2 min-w-0">
+          <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.15em] text-white/40">
+            <span>#{index + 1}</span>
+            <span
+              className="inline-block w-1.5 h-1.5 rounded-full"
+              style={{ background: accent }}
+            />
+            <span className="truncate">{spec.role}</span>
+            <span className="ml-auto">{spec.aspect}</span>
+          </div>
+          <p className="mt-0.5 text-sm text-white/90 truncate">{spec.prompt || "(no subject)"}</p>
+          <div className="mt-1 flex items-center gap-2 text-[10px] text-white/40">
+            <StatusDot status={spec.status} />
+            <span className="truncate">
+              {MARKETING_STYLES.find((m) => m.id === spec.marketingStyle)?.label}
+            </span>
+          </div>
+        </button>
+      </div>
+      <div className="flex gap-1 px-2 pb-2">
+        <button
+          onClick={onRun}
+          disabled={spec.status === "loading"}
+          className="flex-1 text-[10px] py-1 rounded border border-white/10 hover:border-[#c9b8ff] hover:text-[#c9b8ff] disabled:opacity-40 transition-colors"
+        >
+          {spec.status === "loading" ? "…" : spec.media ? "Regen" : "Gen"}
+        </button>
+        <button
+          onClick={onDuplicate}
+          className="px-2 text-[10px] py-1 rounded border border-white/10 hover:border-white/40 transition-colors"
+          aria-label="Duplicate"
+        >
+          ⧉
+        </button>
+        <button
+          onClick={onRemove}
+          className="px-2 text-[10px] py-1 rounded border border-white/10 hover:border-red-400/50 hover:text-red-300 transition-colors"
+          aria-label="Remove"
+        >
+          ✕
+        </button>
+      </div>
+    </li>
+  );
+}
 
-const PROVIDER_OPTIONS = [
-  { id: "fal-seedream", name: "fal · Seedream", hint: "Matches gallery" },
-  { id: "lovable-gemini", name: "Lovable · Gemini", hint: "Nano Banana" },
-] as const;
+function StatusDot({ status }: { status: SlideSpec["status"] }) {
+  const color =
+    status === "done"
+      ? "bg-emerald-400"
+      : status === "loading"
+      ? "bg-amber-400 animate-pulse"
+      : status === "error"
+      ? "bg-red-400"
+      : "bg-white/20";
+  return <span className={`inline-block w-1.5 h-1.5 rounded-full ${color}`} />;
+}
 
-const MODELS_BY_PROVIDER = {
-  "fal-seedream": [
-    { id: "fal-ai/bytedance/seedream/v4/text-to-image", name: "Seedream v4", hint: "Default" },
-    { id: "fal-ai/flux-pro/v1.1-ultra", name: "Flux Pro 1.1 Ultra", hint: "Photoreal" },
-  ],
-  "lovable-gemini": [
-    { id: "google/gemini-3.1-flash-image-preview", name: "Nano Banana 2", hint: "Fast" },
-    { id: "google/gemini-3-pro-image-preview", name: "Gemini 3 Pro", hint: "Higher fidelity" },
-    { id: "google/gemini-2.5-flash-image", name: "Nano Banana", hint: "Classic" },
-  ],
-} as const;
+// ─────────────────────────────────────────────────────────────────────────────
+// Canvas pane (center): selected slide preview + overlay editor + settings
+// ─────────────────────────────────────────────────────────────────────────────
 
-const MEDIA_OPTIONS = [
-  { id: "image", name: "Image", hint: "1-4 stills" },
-  { id: "video", name: "Video", hint: "1 clip · fal Kling · ~30s" },
-] as const;
-
-type Settings = {
-  stylePreset: (typeof STYLE_OPTIONS)[number]["id"];
-  aspectRatio: (typeof ASPECT_OPTIONS)[number];
-  provider: (typeof PROVIDER_OPTIONS)[number]["id"];
-  model: string;
-  slotCount: number;
-  mediaType: (typeof MEDIA_OPTIONS)[number]["id"];
-  marketingStyle: MarketingStyleId;
-};
-
-
-function WorkflowGenerator() {
-  const generate = useServerFn(generateWorkflowAssets);
-  const [workflow, setWorkflow] = useState("mobile editing club");
-  const [settings, setSettings] = useState<Settings>({
-    stylePreset: "editorial",
-    aspectRatio: "4:5",
-    provider: "fal-seedream",
-    model: "fal-ai/bytedance/seedream/v4/text-to-image",
-    slotCount: 3,
-    mediaType: "image",
-    marketingStyle: "mobile-editing-club",
-  });
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [history, setHistory] = useState<GenResult[]>([]);
-
-  async function run(value: string) {
-    if (!value.trim() || loading) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const r = await generate({ data: { workflow: value.trim(), ...settings } });
-      setHistory((h) => [r, ...h]);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Generation failed");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  function deleteRun(id: string) {
-    setHistory((h) => h.filter((r) => r.id !== id));
-  }
-
-  function deleteSlide(runId: string, label: string) {
-    setHistory((h) =>
-      h
-        .map((r) =>
-          r.id === runId ? { ...r, slides: r.slides.filter((s) => s.label !== label) } : r,
-        )
-        .filter((r) => r.slides.length > 0),
+function CanvasPane({
+  spec,
+  onUpdate,
+  onPatchOverlay,
+  onRun,
+}: {
+  spec: SlideSpec | null;
+  onUpdate: (patch: Partial<SlideSpec>) => void;
+  onPatchOverlay: (patch: Partial<Overlay>) => void;
+  onRun: () => void;
+}) {
+  if (!spec) {
+    return (
+      <div className="rounded-xl border border-dashed border-white/10 p-12 text-center text-white/40 text-sm">
+        Add a slide on the left to start.
+      </div>
     );
   }
 
   return (
-    <section className="bg-gradient-to-b from-[#1a1340] via-[#15102e] to-[#0d0a1f] border-b border-white/5">
-      <div className="mx-auto max-w-6xl px-6 pt-16 pb-20">
-        <div className="mb-8">
-          <p className="text-[11px] tracking-[0.22em] uppercase text-[#c9b8ff]">
-            — Marketing asset generator
-          </p>
-          <h1 className="mt-3 text-4xl md:text-5xl font-medium tracking-[-0.025em] leading-[1.05]">
-            Spin up a full workflow of assets.
-          </h1>
-          <p className="mt-2 text-white/55 max-w-2xl text-sm">
-            Workflow name + style + aspect + model. Every generation keeps its full
-            prompt, settings, and outputs below — delete anything you don't want.
-          </p>
-        </div>
-
-        {/* Form */}
-        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-5 space-y-5">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void run(workflow);
-            }}
-            className="flex flex-col sm:flex-row gap-3"
-          >
-            <input
-              value={workflow}
-              onChange={(e) => setWorkflow(e.target.value)}
-              placeholder="Workflow name — e.g. mobile editing club"
-              className="flex-1 bg-black/30 border border-white/10 rounded-lg px-4 py-3 text-[#f1eef8] placeholder:text-white/30 focus:outline-none focus:border-[#c9b8ff] transition-colors"
-              disabled={loading}
-            />
-            <button
-              type="submit"
-              disabled={loading || !workflow.trim()}
-              className="px-6 py-3 rounded-lg bg-[#c9b8ff] text-[#0d0a1f] font-medium tracking-tight hover:bg-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              {loading ? `Generating ${settings.slotCount}…` : "Generate workflow"}
-            </button>
-          </form>
-
-          <div className="flex flex-wrap gap-1.5">
-            {SUGGESTIONS.map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setWorkflow(s)}
-                disabled={loading}
-                className="text-[11px] px-2.5 py-1 rounded-full border border-white/10 text-white/60 hover:border-[#c9b8ff] hover:text-[#c9b8ff] transition-colors disabled:opacity-40"
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-
-          <Field label="Marketing style">
-            <div className="space-y-2">
-              {STYLE_NICHES.map((niche) => {
-                const items = MARKETING_STYLES.filter((s) => s.niche === niche);
-                return (
-                  <div key={niche} className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[9px] uppercase tracking-[0.18em] text-white/35 mr-1 w-14">
-                      {niche}
-                    </span>
-                    {items.map((s) => (
-                      <Pill
-                        key={s.id}
-                        active={settings.marketingStyle === s.id}
-                        onClick={() => setSettings((st) => ({ ...st, marketingStyle: s.id }))}
-                        disabled={loading}
-                      >
-                        <span
-                          className="inline-block w-1.5 h-1.5 rounded-full mr-1.5 align-middle"
-                          style={{ background: s.accent }}
-                        />
-                        {s.label}
-                        <span className="opacity-50 ml-1.5">{s.hint}</span>
-                      </Pill>
-                    ))}
-                  </div>
-                );
-              })}
-              {settings.marketingStyle !== "none" && (
-                <p className="text-[11px] text-white/45 leading-relaxed pt-1">
-                  Caption font hint:{" "}
-                  <span className="font-mono text-white/70">
-                    {MARKETING_STYLES.find((s) => s.id === settings.marketingStyle)?.captionFont}
-                  </span>{" "}
-                  · merges with slot composition.
-                </p>
-              )}
-            </div>
-          </Field>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
-            <Field label="Style preset">
-              <div className="flex flex-wrap gap-1.5">
-                {STYLE_OPTIONS.map((o) => (
-                  <Pill
-                    key={o.id}
-                    active={settings.stylePreset === o.id}
-                    onClick={() => setSettings((s) => ({ ...s, stylePreset: o.id }))}
-                    disabled={loading}
-                  >
-                    {o.name}
-                    <span className="opacity-50 ml-1.5">{o.hint}</span>
-                  </Pill>
-                ))}
-              </div>
-            </Field>
-
-            <Field label="Aspect ratio">
-              <div className="flex flex-wrap gap-1.5">
-                {ASPECT_OPTIONS.map((a) => (
-                  <Pill
-                    key={a}
-                    active={settings.aspectRatio === a}
-                    onClick={() => setSettings((s) => ({ ...s, aspectRatio: a }))}
-                    disabled={loading}
-                  >
-                    {a}
-                  </Pill>
-                ))}
-              </div>
-            </Field>
-
-            <Field label="Provider">
-              <div className="flex flex-wrap gap-1.5">
-                {PROVIDER_OPTIONS.map((p) => (
-                  <Pill
-                    key={p.id}
-                    active={settings.provider === p.id}
-                    onClick={() =>
-                      setSettings((s) => ({
-                        ...s,
-                        provider: p.id,
-                        model: MODELS_BY_PROVIDER[p.id][0].id,
-                      }))
-                    }
-                    disabled={loading}
-                  >
-                    {p.name}
-                    <span className="opacity-50 ml-1.5">{p.hint}</span>
-                  </Pill>
-                ))}
-              </div>
-            </Field>
-
-            <Field label="Model">
-              <div className="flex flex-wrap gap-1.5">
-                {MODELS_BY_PROVIDER[settings.provider].map((m) => (
-                  <Pill
-                    key={m.id}
-                    active={settings.model === m.id}
-                    onClick={() => setSettings((s) => ({ ...s, model: m.id }))}
-                    disabled={loading}
-                  >
-                    {m.name}
-                    <span className="opacity-50 ml-1.5">{m.hint}</span>
-                  </Pill>
-                ))}
-              </div>
-            </Field>
-
-            <Field label="Media">
-              <div className="flex flex-wrap gap-1.5">
-                {MEDIA_OPTIONS.map((m) => (
-                  <Pill
-                    key={m.id}
-                    active={settings.mediaType === m.id}
-                    onClick={() => setSettings((s) => ({ ...s, mediaType: m.id }))}
-                    disabled={loading}
-                  >
-                    {m.name}
-                    <span className="opacity-50 ml-1.5">{m.hint}</span>
-                  </Pill>
-                ))}
-              </div>
-            </Field>
-
-            {settings.mediaType === "image" && (
-              <Field label={`Slots (${settings.slotCount})`}>
-                <div className="flex flex-wrap gap-1.5">
-                  {[1, 2, 3, 4].map((n) => (
-                    <Pill
-                      key={n}
-                      active={settings.slotCount === n}
-                      onClick={() => setSettings((s) => ({ ...s, slotCount: n }))}
-                      disabled={loading}
-                    >
-                      {n}
-                    </Pill>
-                  ))}
-                </div>
-              </Field>
-            )}
-          </div>
-        </div>
-
-
-        {error && (
-          <div className="mt-6 rounded-lg border border-red-400/30 bg-red-400/5 px-4 py-3 text-sm text-red-200">
-            {error}
-          </div>
-        )}
-
-        {loading && (
-          <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
-            {Array.from({ length: settings.slotCount }).map((_, i) => (
-              <div
-                key={i}
-                className="aspect-[4/5] rounded-lg bg-white/5 border border-white/10 animate-pulse"
-              />
-            ))}
-          </div>
-        )}
-
-        {/* History */}
-        {history.length > 0 && (
-          <div className="mt-10 space-y-12">
-            <div className="flex items-center justify-between">
-              <p className="text-[11px] tracking-[0.22em] uppercase text-[#a99fc6]">
-                — Your workflow runs · {history.length}
-              </p>
-              <button
-                onClick={() => setHistory([])}
-                className="text-[11px] uppercase tracking-[0.15em] text-white/40 hover:text-red-300 transition-colors"
-              >
-                Clear all
-              </button>
-            </div>
-            {history.map((r) => (
-              <RunCard
-                key={r.id}
-                run={r}
-                onDeleteRun={() => deleteRun(r.id)}
-                onDeleteSlide={(label) => deleteSlide(r.id, label)}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-    </section>
+    <div className="space-y-4">
+      <SlideCanvas spec={spec} />
+      <SlideToolbar spec={spec} onRun={onRun} />
+      <SettingsEditor spec={spec} onUpdate={onUpdate} />
+      <OverlayEditor overlay={spec.overlay} onChange={onPatchOverlay} />
+      {spec.composedPrompt && (
+        <details className="rounded-lg border border-white/10 bg-black/30 p-3">
+          <summary className="text-[10px] uppercase tracking-[0.18em] text-[#a99fc6] cursor-pointer">
+            Composed prompt
+          </summary>
+          <pre className="mt-2 text-[11px] font-mono text-white/65 whitespace-pre-wrap leading-relaxed">
+            {spec.composedPrompt}
+          </pre>
+        </details>
+      )}
+    </div>
   );
 }
+
+function aspectClass(a: AspectRatio): string {
+  return {
+    "1:1": "aspect-square",
+    "4:5": "aspect-[4/5]",
+    "3:4": "aspect-[3/4]",
+    "16:9": "aspect-video",
+    "9:16": "aspect-[9/16]",
+  }[a];
+}
+
+function SlideCanvas({ spec }: { spec: SlideSpec }) {
+  const containerClass = `relative w-full mx-auto ${aspectClass(spec.aspect)} max-h-[70vh] rounded-xl overflow-hidden border border-white/10 bg-black`;
+  const o = spec.overlay;
+  const flex = POSITION_TO_FLEX[o.position];
+
+  return (
+    <div className={containerClass} style={{ maxWidth: spec.aspect === "9:16" || spec.aspect === "3:4" ? "min(100%, 480px)" : undefined }}>
+      {spec.media ? (
+        spec.kind === "video" ? (
+          <video src={spec.media} autoPlay muted loop playsInline className="absolute inset-0 w-full h-full object-cover" />
+        ) : (
+          <img src={spec.media} alt={spec.prompt} className="absolute inset-0 w-full h-full object-cover" />
+        )
+      ) : (
+        <div className="absolute inset-0 grid place-items-center text-white/30 text-xs uppercase tracking-[0.2em]">
+          {spec.status === "loading" ? "Generating…" : spec.status === "error" ? "Failed" : "Not generated"}
+        </div>
+      )}
+
+      {o.enabled && o.text.trim() && (
+        <div
+          className="absolute inset-0 flex pointer-events-none"
+          style={{
+            padding: `${o.paddingPct}%`,
+            justifyContent: flex.justify,
+            alignItems: flex.align,
+          }}
+        >
+          <div
+            style={{
+              maxWidth: `${o.maxWidthPct}%`,
+              fontFamily: `"${o.fontFamily}", system-ui, sans-serif`,
+              fontWeight: o.weight,
+              fontStyle: o.italic ? "italic" : "normal",
+              fontSize: `${o.sizePct}cqh`,
+              color: o.color,
+              backgroundColor: o.bgColor === "transparent" ? undefined : o.bgColor,
+              padding: o.bgColor !== "transparent" ? "0.25em 0.5em" : undefined,
+              letterSpacing: `${o.letterSpacing}em`,
+              textTransform: o.uppercase ? "uppercase" : undefined,
+              textAlign: o.align,
+              lineHeight: 1.1,
+              containerType: "size",
+            }}
+          >
+            {o.text}
+          </div>
+        </div>
+      )}
+
+      {spec.status === "loading" && (
+        <div className="absolute inset-0 bg-black/40 backdrop-blur-sm grid place-items-center">
+          <div className="w-8 h-8 rounded-full border-2 border-white/20 border-t-[#c9b8ff] animate-spin" />
+        </div>
+      )}
+
+      {spec.error && (
+        <div className="absolute bottom-0 left-0 right-0 bg-red-900/80 text-red-100 text-xs p-2">
+          {spec.error}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SlideToolbar({ spec, onRun }: { spec: SlideSpec; onRun: () => void }) {
+  const [exporting, setExporting] = useState(false);
+
+  async function exportPng() {
+    if (!spec.media || spec.kind === "video") return;
+    setExporting(true);
+    try {
+      const blob = await composeImageWithOverlay(spec.media, spec.overlay);
+      downloadBlob(blob, `${spec.role.toLowerCase().replace(/\s+/g, "-")}-${spec.id.slice(0, 6)}.png`);
+    } catch (e) {
+      console.error(e);
+      alert(`Export failed: ${e instanceof Error ? e.message : "unknown"}`);
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <button
+        onClick={onRun}
+        disabled={spec.status === "loading"}
+        className="px-4 py-2 text-sm rounded-lg bg-[#c9b8ff] text-[#0d0a1f] font-medium hover:bg-white disabled:opacity-50 transition-colors"
+      >
+        {spec.status === "loading" ? "Generating…" : spec.media ? "Regenerate" : "Generate"}
+      </button>
+      <button
+        onClick={exportPng}
+        disabled={!spec.media || spec.kind === "video" || exporting}
+        className="px-3 py-2 text-xs rounded-lg border border-white/15 hover:border-[#c9b8ff] hover:text-[#c9b8ff] disabled:opacity-40 transition-colors"
+      >
+        {exporting ? "Exporting…" : "Export PNG with overlay"}
+      </button>
+      {spec.media && (
+        <a
+          href={spec.media}
+          target="_blank"
+          rel="noopener noreferrer"
+          download
+          className="px-3 py-2 text-xs rounded-lg border border-white/15 hover:border-white/40 transition-colors"
+        >
+          Raw download
+        </a>
+      )}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Settings editor (per-slide)
+// ─────────────────────────────────────────────────────────────────────────────
+
+function SettingsEditor({
+  spec,
+  onUpdate,
+}: {
+  spec: SlideSpec;
+  onUpdate: (patch: Partial<SlideSpec>) => void;
+}) {
+  return (
+    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 space-y-4">
+      <SectionLabel>Subject & role</SectionLabel>
+      <div className="grid sm:grid-cols-2 gap-3">
+        <Field label="Subject / prompt">
+          <textarea
+            value={spec.prompt}
+            onChange={(e) => onUpdate({ prompt: e.target.value })}
+            rows={2}
+            className="w-full bg-black/30 border border-white/10 rounded-md px-3 py-2 text-sm text-[#f1eef8] focus:outline-none focus:border-[#c9b8ff] resize-none"
+          />
+        </Field>
+        <Field label="Slide role">
+          <select
+            value={spec.role}
+            onChange={(e) => onUpdate({ role: e.target.value as SlideRole })}
+            className="w-full bg-black/30 border border-white/10 rounded-md px-3 py-2 text-sm text-[#f1eef8] focus:outline-none focus:border-[#c9b8ff]"
+          >
+            {SLIDE_ROLES.map((r) => (
+              <option key={r.id} value={r.id} className="bg-[#15102e]">
+                {r.id} — {r.description.slice(0, 40)}…
+              </option>
+            ))}
+          </select>
+        </Field>
+      </div>
+
+      <SectionLabel>Marketing style</SectionLabel>
+      <div className="space-y-1.5">
+        {STYLE_NICHES.map((niche) => (
+          <div key={niche} className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[9px] uppercase tracking-[0.18em] text-white/35 w-14">
+              {niche}
+            </span>
+            {MARKETING_STYLES.filter((s) => s.niche === niche).map((s) => (
+              <Pill
+                key={s.id}
+                active={spec.marketingStyle === s.id}
+                onClick={() => onUpdate({ marketingStyle: s.id as MarketingStyleId })}
+              >
+                <span
+                  className="inline-block w-1.5 h-1.5 rounded-full mr-1.5 align-middle"
+                  style={{ background: s.accent }}
+                />
+                {s.label}
+              </Pill>
+            ))}
+          </div>
+        ))}
+      </div>
+
+      <SectionLabel>Tone preset</SectionLabel>
+      <PillRow
+        items={STYLE_OPTIONS}
+        activeId={spec.stylePreset}
+        onSelect={(id) => onUpdate({ stylePreset: id as StylePresetId })}
+      />
+
+      <div className="grid sm:grid-cols-2 gap-3">
+        <Field label="Aspect">
+          <div className="flex flex-wrap gap-1.5">
+            {ASPECT_OPTIONS.map((a) => (
+              <Pill key={a} active={spec.aspect === a} onClick={() => onUpdate({ aspect: a })}>
+                {a}
+              </Pill>
+            ))}
+          </div>
+        </Field>
+        <Field label="Media">
+          <div className="flex flex-wrap gap-1.5">
+            <Pill active={spec.mediaType === "image"} onClick={() => onUpdate({ mediaType: "image" })}>
+              Image
+            </Pill>
+            <Pill active={spec.mediaType === "video"} onClick={() => onUpdate({ mediaType: "video" })}>
+              Video
+            </Pill>
+          </div>
+        </Field>
+      </div>
+
+      <div className="grid sm:grid-cols-2 gap-3">
+        <Field label="Provider">
+          <PillRow
+            items={PROVIDER_OPTIONS}
+            activeId={spec.provider}
+            onSelect={(id) =>
+              onUpdate({ provider: id as ProviderId, model: MODELS_BY_PROVIDER[id as ProviderId][0].id })
+            }
+          />
+        </Field>
+        <Field label="Model">
+          <PillRow
+            items={MODELS_BY_PROVIDER[spec.provider]}
+            activeId={spec.model}
+            onSelect={(id) => onUpdate({ model: id })}
+          />
+        </Field>
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Overlay editor (per-slide text)
+// ─────────────────────────────────────────────────────────────────────────────
+
+function OverlayEditor({
+  overlay,
+  onChange,
+}: {
+  overlay: Overlay;
+  onChange: (patch: Partial<Overlay>) => void;
+}) {
+  return (
+    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 space-y-4">
+      <div className="flex items-center justify-between">
+        <SectionLabel>Text overlay</SectionLabel>
+        <label className="flex items-center gap-2 text-xs text-white/70 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={overlay.enabled}
+            onChange={(e) => onChange({ enabled: e.target.checked })}
+            className="accent-[#c9b8ff]"
+          />
+          Enabled
+        </label>
+      </div>
+
+      <textarea
+        value={overlay.text}
+        onChange={(e) => onChange({ text: e.target.value })}
+        rows={2}
+        placeholder="Headline / caption"
+        className="w-full bg-black/30 border border-white/10 rounded-md px-3 py-2 text-sm text-[#f1eef8] focus:outline-none focus:border-[#c9b8ff] resize-none"
+      />
+
+      <Field label="Position">
+        <div className="grid grid-cols-3 gap-1 max-w-[200px]">
+          {OVERLAY_POSITIONS.map((p) => (
+            <button
+              key={p}
+              onClick={() => onChange({ position: p })}
+              className={`h-8 rounded border text-[9px] ${
+                overlay.position === p
+                  ? "border-[#c9b8ff] bg-[#c9b8ff]/10 text-[#c9b8ff]"
+                  : "border-white/10 text-white/40 hover:border-white/30"
+              }`}
+              aria-label={p}
+            >
+              ●
+            </button>
+          ))}
+        </div>
+      </Field>
+
+      <div className="grid sm:grid-cols-2 gap-3">
+        <Field label="Font">
+          <select
+            value={overlay.fontFamily}
+            onChange={(e) => onChange({ fontFamily: e.target.value })}
+            className="w-full bg-black/30 border border-white/10 rounded-md px-3 py-2 text-sm focus:outline-none focus:border-[#c9b8ff]"
+          >
+            {FONT_OPTIONS.map((f) => (
+              <option key={f} value={f} className="bg-[#15102e]">
+                {f}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Weight">
+          <div className="flex gap-1">
+            {[400, 600, 800, 900].map((w) => (
+              <Pill key={w} active={overlay.weight === w} onClick={() => onChange({ weight: w as Overlay["weight"] })}>
+                {w}
+              </Pill>
+            ))}
+          </div>
+        </Field>
+        <Field label={`Size · ${overlay.sizePct}%`}>
+          <input
+            type="range"
+            min={2}
+            max={20}
+            step={0.5}
+            value={overlay.sizePct}
+            onChange={(e) => onChange({ sizePct: Number(e.target.value) })}
+            className="w-full accent-[#c9b8ff]"
+          />
+        </Field>
+        <Field label={`Max width · ${overlay.maxWidthPct}%`}>
+          <input
+            type="range"
+            min={20}
+            max={100}
+            value={overlay.maxWidthPct}
+            onChange={(e) => onChange({ maxWidthPct: Number(e.target.value) })}
+            className="w-full accent-[#c9b8ff]"
+          />
+        </Field>
+        <Field label="Color">
+          <div className="flex items-center gap-2">
+            <input
+              type="color"
+              value={overlay.color}
+              onChange={(e) => onChange({ color: e.target.value })}
+              className="h-8 w-12 bg-transparent border border-white/10 rounded cursor-pointer"
+            />
+            <input
+              type="text"
+              value={overlay.color}
+              onChange={(e) => onChange({ color: e.target.value })}
+              className="flex-1 bg-black/30 border border-white/10 rounded-md px-2 py-1.5 text-xs font-mono focus:outline-none focus:border-[#c9b8ff]"
+            />
+          </div>
+        </Field>
+        <Field label="Background">
+          <div className="flex items-center gap-2">
+            <input
+              type="color"
+              value={overlay.bgColor === "transparent" ? "#000000" : overlay.bgColor}
+              onChange={(e) => onChange({ bgColor: e.target.value })}
+              className="h-8 w-12 bg-transparent border border-white/10 rounded cursor-pointer"
+              disabled={overlay.bgColor === "transparent"}
+            />
+            <button
+              onClick={() => onChange({ bgColor: overlay.bgColor === "transparent" ? "#000000" : "transparent" })}
+              className="text-[10px] px-2 py-1.5 rounded border border-white/15 hover:border-white/40 transition-colors"
+            >
+              {overlay.bgColor === "transparent" ? "Add bg" : "Clear"}
+            </button>
+          </div>
+        </Field>
+        <Field label="Align">
+          <div className="flex gap-1">
+            {(["left", "center", "right"] as const).map((a) => (
+              <Pill key={a} active={overlay.align === a} onClick={() => onChange({ align: a })}>
+                {a}
+              </Pill>
+            ))}
+          </div>
+        </Field>
+        <Field label={`Padding · ${overlay.paddingPct}%`}>
+          <input
+            type="range"
+            min={0}
+            max={15}
+            step={0.5}
+            value={overlay.paddingPct}
+            onChange={(e) => onChange({ paddingPct: Number(e.target.value) })}
+            className="w-full accent-[#c9b8ff]"
+          />
+        </Field>
+      </div>
+
+      <div className="flex gap-4 text-xs">
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={overlay.italic}
+            onChange={(e) => onChange({ italic: e.target.checked })}
+            className="accent-[#c9b8ff]"
+          />
+          Italic
+        </label>
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={overlay.uppercase}
+            onChange={(e) => onChange({ uppercase: e.target.checked })}
+            className="accent-[#c9b8ff]"
+          />
+          UPPERCASE
+        </label>
+        <button
+          onClick={() => onChange({ ...DEFAULT_OVERLAY })}
+          className="ml-auto text-[10px] uppercase tracking-[0.15em] text-white/40 hover:text-white"
+        >
+          Reset
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// History pane (right): all generated slides as a strip
+// ─────────────────────────────────────────────────────────────────────────────
+
+function HistoryPane({
+  slides,
+  onSelect,
+}: {
+  slides: SlideSpec[];
+  onSelect: (id: string) => void;
+}) {
+  const done = useMemo(() => slides.filter((s) => s.media), [slides]);
+  return (
+    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] overflow-y-auto">
+      <p className="text-[10px] uppercase tracking-[0.18em] text-[#c9b8ff] mb-3 px-1">
+        Generated · {done.length}
+      </p>
+      {done.length === 0 ? (
+        <p className="text-xs text-white/40 px-1">No generations yet. Run a slide.</p>
+      ) : (
+        <ul className="space-y-2">
+          {done.map((s) => (
+            <li key={s.id}>
+              <button
+                onClick={() => onSelect(s.id)}
+                className="w-full text-left rounded-lg overflow-hidden border border-white/10 hover:border-[#c9b8ff] transition-colors"
+              >
+                <div className={`relative ${aspectClass(s.aspect)} bg-black`}>
+                  {s.kind === "video" ? (
+                    <video src={s.media} muted loop playsInline className="absolute inset-0 w-full h-full object-cover" />
+                  ) : (
+                    <img src={s.media} alt={s.prompt} className="absolute inset-0 w-full h-full object-cover" />
+                  )}
+                </div>
+                <div className="p-2">
+                  <p className="text-[10px] uppercase tracking-[0.15em] text-white/40">
+                    {s.role} · {s.aspect}
+                  </p>
+                  <p className="text-xs text-white/80 truncate">{s.prompt}</p>
+                </div>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Shared bits
+// ─────────────────────────────────────────────────────────────────────────────
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="text-[10px] tracking-[0.2em] uppercase text-white/40 mb-2">{label}</p>
+      <p className="text-[10px] tracking-[0.18em] uppercase text-white/40 mb-1.5">{label}</p>
       {children}
     </div>
+  );
+}
+
+function SectionLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="text-[10px] tracking-[0.2em] uppercase text-[#c9b8ff]">{children}</p>
   );
 }
 
 function Pill({
   active,
   onClick,
-  disabled,
   children,
+  disabled,
 }: {
   active: boolean;
   onClick: () => void;
-  disabled?: boolean;
   children: React.ReactNode;
+  disabled?: boolean;
 }) {
   return (
     <button
@@ -591,115 +1047,87 @@ function Pill({
   );
 }
 
-function RunCard({
-  run,
-  onDeleteRun,
-  onDeleteSlide,
+function PillRow<T extends { id: string; name: string; hint?: string }>({
+  items,
+  activeId,
+  onSelect,
 }: {
-  run: GenResult;
-  onDeleteRun: () => void;
-  onDeleteSlide: (label: string) => void;
+  items: readonly T[];
+  activeId: string;
+  onSelect: (id: string) => void;
 }) {
-  const modelShort = run.model.split("/").pop();
   return (
-    <article className="rounded-xl border border-white/10 bg-white/[0.02] overflow-hidden">
-      <header className="flex items-start justify-between gap-4 p-5 border-b border-white/5 flex-wrap">
-        <div>
-          <h3 className="text-2xl font-medium tracking-[-0.02em]">
-            {run.workflow}
-          </h3>
-          <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] uppercase tracking-[0.15em]">
-            <Tag>{run.stylePreset}</Tag>
-            <Tag>{run.aspectRatio}</Tag>
-            <Tag>{run.provider}</Tag>
-            <Tag>{modelShort}</Tag>
-            <Tag>{run.mediaType}</Tag>
-            <Tag>{run.slides.length} slot{run.slides.length === 1 ? "" : "s"}</Tag>
-            <Tag>{new Date(run.createdAt).toLocaleTimeString()}</Tag>
-          </div>
-        </div>
-        <button
-          onClick={onDeleteRun}
-          className="text-[11px] uppercase tracking-[0.15em] text-white/40 hover:text-red-300 transition-colors"
-        >
-          Delete run
-        </button>
-      </header>
-
-      <div className="p-5 border-b border-white/5">
-        <p className="text-[10px] tracking-[0.2em] uppercase text-white/40 mb-2">
-          Style clause
-        </p>
-        <p className="text-xs text-white/65 leading-relaxed italic">"{run.styleClause}"</p>
-      </div>
-
-      <div className={`grid grid-cols-1 gap-4 p-5 ${run.slides.length > 1 ? "md:grid-cols-3" : ""}`}>
-        {run.slides.map((s) => (
-          <figure
-            key={s.label}
-            className="rounded-lg overflow-hidden border border-white/10 bg-black/30 flex flex-col"
-          >
-            {s.kind === "video" ? (
-              <video
-                src={s.media}
-                controls
-                autoPlay
-                muted
-                loop
-                playsInline
-                className="w-full aspect-video object-cover bg-black"
-              />
-            ) : (
-              <img
-                src={s.media}
-                alt={`${s.label} for ${run.workflow}`}
-                className="w-full aspect-[4/5] object-cover"
-              />
-            )}
-            <figcaption className="p-4 space-y-3 flex-1 flex flex-col">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] tracking-[0.2em] uppercase text-[#c9b8ff]">
-                  {s.label}
-                </span>
-                <div className="flex items-center gap-3">
-                  <a
-                    href={s.media}
-                    target="_blank"
-                    rel="noreferrer"
-                    download={`${run.workflow.replace(/\s+/g, "-")}-${s.label.toLowerCase().replace(/\s+/g, "-")}.${s.kind === "video" ? "mp4" : "png"}`}
-                    className="text-[10px] uppercase tracking-[0.15em] text-white/50 hover:text-[#c9b8ff]"
-                  >
-                    Download
-                  </a>
-                  <button
-                    onClick={() => onDeleteSlide(s.label)}
-                    className="text-[10px] uppercase tracking-[0.15em] text-white/40 hover:text-red-300"
-                  >
-                    Delete
-                  </button>
-                </div>
-              </div>
-              <p className="text-[11px] text-white/55 leading-relaxed flex-1">
-                {s.prompt}
-              </p>
-              <button
-                onClick={() => navigator.clipboard.writeText(s.prompt)}
-                className="text-[10px] uppercase tracking-[0.15em] text-white/40 hover:text-[#c9b8ff] text-left"
-              >
-                Copy prompt
-              </button>
-            </figcaption>
-          </figure>
-        ))}
-      </div>
-    </article>
+    <div className="flex flex-wrap gap-1.5">
+      {items.map((it) => (
+        <Pill key={it.id} active={activeId === it.id} onClick={() => onSelect(it.id)}>
+          {it.name}
+          {it.hint ? <span className="opacity-50 ml-1.5">{it.hint}</span> : null}
+        </Pill>
+      ))}
+    </div>
   );
 }
 
-function Tag({ children }: { children: React.ReactNode }) {
+// ─────────────────────────────────────────────────────────────────────────────
+// Existing gallery (below the studio)
+// ─────────────────────────────────────────────────────────────────────────────
+
+function Gallery() {
+  const total = data.batches.reduce((n, b) => n + b.assets.length, 0);
   return (
-    <span className="px-2 py-0.5 rounded-full border border-white/10 text-white/60">
-      {children}
-    </span>
+    <>
+      <header className="border-b border-white/5">
+        <div className="mx-auto max-w-6xl px-6 pt-20 pb-12">
+          <p className="text-[11px] tracking-[0.22em] uppercase text-[#a99fc6]">
+            — Archive · {total} images · {data.batches.length} style batches
+          </p>
+          <h2 className="mt-3 text-4xl md:text-5xl font-medium tracking-[-0.025em]">
+            Past batches{" "}
+            <span className="italic font-serif text-[#c9b8ff]">archive</span>.
+          </h2>
+        </div>
+      </header>
+      <main className="mx-auto max-w-6xl px-6 py-16 space-y-24">
+        {data.batches.map((b) => (
+          <BatchSection key={b.id} b={b as Batch} />
+        ))}
+      </main>
+      <footer className="border-t border-white/5">
+        <div className="mx-auto max-w-6xl px-6 py-10 text-xs text-white/40 leading-relaxed">
+          Composed with a custom Pillow + Inter Tight / Instrument Serif type system.
+        </div>
+      </footer>
+    </>
+  );
+}
+
+function BatchSection({ b }: { b: Batch }) {
+  return (
+    <section id={b.id} className="scroll-mt-12">
+      <div className="mb-8 border-b border-white/10 pb-5">
+        <p className="text-[11px] tracking-[0.22em] uppercase text-[#a99fc6]">
+          — Batch · {b.assets.length} slides
+        </p>
+        <h3 className="mt-2 text-3xl font-medium tracking-[-0.02em]">{b.name}</h3>
+        <p className="mt-2 text-white/60 max-w-xl text-sm">{b.tagline}</p>
+      </div>
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {b.assets.map((a) => (
+          <AssetThumb key={a.id} a={a as Asset} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function AssetThumb({ a }: { a: Asset }) {
+  return (
+    <a
+      href={a.image}
+      download
+      className="block rounded-lg overflow-hidden ring-1 ring-white/5 hover:ring-[#c9b8ff]/40 transition"
+    >
+      <img src={a.image} alt={a.title} loading="lazy" className="w-full h-auto block" />
+    </a>
   );
 }
