@@ -61,7 +61,13 @@ function baseBodyFor(id: string): any | null {
       marketingStyle: b.id === "editorial_chromatic" ? "editorial-chromatic" : "warm-analog-film",
       aspect: aspectOf(a),
       provider: "fal-seedream",
-      model: b.model ?? "fal-ai/bytedance/seedream/v4/text-to-image",
+      // Only honor batch.model when it looks like a real FAL slug (contains "/"
+      // and no whitespace). Some batches store a human-readable label
+      // (e.g. "google/imagen + bytedance seedream …") which caused FAL 404s.
+      model:
+        typeof b.model === "string" && b.model.includes("/") && !/\s/.test(b.model)
+          ? b.model
+          : "fal-ai/bytedance/seedream/v4/text-to-image",
       mediaType: "image",
       renderPng: true,
       compose: {
