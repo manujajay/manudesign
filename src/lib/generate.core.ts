@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { STYLE_MAP, type MarketingStyleId } from "./marketing-styles";
-import { ComposeSchema, composeFromImageUrl, type ComposeInput } from "./composers";
+import { ASPECT_DIM, ComposeSchema, composeFromImageUrl, type ComposeInput } from "./composers";
 export { COMPOSE_TEMPLATES, COMPOSE_TEMPLATE_DESCRIPTIONS } from "./composers";
 
 export const ASPECTS = ["4:5", "1:1", "16:9", "9:16", "3:4"] as const;
