@@ -259,10 +259,86 @@ Content-Type: application/json`}</Pre>
   -d '{ "prompt": "A founder shipping their first product", "count": 4 }'`}
         />
 
-        <section className="space-y-3 border-t border-border pt-8">
-          <h2 className="text-xl font-semibold">Recipes</h2>
+        <Endpoint
+          method="GET"
+          path="/api/public/archive"
+          summary="Lists every canonical archive asset with the exact prompt, copy, template, and a ready-to-POST body for /api/public/generate. Pass ?id=01_hero for one."
+          body={{ id: "string (optional query param) — e.g. ?id=02_problem" }}
+          response={{
+            ok: "true",
+            count: "number — total items (when no id)",
+            items: "array — [{ id, title, batch, composer, width, height, prompt, copy, generate }]",
+            item: "object — single item when id is provided",
+            "items[].generate":
+              "object — drop straight into POST /api/public/generate. Uses provider=fal-seedream, exact prompt + compose.copy with italic-serif accent + renderPng:true.",
+          }}
+          curl={`# Replicate any archive asset in one round-trip:
+ITEM=$(curl -sS "${BASE}/api/public/archive?id=01_hero" | jq -c '.item.generate')
 
-          <h3 className="text-sm font-semibold">Generate a video</h3>
+curl -X POST ${BASE}/api/public/generate \\
+  -H "Authorization: Bearer $MAVEY_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d "$ITEM"`}
+        />
+
+        <section className="space-y-3 border-t border-border pt-8">
+          <h2 className="text-xl font-semibold">Text-only edit (no AI re-spend)</h2>
+          <p className="text-sm text-muted-foreground">
+            When the image is right but the copy needs a tweak, POST{" "}
+            <code>/api/public/generate</code> with <code>bgImageUrl</code> set to the
+            original asset URL plus a new <code>compose.copy</code>. AI generation is
+            skipped — only the SVG/PNG composer runs. Re-text as many times as you like
+            for free.
+          </p>
+          <Pre>{`curl -X POST ${BASE}/api/public/generate \\
+  -H "Authorization: Bearer $MAVEY_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "bgImageUrl": "https://v3b.fal.media/files/.../hero.png",
+    "aspect": "4:5",
+    "renderPng": true,
+    "compose": {
+      "template": "hero_light",
+      "copy": {
+        "brandLead": "the/",
+        "brandLabel": "AI INTERNSHIP",
+        "eyebrow": "Training the AI-native workforce",
+        "headline": "We train ambitious people to build with AI.",
+        "accent": "with AI",
+        "sub": "Custom programs built around your stack, your goals, and your team.",
+        "footerUrl": "theaiinternship.com"
+      }
+    }
+  }'`}</Pre>
+          <p className="text-xs text-muted-foreground">
+            <code>composed.pngDataUrl</code> is a full{" "}
+            <code>data:image/png;base64,…</code> string — save as a PNG or post
+            directly. <code>composed.svg</code> is also included if you prefer
+            vector. The <code>accent</code> word must appear inside the{" "}
+            <code>headline</code> (matched case-insensitively) — that's the part
+            rendered in italic serif inline.
+          </p>
+        </section>
+
+        <section className="space-y-3 border-t border-border pt-8">
+          <h2 className="text-xl font-semibold">Replicate the full archive</h2>
+          <p className="text-sm text-muted-foreground">
+            One Bash loop regenerates every archive asset at archive quality.
+          </p>
+          <Pre>{`mkdir -p out
+for ID in 01_hero 02_problem 04_modules 05_cta 08_story_hero 09_story_course; do
+  BODY=$(curl -sS "${BASE}/api/public/archive?id=$ID" | jq -c '.item.generate')
+  curl -sS -X POST ${BASE}/api/public/generate \\
+    -H "Authorization: Bearer $MAVEY_API_KEY" \\
+    -H "Content-Type: application/json" \\
+    -d "$BODY" \\
+  | jq -r '.composed.pngDataUrl' | sed 's|data:image/png;base64,||' \\
+  | base64 -d > out/$ID.png
+  echo "wrote out/$ID.png"
+done`}</Pre>
+        </section>
+
+
           <Pre>{`curl -X POST ${BASE}/api/public/generate \\
   -H "Authorization: Bearer $MAVEY_API_KEY" \\
   -H "Content-Type: application/json" \\
