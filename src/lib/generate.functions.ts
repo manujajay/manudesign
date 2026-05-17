@@ -6,6 +6,8 @@ const ASPECTS = ["4:5", "1:1", "16:9", "9:16", "3:4"] as const;
 const STYLE_PRESETS = ["editorial", "brutalist", "vapor", "analog", "neon", "studio"] as const;
 const MARKETING_STYLE_IDS = [
   "none",
+  "editorial-chromatic",
+  "warm-analog-film",
   "mobile-editing-club",
   "jordi-colin-samir",
   "tiktok-native",
