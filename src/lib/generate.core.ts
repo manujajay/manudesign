@@ -337,8 +337,16 @@ export async function runSlideGeneration(data: SlideInput) {
 
   const wantsArchive = ARCHIVE_REPLICATION_STYLES.has(data.marketingStyle);
   const { provider: resolvedProvider, model: resolvedModel } = resolveProviderAndModel(data);
-  const tmpl = data.compose?.template;
+  // Resolve effective compose: caller-provided wins; otherwise auto-build
+  // from role/prompt + aspect so text-on-image is the DEFAULT, not opt-in.
+  const resolvedAspectForCompose =
+    (marketing?.suggestedAspect ?? data.aspect) as (typeof ASPECTS)[number];
+  const effectiveCompose: ComposeInput | undefined =
+    data.compose ?? (data.autoCompose ? buildDefaultCompose(data, resolvedAspectForCompose) : undefined);
+  const composeAutoFilled = !data.compose && !!effectiveCompose;
+  const tmpl = effectiveCompose?.template;
   const compositionHint = tmpl ? TEMPLATE_COMPOSITION_HINT[tmpl] : undefined;
+  if (composeAutoFilled) log("info", `auto-compose: template=${tmpl} headline="${effectiveCompose!.copy.headline.slice(0,60)}"`);
 
   // Archive-grade prompts put the marketing style clause FIRST, then the
   // subject, then a typography-space hint, then the base brand prompt. This
