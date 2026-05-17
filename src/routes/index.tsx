@@ -209,3 +209,152 @@ function CopyBlock({ label, value }: { label: string; value: string }) {
     </div>
   );
 }
+
+type GenResult = Awaited<ReturnType<typeof generateWorkflowAssets>>;
+
+const SUGGESTIONS = [
+  "mobile editing club",
+  "weekend prompt jam",
+  "cohort kickoff",
+  "career switcher track",
+  "AI portfolio review",
+];
+
+function WorkflowGenerator() {
+  const generate = useServerFn(generateWorkflowAssets);
+  const [workflow, setWorkflow] = useState("mobile editing club");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<GenResult | null>(null);
+
+  async function run(value: string) {
+    if (!value.trim() || loading) return;
+    setLoading(true);
+    setError(null);
+    setResult(null);
+    try {
+      const r = await generate({ data: { workflow: value.trim() } });
+      setResult(r);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Generation failed");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <section className="border-b border-white/5 bg-gradient-to-b from-[#15102e] to-[#0d0a1f]">
+      <div className="mx-auto max-w-6xl px-6 py-16">
+        <div className="flex items-end justify-between gap-6 mb-8 flex-wrap">
+          <div>
+            <p className="text-[11px] tracking-[0.22em] uppercase text-[#c9b8ff]">
+              — Live generator
+            </p>
+            <h2 className="mt-3 text-3xl md:text-4xl font-medium tracking-[-0.02em]">
+              Spin up marketing assets for a workflow
+            </h2>
+            <p className="mt-2 text-white/55 max-w-xl text-sm">
+              Type any cohort, event, or program — e.g. "mobile editing club" — and we'll generate a hero, a stat backdrop, and a CTA scene.
+            </p>
+          </div>
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void run(workflow);
+          }}
+          className="flex flex-col sm:flex-row gap-3"
+        >
+          <input
+            value={workflow}
+            onChange={(e) => setWorkflow(e.target.value)}
+            placeholder="Workflow name…"
+            className="flex-1 bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-[#f1eef8] placeholder:text-white/30 focus:outline-none focus:border-[#c9b8ff] transition-colors"
+            disabled={loading}
+          />
+          <button
+            type="submit"
+            disabled={loading || !workflow.trim()}
+            className="px-6 py-3 rounded-lg bg-[#c9b8ff] text-[#0d0a1f] font-medium tracking-tight hover:bg-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            {loading ? "Generating 3 images…" : "Generate assets"}
+          </button>
+        </form>
+
+        <div className="mt-4 flex flex-wrap gap-2">
+          {SUGGESTIONS.map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => {
+                setWorkflow(s);
+                void run(s);
+              }}
+              disabled={loading}
+              className="text-xs px-3 py-1.5 rounded-full border border-white/10 hover:border-[#c9b8ff] hover:text-[#c9b8ff] transition-colors disabled:opacity-40"
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+
+        {error && (
+          <div className="mt-6 rounded-lg border border-red-400/30 bg-red-400/5 px-4 py-3 text-sm text-red-200">
+            {error}
+          </div>
+        )}
+
+        {loading && !result && (
+          <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-4">
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className="aspect-[4/5] rounded-lg bg-white/5 border border-white/10 animate-pulse"
+              />
+            ))}
+          </div>
+        )}
+
+        {result && (
+          <div className="mt-10">
+            <p className="text-[11px] tracking-[0.22em] uppercase text-[#a99fc6] mb-4">
+              — Results for "{result.workflow}" · {result.model}
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {result.slides.map((s) => (
+                <figure
+                  key={s.label}
+                  className="rounded-lg overflow-hidden border border-white/10 bg-white/[0.02]"
+                >
+                  <img
+                    src={s.image}
+                    alt={`${s.label} for ${result.workflow}`}
+                    className="w-full aspect-[4/5] object-cover"
+                  />
+                  <figcaption className="p-4 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] tracking-[0.2em] uppercase text-[#c9b8ff]">
+                        {s.label}
+                      </span>
+                      <a
+                        href={s.image}
+                        download={`${result.workflow.replace(/\s+/g, "-")}-${s.label.toLowerCase().replace(/\s+/g, "-")}.png`}
+                        className="text-[10px] uppercase tracking-[0.15em] text-white/50 hover:text-[#c9b8ff]"
+                      >
+                        Download
+                      </a>
+                    </div>
+                    <p className="text-xs text-white/55 leading-relaxed line-clamp-4">
+                      {s.prompt}
+                    </p>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
