@@ -386,8 +386,12 @@ export async function composeFromImageUrl(
 export const COMPOSE_TEMPLATE_DESCRIPTIONS: Record<ComposeTemplate, string> = {
   hero_light: "Light editorial hero. Eyebrow + big sans/italic-serif headline + sub + footer URL.",
   problem_dark: "Dark architectural. Same structure as hero_light on a dark background.",
-  modules_grid: "Light layout with 3 numbered step columns at the bottom.",
+  modules_grid: "Light layout with 3 numbered step columns at the bottom. Requires `steps`.",
   cta_light: "Light closer with eyebrow, headline, sub, CTA pill, footer URL.",
   story_dark: "9:16 dark story cover with large headline + optional CTA.",
   story_light: "9:16 light story cover with large headline + optional CTA.",
+  stat_card: "1080×1350 stat slide — oversized headline (e.g. '10K+ professionals trained') with italic accent and small caption sub.",
+  trusted_by: "1080×1080 logo-wall slide — eyebrow + headline at top, company list rendered as sub paragraph above footer.",
+  quote_card: "1080×1080 pull-quote on a dark warm-lit scene. Headline = quoted line, sub = attribution.",
+  linkedin_wide: "1200×628 LinkedIn banner — left-aligned headline, sub, CTA pill, footer URL.",
 };
