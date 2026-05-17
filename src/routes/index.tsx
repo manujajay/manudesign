@@ -473,6 +473,15 @@ function StatusDot({ status }: { status: SlideSpec["status"] }) {
   return <span className={`inline-block w-1.5 h-1.5 rounded-full ${color}`} />;
 }
 
+function MetaRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center gap-1 min-w-0">
+      <span className="text-white/35 uppercase tracking-[0.12em] text-[9px]">{label}</span>
+      <span className="text-white/75 truncate font-mono text-[10px]">{value}</span>
+    </div>
+  );
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Canvas pane (center): selected slide preview + overlay editor + settings
 // ─────────────────────────────────────────────────────────────────────────────
