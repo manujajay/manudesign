@@ -240,17 +240,32 @@ export async function runSlideGeneration(data: SlideInput) {
     log("warn", `Aspect overridden by marketing style: ${data.aspect} → ${resolvedAspect}`);
   }
 
-  const composedPrompt = [
-    marketingClause,
-    `${data.role}: ${data.roleDescription}.`,
-    data.prompt ? `Subject: ${data.prompt}.` : "",
-    styleClause,
-    `Aspect ratio ${resolvedAspect}. No text, no logos, no watermarks. Premium art direction.`,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const wantsArchive = ARCHIVE_REPLICATION_STYLES.has(data.marketingStyle);
+  const { provider: resolvedProvider, model: resolvedModel } = resolveProviderAndModel(data);
+  const tmpl = data.compose?.template;
+  const compositionHint = tmpl ? TEMPLATE_COMPOSITION_HINT[tmpl] : undefined;
+
+  // Archive-grade prompts put the marketing style clause FIRST, then the
+  // subject, then a typography-space hint, then the base brand prompt. This
+  // matches the exact ordering used to shoot src/data/assets.json.
+  const composedPrompt = wantsArchive
+    ? [
+        marketingClause,
+        data.prompt ? `${data.prompt}.` : `${data.role}: ${data.roleDescription}.`,
+        compositionHint ?? "",
+        ARCHIVE_BASE_PROMPT,
+      ].filter(Boolean).join(" ")
+    : [
+        marketingClause,
+        `${data.role}: ${data.roleDescription}.`,
+        data.prompt ? `Subject: ${data.prompt}.` : "",
+        compositionHint ?? "",
+        styleClause,
+        `Aspect ratio ${resolvedAspect}. No text, no logos, no watermarks. Premium art direction.`,
+      ].filter(Boolean).join(" ");
 
   log("info", `Composed prompt (${composedPrompt.length} chars)`);
+  log("info", `Provider resolved: ${resolvedProvider} model=${resolvedModel}${wantsArchive ? " (archive replication)" : ""}`);
 
   let media: string;
   let kind: "image" | "video" = "image";
@@ -275,16 +290,16 @@ export async function runSlideGeneration(data: SlideInput) {
       log("info", `Calling fal video → ${providerUsed}`);
       media = await generateFalVideo(finalPrompt, resolvedAspect);
       kind = "video";
-    } else if (data.provider === "fal-seedream") {
+    } else if (resolvedProvider === "fal-seedream") {
       providerUsed = "fal";
-      modelUsed = data.model;
-      log("info", `Calling fal image → ${data.model}`);
-      media = await generateFalImage(composedPrompt, resolvedAspect, data.model, negativePrompt);
+      modelUsed = resolvedModel;
+      log("info", `Calling fal image → ${resolvedModel}`);
+      media = await generateFalImage(composedPrompt, resolvedAspect, resolvedModel, negativePrompt);
     } else {
       providerUsed = "lovable-gateway";
-      modelUsed = data.model;
-      log("info", `Calling Lovable AI gateway → ${data.model}`);
-      media = await generateGeminiImage(composedPrompt, data.model);
+      modelUsed = resolvedModel;
+      log("info", `Calling Lovable AI gateway → ${resolvedModel}`);
+      media = await generateGeminiImage(composedPrompt, resolvedModel);
     }
     log("info", `Generation succeeded in ${Date.now() - callStart}ms`);
   } catch (err) {
