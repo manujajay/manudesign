@@ -146,6 +146,12 @@ export const generateWorkflowAssets = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => InputSchema.parse(input))
   .handler(async ({ data }) => {
     const styleClause = STYLE_CLAUSES[data.stylePreset];
+    const marketing = STYLE_MAP[data.marketingStyle as MarketingStyleId];
+    const marketingClause = marketing && marketing.id !== "none" ? marketing.stylePrompt : "";
+    const negativePrompt = marketing?.negativePrompt;
+    const aspect = marketing?.suggestedAspect ?? data.aspectRatio;
+    const motionHint = marketing?.motionHint;
+
     const slots =
       data.mediaType === "video"
         ? SLOT_ROLES.slice(0, 1) // videos: one at a time
@@ -153,15 +159,23 @@ export const generateWorkflowAssets = createServerFn({ method: "POST" })
 
     const slides: Slide[] = await Promise.all(
       slots.map(async (slot) => {
-        const prompt = `${slot.role.charAt(0).toUpperCase() + slot.role.slice(1)} for "${data.workflow}". ${styleClause} Aspect ratio ${data.aspectRatio}. No text, no logos, no watermarks. Premium art direction.`;
+        const prompt = [
+          marketingClause,
+          `${slot.role.charAt(0).toUpperCase() + slot.role.slice(1)} for "${data.workflow}".`,
+          styleClause,
+          `Aspect ratio ${aspect}. No text, no logos, no watermarks. Premium art direction.`,
+        ]
+          .filter(Boolean)
+          .join(" ");
 
         let media: string;
         let kind: "image" | "video" = "image";
         if (data.mediaType === "video") {
-          media = await generateFalVideo(prompt + " Subtle cinematic motion, slow push-in.", data.aspectRatio);
+          const motion = motionHint ?? "Subtle cinematic motion, slow push-in.";
+          media = await generateFalVideo(`${prompt} ${motion}`, aspect);
           kind = "video";
         } else if (data.provider === "fal-seedream") {
-          media = await generateFalImage(prompt, data.aspectRatio, data.model);
+          media = await generateFalImage(prompt, aspect, data.model, negativePrompt);
         } else {
           media = await generateGeminiImage(prompt, data.model);
         }
