@@ -239,7 +239,8 @@ export function renderCompositionSvg(
   const HEAD_Y = PAD + 22;
   const EYE_Y = HEAD_Y + 60;
   const HEAD_TOP = EYE_Y + (isStory ? 80 : 70);
-  const HEAD_SIZE = isStory ? 86 : 92;
+  const HEAD_SIZE_BASE = isStory ? 86 : 92;
+  const HEAD_SIZE = fitHeadlineSize(copy.headline, w - PAD * 2, HEAD_SIZE_BASE);
 
   const bg = `<image href="${bgDataUrl}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>`;
   const brand = brandMark(PAD, HEAD_Y, template, copy.brandLead, copy.brandLabel);
