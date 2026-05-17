@@ -2,7 +2,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { isAllowed } from "@/lib/auth-allowlist";
-import { MARKETING_STYLES } from "@/lib/marketing-styles";
+import editorialChromatic from "@/assets/showcase/editorial-chromatic.jpg";
+import warmAnalogFilm from "@/assets/showcase/warm-analog-film.jpg";
+import appleMinimal from "@/assets/showcase/apple-minimal.jpg";
+import nikeBold from "@/assets/showcase/nike-bold.jpg";
+import aesopJacquemus from "@/assets/showcase/aesop-jacquemus.jpg";
+import bartlettEditorial from "@/assets/showcase/bartlett-editorial.jpg";
 
 export const Route = createFileRoute("/")({
   component: Landing,
@@ -23,7 +28,14 @@ export const Route = createFileRoute("/")({
   }),
 });
 
-const SHOWCASE = MARKETING_STYLES.filter((s) => s.id !== "none").slice(0, 9);
+const SHOWCASE: { label: string; hint: string; src: string }[] = [
+  { label: "Editorial Chromatic", hint: "Magazine cinema · saturated yet refined", src: editorialChromatic },
+  { label: "Warm Analog Film", hint: "Portra 400 · soft amber sun", src: warmAnalogFilm },
+  { label: "Apple Minimal", hint: "Quiet product, perfect light", src: appleMinimal },
+  { label: "Nike Bold", hint: "Heroic athlete, hard rim light", src: nikeBold },
+  { label: "Aesop · Jacquemus", hint: "Plaster, sun, daily ritual", src: aesopJacquemus },
+  { label: "Bartlett Editorial", hint: "Founder portrait, tungsten chiaroscuro", src: bartlettEditorial },
+];
 
 function Landing() {
   const [signedIn, setSignedIn] = useState(false);
@@ -93,8 +105,8 @@ function Landing() {
           </div>
         </div>
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
-          {SHOWCASE.map((s, i) => (
-            <StyleCard key={s.id} label={s.label} accent={s.accent} hint={s.hint} idx={i} />
+          {SHOWCASE.map((s) => (
+            <StyleCard key={s.label} label={s.label} hint={s.hint} src={s.src} />
           ))}
         </div>
       </section>
@@ -106,27 +118,18 @@ function Landing() {
   );
 }
 
-function StyleCard({
-  label,
-  accent,
-  hint,
-  idx,
-}: {
-  label: string;
-  accent: string;
-  hint: string;
-  idx: number;
-}) {
-  // Deterministic gradient from the accent color so each card feels distinct
-  // without requiring real imagery.
-  const angle = (idx * 47) % 360;
-  const bg = `radial-gradient(120% 90% at ${20 + ((idx * 13) % 60)}% ${
-    25 + ((idx * 17) % 50)
-  }%, ${accent} 0%, transparent 55%), linear-gradient(${angle}deg, #0a0a0a 0%, #1a1a1a 100%)`;
+function StyleCard({ label, hint, src }: { label: string; hint: string; src: string }) {
   return (
-    <div className="group relative aspect-[4/5] overflow-hidden rounded-xl border border-border">
-      <div className="absolute inset-0 transition-transform duration-700 group-hover:scale-105" style={{ background: bg }} />
-      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+    <div className="group relative aspect-[4/5] overflow-hidden rounded-xl border border-border bg-black">
+      <img
+        src={src}
+        alt={label}
+        loading="lazy"
+        width={832}
+        height={1024}
+        className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+      />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
       <div className="absolute inset-x-0 bottom-0 p-4 text-left text-white">
         <div className="text-sm font-semibold">{label}</div>
         <div className="mt-1 line-clamp-2 text-xs text-white/70">{hint}</div>
