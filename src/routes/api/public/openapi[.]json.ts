@@ -213,9 +213,90 @@ function buildSpec(origin: string) {
       "/api/public/generate": {
         post: {
           summary: "Generate a single slide (with optional text composition + reference images)",
+          description:
+            "Recommended archive-grade payload: pass a rich subject `prompt` (1–3 sentences of art direction in the style of the archive — subject, lens/lighting, named photographers, color palette, where the natural negative space lives), pick `marketingStyle: \"editorial-chromatic\"` or `\"warm-analog-film\"` to trigger the Seedream archive pipeline, and provide a full `compose` block with `headline` + `accent` so the italic-serif word renders correctly. Skip `compose` and rely on `autoCompose:true` for quick drops.",
           requestBody: {
             required: true,
-            content: { "application/json": { schema: { $ref: "#/components/schemas/SlideInput" } } },
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/SlideInput" },
+                examples: {
+                  archiveHero: {
+                    summary: "Archive-grade hero (matches IMG_7270 woman-portrait tile)",
+                    value: {
+                      prompt:
+                        "Sculptural editorial portrait of a young woman in profile, eyes closed, bathed in painterly chromatic light — a soft gradient of peach, lavender and cream washes across her face like a James Turrell installation. Pale concrete backdrop, naturally quiet upper-left from the wall itself, shallow depth of field, soft skin texture, fashion editorial in the style of Pieter Hugo meets Tim Walker.",
+                      role: "Hero",
+                      roleDescription: "We train ambitious people to build with AI",
+                      marketingStyle: "editorial-chromatic",
+                      aspect: "4:5",
+                      compose: {
+                        template: "hero_light",
+                        copy: {
+                          brandLead: "the/",
+                          brandLabel: "AI INTERNSHIP",
+                          eyebrow: "TRAINING THE AI-NATIVE WORKFORCE",
+                          headline: "We train ambitious people\nto build with AI.",
+                          accent: "with AI",
+                          sub: "Custom programs built around your stack, your goals, and your team.",
+                          footerUrl: "theaiinternship.com",
+                        },
+                      },
+                      renderPng: true,
+                    },
+                  },
+                  warmAnalogProblem: {
+                    summary: "Warm analog problem_dark (matches IMG_7267)",
+                    value: {
+                      prompt:
+                        "Shot on Kodak Portra 400 35mm film, warm golden hour sunlight streaking through dusty curtains, glowing amber haze, naturally dark upper third from shadow falloff, dreamy shallow depth of field, in the style of Petra Collins meets Wes Anderson.",
+                      marketingStyle: "warm-analog-film",
+                      aspect: "4:5",
+                      compose: {
+                        template: "problem_dark",
+                        copy: {
+                          eyebrow: "THE PROBLEM",
+                          headline: "Most teams are stuck\ntalking about AI.",
+                          accent: "talking",
+                          sub: "We get them shipping in weeks, not quarters.",
+                          footerUrl: "theaiinternship.com",
+                        },
+                      },
+                    },
+                  },
+                  storyCover: {
+                    summary: "9:16 story cover gradient (matches IMG_7268)",
+                    value: {
+                      prompt:
+                        "Vertical abstract photograph: a smooth color-field gradient flowing from deep indigo at top through electric magenta to warm amber at bottom, with subtle film-grain and a single bright lens flare halfway down, in the style of Rothko meets modern editorial cover.",
+                      marketingStyle: "editorial-chromatic",
+                      aspect: "9:16",
+                      compose: {
+                        template: "story_dark",
+                        copy: {
+                          eyebrow: "NOW ENROLLING",
+                          headline: "We train the humans\nbehind the AI.",
+                          accent: "humans",
+                          ctaLabel: "theaiinternship.com",
+                          footerUrl: "theaiinternship.com",
+                        },
+                      },
+                    },
+                  },
+                  recomposeOverExistingImage: {
+                    summary: "Skip AI — overlay text on a bg you already have",
+                    value: {
+                      bgImageUrl: "https://example.com/your-bg.jpg",
+                      aspect: "4:5",
+                      compose: {
+                        template: "hero_light",
+                        copy: { headline: "Hello", accent: "Hello", footerUrl: "theaiinternship.com" },
+                      },
+                    },
+                  },
+                },
+              },
+            },
           },
           responses: {
             "200": { description: "Generated", content: { "application/json": { schema: { $ref: "#/components/schemas/GenerateResponse" } } } },
