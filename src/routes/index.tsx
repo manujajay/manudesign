@@ -112,6 +112,61 @@ function Page() {
 
 type Tab = "composer" | "canvas" | "history";
 
+function Walkthrough() {
+  const [dismissed, setDismissed] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return localStorage.getItem("studio-walkthrough-dismissed") === "1";
+  });
+  if (dismissed) return null;
+  const steps = [
+    {
+      n: 1,
+      title: "Pick a slide on the left",
+      body: "Each row is one image. Drag to reorder, click to edit.",
+    },
+    {
+      n: 2,
+      title: "Write your subject + pick a style",
+      body: "Subject = what's in the shot. Style = the visual vibe (Hormozi, Apple, MrBeast…). Click a thumbnail to see the look.",
+    },
+    {
+      n: 3,
+      title: "Generate + add overlay text",
+      body: "Hit Generate. Then turn on Text overlay below the canvas to bake in a headline. Export PNG when done.",
+    },
+  ];
+  return (
+    <div className="mb-5 rounded-xl border border-[#c9b8ff]/30 bg-[#c9b8ff]/[0.04] p-4 relative">
+      <button
+        onClick={() => {
+          localStorage.setItem("studio-walkthrough-dismissed", "1");
+          setDismissed(true);
+        }}
+        className="absolute top-2 right-2 text-white/40 hover:text-white text-sm w-6 h-6 grid place-items-center rounded hover:bg-white/10"
+        aria-label="Dismiss"
+      >
+        ✕
+      </button>
+      <p className="text-[10px] uppercase tracking-[0.22em] text-[#c9b8ff] mb-3">
+        How this works
+      </p>
+      <div className="grid sm:grid-cols-3 gap-4">
+        {steps.map((s) => (
+          <div key={s.n} className="flex gap-3">
+            <span className="flex-shrink-0 w-6 h-6 rounded-full bg-[#c9b8ff] text-[#0d0a1f] text-xs font-bold grid place-items-center">
+              {s.n}
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-white">{s.title}</p>
+              <p className="text-xs text-white/55 leading-relaxed mt-0.5">{s.body}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Studio() {
   const [slides, setSlides] = useState<SlideSpec[]>(() => [
     newSlideSpec({ role: "Hero", prompt: "mobile editing club kickoff", aspect: "16:9" }),
