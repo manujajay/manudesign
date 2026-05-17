@@ -338,7 +338,10 @@ for ID in 01_hero 02_problem 04_modules 05_cta 08_story_hero 09_story_course; do
 done`}</Pre>
         </section>
 
+        <section className="space-y-3 border-t border-border pt-8">
+          <h2 className="text-xl font-semibold">Recipes</h2>
 
+          <h3 className="text-sm font-semibold">Generate a video</h3>
           <Pre>{`curl -X POST ${BASE}/api/public/generate \\
   -H "Authorization: Bearer $MAVEY_API_KEY" \\
   -H "Content-Type: application/json" \\
