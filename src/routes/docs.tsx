@@ -608,6 +608,137 @@ Content-Type: application/json`}</Pre>
         </section>
 
         <section className="space-y-4 border-t border-border pt-8">
+          <h2 className="text-xl font-semibold">How to use typography presets</h2>
+          <p className="text-sm text-muted-foreground">
+            <code>GET /api/public/presets</code> is the single source of truth
+            for the typography (padding, headline/sub size ranges, max lines,
+            fonts) that the renderer's auto-fit pass will actually apply. Use
+            it to pick a layout, paste the sample copy, and ship consistent
+            overlays without trial-and-error sizing.
+          </p>
+
+          <div className="rounded-md border border-border bg-card/40 p-3 text-sm">
+            <p className="font-medium">Recommended workflow</p>
+            <ol className="mt-2 list-decimal space-y-1 pl-5 text-xs text-muted-foreground">
+              <li>
+                <code>GET /api/public/presets</code> → read{" "}
+                <code>layoutPresets[]</code> (single slides) and{" "}
+                <code>carouselPresets[]</code> (multi-slide sequences).
+              </li>
+              <li>
+                Pick a <code>layoutPreset.id</code> matching your slot
+                (hero, story, quote, LinkedIn wide…). It tells you the
+                <code> template</code>, <code>aspect</code>,{" "}
+                <code>canvas</code>, and the <code>typography</code> block
+                (<code>baseHeadPx → minHeadPx</code>, <code>headMaxLines</code>,
+                etc.) the auto-fit pass will use.
+              </li>
+              <li>
+                Replace <code>sampleCopy</code> fields with your own
+                (<code>headline</code>, <code>eyebrow</code>, <code>sub</code>,{" "}
+                <code>cta</code>, <code>footerUrl</code>) — keep them within
+                the per-line / max-line budgets shown below so no shrinking
+                or truncation happens.
+              </li>
+              <li>
+                POST the preset body to <code>/api/public/generate</code>
+                (single) or pick a <code>carouselPreset</code> and POST its
+                pre-built <code>body</code> to{" "}
+                <code>/api/public/carousel</code> (multi-slide).
+              </li>
+              <li>
+                Inspect <code>composed.layoutFit</code> in the response —{" "}
+                <code>adjustments</code> lists any shrink/truncate the fitter
+                applied. If you see them, shorten copy or pick a roomier
+                preset.
+              </li>
+            </ol>
+          </div>
+
+          <div className="rounded-md border border-border bg-card/40 p-3 text-sm">
+            <p className="font-medium">How carousel presets map to templates &amp; aspects</p>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Each <code>carouselPreset</code> defines shared{" "}
+              <code>defaults</code> (a single <code>aspect</code>,{" "}
+              <code>role</code>, <code>stylePreset</code>,{" "}
+              <code>marketingStyle</code>) applied to every slide, plus an
+              ordered <code>slides[]</code> array. Every slide references a{" "}
+              <code>layoutPreset.id</code> — so the carousel is literally a
+              sequence of layout presets sharing one aesthetic. The{" "}
+              <code>buildCarouselBody()</code> output you see below is the
+              expansion: top-level shared fields + a <code>slides[]</code> array
+              where each slide carries its own <code>template</code> +{" "}
+              <code>copy</code> resolved from its layout preset.
+            </p>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Rule of thumb: all slides in a carousel share one{" "}
+              <code>aspect</code> (e.g. <code>9:16</code> for story sequences,
+              <code> 4:5</code> for feed/LinkedIn). The preset names encode
+              this — <code>story-vertical-3</code> chains 9:16 story templates,
+              <code> linkedin-pitch-5</code> chains 4:5 wide templates. Don't
+              mix aspects across slides; pick a different carousel preset
+              instead.
+            </p>
+          </div>
+
+          <div className="rounded-md border border-border bg-card/40 p-3 text-sm">
+            <p className="font-medium">Per-template copy budgets (at a glance)</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Stay under these limits to avoid auto-shrink / truncation. Full
+              numbers per preset are in the list below and in{" "}
+              <code>GET /api/public/presets</code>.
+            </p>
+            <div className="mt-2 overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="text-muted-foreground">
+                  <tr>
+                    <th className="py-1 pr-3">preset</th>
+                    <th className="py-1 pr-3">aspect</th>
+                    <th className="py-1 pr-3">headline (px → min · max lines)</th>
+                    <th className="py-1 pr-3">sub (px → min · max lines)</th>
+                    <th className="py-1 pr-3">pad</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {LAYOUT_PRESETS.map((p) => (
+                    <tr key={p.id} className="border-t border-border/60">
+                      <td className="py-1 pr-3 font-mono">{p.id}</td>
+                      <td className="py-1 pr-3">{p.aspect}</td>
+                      <td className="py-1 pr-3">
+                        {p.typography.baseHeadPx}→{p.typography.minHeadPx} · {p.typography.headMaxLines}
+                      </td>
+                      <td className="py-1 pr-3">
+                        {p.typography.baseSubPx}→{p.typography.minSubPx} · {p.typography.maxSubLines}
+                      </td>
+                      <td className="py-1 pr-3">{p.typography.pad}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <Pre>{`# 1. discover presets
+curl -s ${BASE}/api/public/presets | jq '.layoutPresets[].id, .carouselPresets[].id'
+
+# 2. single slide — use a layout preset
+curl -X POST ${BASE}/api/public/generate \\
+  -H "Authorization: Bearer $MANU_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d "$(curl -s ${BASE}/api/public/presets \\
+        | jq '.layoutPresets[] | select(.id=="hero-square") |
+              {role:"Hero", aspect:.aspect, renderPng:true,
+               compose:{template:.template, copy:.sampleCopy}}')"
+
+# 3. multi-slide — every carousel preset ships a ready-to-POST body
+curl -X POST ${BASE}/api/public/carousel \\
+  -H "Authorization: Bearer $MANU_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d "$(curl -s ${BASE}/api/public/presets \\
+        | jq '.carouselPresets[] | select(.id=="linkedin-pitch-5") | .body')"`}</Pre>
+        </section>
+
+        <section className="space-y-4 border-t border-border pt-8">
           <h2 className="text-xl font-semibold">Layout presets (per-template typography)</h2>
           <p className="text-sm text-muted-foreground">
             Each preset bundles a <code>template</code> + <code>aspect</code> + the exact
