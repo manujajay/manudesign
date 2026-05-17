@@ -719,22 +719,22 @@ Content-Type: application/json`}</Pre>
           </div>
 
           <Pre>{`# 1. discover presets
-curl -s ${"`${BASE}`"}/api/public/presets | jq '.layoutPresets[].id, .carouselPresets[].id'
+curl -s ${BASE}/api/public/presets | jq '.layoutPresets[].id, .carouselPresets[].id'
 
 # 2. single slide — use a layout preset
-curl -X POST ${"`${BASE}`"}/api/public/generate \\
+curl -X POST ${BASE}/api/public/generate \\
   -H "Authorization: Bearer $MANU_API_KEY" \\
   -H "Content-Type: application/json" \\
-  -d "$(curl -s ${"`${BASE}`"}/api/public/presets \\
+  -d "$(curl -s ${BASE}/api/public/presets \\
         | jq '.layoutPresets[] | select(.id=="hero-square") |
               {role:"Hero", aspect:.aspect, renderPng:true,
                compose:{template:.template, copy:.sampleCopy}}')"
 
 # 3. multi-slide — every carousel preset ships a ready-to-POST body
-curl -X POST ${"`${BASE}`"}/api/public/carousel \\
+curl -X POST ${BASE}/api/public/carousel \\
   -H "Authorization: Bearer $MANU_API_KEY" \\
   -H "Content-Type: application/json" \\
-  -d "$(curl -s ${"`${BASE}`"}/api/public/presets \\
+  -d "$(curl -s ${BASE}/api/public/presets \\
         | jq '.carouselPresets[] | select(.id=="linkedin-pitch-5") | .body')"`}</Pre>
         </section>
 
