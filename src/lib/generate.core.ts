@@ -68,6 +68,14 @@ export const SlideInputSchema = z.object({
   // Render the composed slide to PNG server-side and return it as a base64
   // data URL on `composed.pngDataUrl`. SVG is always included regardless.
   renderPng: z.boolean().default(false),
+  // When true, the response includes a `debug` object with the resolved
+  // provider/model, the composed prompt, the per-template typography hint,
+  // and (when compose is present) the full QA analysis for the request.
+  debug: z.boolean().default(false),
+  // Generate N image variants in parallel and auto-pick the best one based on
+  // composition QA (fewest errors → fewest warnings → headline fit). All
+  // variants are returned on `variants` so the caller can override.
+  bestOf: z.number().int().min(1).max(4).default(1),
 }).refine((d) => d.bgImageUrl || d.prompt, {
   message: "Either prompt or bgImageUrl is required",
   path: ["prompt"],
