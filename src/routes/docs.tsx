@@ -169,16 +169,51 @@ function DocsPage() {
           <h2 className="text-xl font-semibold">Endpoint map</h2>
           <Pre>{`GET   /api/public/discover         # public — one-shot agent tour: every style, template, archive id, example payload
 GET   /api/public/health           # public — provider + font status
+GET   /api/public/openapi.json     # public — OpenAPI 3.1 spec (Postman / LLM tools)
+GET   /api/public/docs             # public — Swagger UI for the spec above
 GET   /api/public/templates        # public — list compose templates + sample copy
 GET   /api/public/archive          # public — every archive asset + ready-to-POST body
 GET   /api/public/archive?id=…     # public — single archive item
+GET   /api/public/jobs/{id}        # auth — fetch the persisted result of any prior run (every POST returns a jobId)
 POST  /api/public/upload           # auth — upload a reference/background image, get a public URL
 POST  /api/public/variants         # auth — expand a seed prompt into N prompts
-POST  /api/public/generate         # auth — full generation (AI image/video + compose). Supports debug + bestOf
+POST  /api/public/generate         # auth — full generation (AI image/video + compose). Supports debug + bestOf + referenceImages
 POST  /api/public/carousel         # auth — generate a multi-slide carousel in one call
 POST  /api/public/recompose        # auth — text-only edit over an existing image (no AI spend)
 POST  /api/public/replicate        # auth — clone an archive item + apply overrides + run
 POST  /api/public/qa               # auth — structural QA of a composition (fonts, fit, accent)`}</Pre>
+
+          <div className="mt-6 space-y-3 rounded-md border border-primary/30 bg-primary/5 p-4">
+            <h3 className="text-sm font-semibold">Reference images (multimodal)</h3>
+            <p className="text-xs text-muted-foreground">
+              Pass <code>referenceImages: [url, …]</code> on <code>/generate</code> or per-slide on <code>/carousel</code> (max 6).
+              Gemini sends them as <code>image_url</code> parts in the multimodal user message; Seedream auto-switches to
+              the <code>seedream/v4/edit</code> image-to-image model. Use this when forwarding a WhatsApp photo + prompt
+              from Hermes — the photo becomes the visual reference and the prompt drives the styling.
+            </p>
+            <Pre>{`POST /api/public/generate
+{
+  "prompt": "make this person into an editorial hero portrait, period film, dusk light",
+  "referenceImages": ["https://…/whatsapp-photo.jpg"],
+  "marketingStyle": "warm-analog-film",
+  "compose": { "template": "hero_light", "copy": { "headline": "Built different." } }
+}`}</Pre>
+          </div>
+
+          <div className="mt-6 space-y-3 rounded-md border border-primary/30 bg-primary/5 p-4">
+            <h3 className="text-sm font-semibold">Async job tracking</h3>
+            <p className="text-xs text-muted-foreground">
+              Every successful POST to <code>/generate</code>, <code>/carousel</code>, and <code>/replicate</code> writes a
+              row to a persistent jobs store and returns <code>jobId</code> in the response. Fetch the full result
+              again later (share with a teammate, hand off to a chat bot, retry queue) via{" "}
+              <code>GET /api/public/jobs/{`{id}`}</code> — no need to re-run the model.
+            </p>
+            <Pre>{`GET /api/public/jobs/9f1c…  →  { ok: true, job: {
+  id, kind: "generate", status: "succeeded",
+  progress: 100, result: { … same shape as /generate … },
+  total_ms, created_at, finished_at
+} }`}</Pre>
+          </div>
 
           <div className="mt-6 space-y-3 rounded-md border border-primary/30 bg-primary/5 p-4">
             <h3 className="text-sm font-semibold">Debug mode</h3>
