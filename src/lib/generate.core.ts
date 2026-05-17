@@ -165,19 +165,29 @@ async function generateFalImage(
   aspect: (typeof ASPECTS)[number],
   model: string,
   negativePrompt?: string,
+  referenceImages?: string[],
 ) {
   const key = process.env.FAL_KEY;
   if (!key) throw new Error("Missing FAL_KEY");
-  const res = await fetch(`https://fal.run/${model}`, {
+  // When reference images are present and caller didn't explicitly pick an
+  // edit model, switch to seedream v4 edit (image-to-image).
+  const hasRefs = !!(referenceImages && referenceImages.length);
+  const effectiveModel =
+    hasRefs && model === "fal-ai/bytedance/seedream/v4/text-to-image"
+      ? "fal-ai/bytedance/seedream/v4/edit"
+      : model;
+  const body: Record<string, unknown> = {
+    prompt,
+    image_size: FAL_IMAGE_SIZE[aspect],
+    num_images: 1,
+    enable_safety_checker: true,
+    ...(negativePrompt ? { negative_prompt: negativePrompt } : {}),
+    ...(hasRefs ? { image_urls: referenceImages } : {}),
+  };
+  const res = await fetch(`https://fal.run/${effectiveModel}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Key ${key}` },
-    body: JSON.stringify({
-      prompt,
-      image_size: FAL_IMAGE_SIZE[aspect],
-      num_images: 1,
-      enable_safety_checker: true,
-      ...(negativePrompt ? { negative_prompt: negativePrompt } : {}),
-    }),
+    body: JSON.stringify(body),
   });
   if (!res.ok) {
     const text = await res.text();
