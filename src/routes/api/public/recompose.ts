@@ -36,12 +36,27 @@ export const Route = createFileRoute("/api/public/recompose")({
     handlers: {
       OPTIONS: async () => new Response(null, { status: 204, headers: CORS }),
       POST: async ({ request }) => {
+        const meta = extractRequestMeta(request);
         const auth = checkAuth(request);
         if (auth) return auth;
         let body: unknown;
-        try { body = await request.json(); } catch { return json(400, { error: "Invalid JSON body" }); }
+        try { body = await request.json(); } catch {
+          await logGeneration({
+            source: "mavey-api-recompose", endpoint: "/api/public/recompose",
+            input: {}, status: "error", statusCode: 400, error: "Invalid JSON body", ...meta,
+          });
+          return json(400, { error: "Invalid JSON body" });
+        }
         const parsed = Body.safeParse(body);
-        if (!parsed.success) return json(422, { error: "Validation failed", issues: parsed.error.issues });
+        if (!parsed.success) {
+          await logGeneration({
+            source: "mavey-api-recompose", endpoint: "/api/public/recompose",
+            input: {}, status: "error", statusCode: 422,
+            error: `Validation failed: ${parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`,
+            requestPayload: body, ...meta,
+          });
+          return json(422, { error: "Validation failed", issues: parsed.error.issues });
+        }
 
         const started = Date.now();
         try {
@@ -57,14 +72,28 @@ export const Route = createFileRoute("/api/public/recompose")({
             const b64 = typeof btoa === "function" ? btoa(bin) : Buffer.from(png).toString("base64");
             pngDataUrl = `data:image/png;base64,${b64}`;
           }
+          const totalMs = Date.now() - started;
           await logGeneration({
-            source: "mavey-api-recompose",
+            source: "mavey-api-recompose", endpoint: "/api/public/recompose",
             input: { compose: parsed.data.compose, bgImageUrl: parsed.data.bgImageUrl, aspect: parsed.data.aspect },
-            status: "ok",
-            totalMs: Date.now() - started,
+            status: "ok", statusCode: 200,
+            totalMs,
             mediaUrl: parsed.data.bgImageUrl,
-            provider: "bg-passthrough",
-            model: "n/a",
+            provider: "bg-passthrough", model: "n/a",
+            requestPayload: body,
+            artifact: {
+              media: parsed.data.bgImageUrl,
+              aspect: parsed.data.aspect,
+              composed: {
+                template: parsed.data.compose.template,
+                svgBytes: out.svg.length,
+                pngBytes: pngDataUrl?.length ?? 0,
+                hasSvg: true,
+                hasPng: !!pngDataUrl,
+              },
+              timing: { totalMs },
+            },
+            ...meta,
           });
           return json(200, {
             ok: true,
@@ -76,10 +105,17 @@ export const Route = createFileRoute("/api/public/recompose")({
               dataUrl: out.dataUrl,
               pngDataUrl,
             },
-            timing: { totalMs: Date.now() - started },
+            timing: { totalMs },
           });
         } catch (err) {
           const message = err instanceof Error ? err.message : "Recompose failed";
+          await logGeneration({
+            source: "mavey-api-recompose", endpoint: "/api/public/recompose",
+            input: { compose: parsed.data.compose, bgImageUrl: parsed.data.bgImageUrl, aspect: parsed.data.aspect },
+            status: "error", statusCode: 500,
+            error: message, totalMs: Date.now() - started,
+            requestPayload: body, ...meta,
+          });
           return json(500, { ok: false, error: message });
         }
       },
