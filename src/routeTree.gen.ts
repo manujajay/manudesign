@@ -25,6 +25,7 @@ import { Route as ApiPublicGenerateRouteImport } from './routes/api/public/gener
 import { Route as ApiPublicDiscoverRouteImport } from './routes/api/public/discover'
 import { Route as ApiPublicCarouselRouteImport } from './routes/api/public/carousel'
 import { Route as ApiPublicArchiveRouteImport } from './routes/api/public/archive'
+import { Route as ApiPublicJobsIdRouteImport } from './routes/api/public/jobs.$id'
 
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
@@ -105,6 +106,11 @@ const ApiPublicArchiveRoute = ApiPublicArchiveRouteImport.update({
   path: '/api/public/archive',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicJobsIdRoute = ApiPublicJobsIdRouteImport.update({
+  id: '/api/public/jobs/$id',
+  path: '/api/public/jobs/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -122,6 +128,7 @@ export interface FileRoutesByFullPath {
   '/api/public/templates': typeof ApiPublicTemplatesRoute
   '/api/public/upload': typeof ApiPublicUploadRoute
   '/api/public/variants': typeof ApiPublicVariantsRoute
+  '/api/public/jobs/$id': typeof ApiPublicJobsIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -139,6 +146,7 @@ export interface FileRoutesByTo {
   '/api/public/templates': typeof ApiPublicTemplatesRoute
   '/api/public/upload': typeof ApiPublicUploadRoute
   '/api/public/variants': typeof ApiPublicVariantsRoute
+  '/api/public/jobs/$id': typeof ApiPublicJobsIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -158,6 +166,7 @@ export interface FileRoutesById {
   '/api/public/templates': typeof ApiPublicTemplatesRoute
   '/api/public/upload': typeof ApiPublicUploadRoute
   '/api/public/variants': typeof ApiPublicVariantsRoute
+  '/api/public/jobs/$id': typeof ApiPublicJobsIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -177,6 +186,7 @@ export interface FileRouteTypes {
     | '/api/public/templates'
     | '/api/public/upload'
     | '/api/public/variants'
+    | '/api/public/jobs/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -194,6 +204,7 @@ export interface FileRouteTypes {
     | '/api/public/templates'
     | '/api/public/upload'
     | '/api/public/variants'
+    | '/api/public/jobs/$id'
   id:
     | '__root__'
     | '/'
@@ -212,6 +223,7 @@ export interface FileRouteTypes {
     | '/api/public/templates'
     | '/api/public/upload'
     | '/api/public/variants'
+    | '/api/public/jobs/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -230,6 +242,7 @@ export interface RootRouteChildren {
   ApiPublicTemplatesRoute: typeof ApiPublicTemplatesRoute
   ApiPublicUploadRoute: typeof ApiPublicUploadRoute
   ApiPublicVariantsRoute: typeof ApiPublicVariantsRoute
+  ApiPublicJobsIdRoute: typeof ApiPublicJobsIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -346,6 +359,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicArchiveRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/$id': {
+      id: '/api/public/jobs/$id'
+      path: '/api/public/jobs/$id'
+      fullPath: '/api/public/jobs/$id'
+      preLoaderRoute: typeof ApiPublicJobsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -377,7 +397,18 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicTemplatesRoute: ApiPublicTemplatesRoute,
   ApiPublicUploadRoute: ApiPublicUploadRoute,
   ApiPublicVariantsRoute: ApiPublicVariantsRoute,
+  ApiPublicJobsIdRoute: ApiPublicJobsIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
