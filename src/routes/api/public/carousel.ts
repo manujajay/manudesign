@@ -97,6 +97,7 @@ export const Route = createFileRoute("/api/public/carousel")({
           const slideInput = SlideInputSchema.parse({
             prompt: s.prompt ?? cfg.prompt,
             bgImageUrl: s.bgImageUrl,
+            referenceImages: s.referenceImages ?? cfg.referenceImages,
             role: cfg.role,
             roleDescription: cfg.roleDescription,
             stylePreset: cfg.stylePreset,
@@ -107,7 +108,6 @@ export const Route = createFileRoute("/api/public/carousel")({
             renderPng: cfg.renderPng,
             bestOf: s.bestOf ?? cfg.bestOf,
             debug: cfg.debug,
-            // Suppress per-slide zips — we build one combined archive below.
             bundleZip: false,
             compose: s.compose,
           });
