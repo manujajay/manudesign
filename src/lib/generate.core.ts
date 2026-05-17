@@ -486,6 +486,7 @@ export async function runSlideGeneration(data: SlideInput) {
       dataUrl: v.composedDataUrl,
     })),
     chosenVariantIndex: best.index,
+    archive,
     settings: {
       input: data,
       resolved: {
