@@ -17,6 +17,12 @@ export const COMPOSE_TEMPLATES = [
   "cta_light",
   "story_dark",
   "story_light",
+  // Archive-era composers — restored so every asset in src/data/assets.json
+  // can be replicated 1:1 via POST /api/public/generate or /replicate.
+  "stat_card",
+  "trusted_by",
+  "quote_card",
+  "linkedin_wide",
 ] as const;
 export type ComposeTemplate = (typeof COMPOSE_TEMPLATES)[number];
 
