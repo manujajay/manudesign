@@ -14,6 +14,7 @@ import {
   composeFromImageUrl,
   type ComposeInput,
 } from "./composers";
+import type { AutoComposeTrace } from "./generate.core";
 import { getJob } from "./jobs.server";
 
 const InputSchema = z.object({
