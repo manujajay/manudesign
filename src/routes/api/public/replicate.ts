@@ -61,7 +61,13 @@ function baseBodyFor(id: string): any | null {
       marketingStyle: b.id === "editorial_chromatic" ? "editorial-chromatic" : "warm-analog-film",
       aspect: aspectOf(a),
       provider: "fal-seedream",
-      model: b.model ?? "fal-ai/bytedance/seedream/v4/text-to-image",
+      // Only honor batch.model when it looks like a real FAL slug (contains "/"
+      // and no whitespace). Some batches store a human-readable label
+      // (e.g. "google/imagen + bytedance seedream …") which caused FAL 404s.
+      model:
+        typeof b.model === "string" && b.model.includes("/") && !/\s/.test(b.model)
+          ? b.model
+          : "fal-ai/bytedance/seedream/v4/text-to-image",
       mediaType: "image",
       renderPng: true,
       compose: {
@@ -95,6 +101,10 @@ const Body = z.object({
     provider: z.enum(["fal-seedream", "lovable-gemini"]).optional(),
     model: z.string().optional(),
     renderPng: z.boolean().optional(),
+    // Set true to skip the compose/text-overlay layer entirely and return the
+    // raw generated image. Useful when the brand accents (e.g. periwinkle in
+    // the editorial set) clash with the requested aesthetic.
+    noCompose: z.boolean().optional(),
     compose: z.object({
       template: z.string().optional(),
       copy: z.record(z.string(), z.any()).optional(),
@@ -119,8 +129,11 @@ export const Route = createFileRoute("/api/public/replicate")({
 
         // Merge: deep-merge compose.copy, shallow-merge everything else.
         const o = parsed.data.overrides;
-        const merged: any = { ...base, ...o };
-        if (o.compose) {
+        const { noCompose, ...rest } = o;
+        const merged: any = { ...base, ...rest };
+        if (noCompose) {
+          delete merged.compose;
+        } else if (o.compose) {
           merged.compose = {
             template: o.compose.template ?? base.compose.template,
             copy: { ...base.compose.copy, ...(o.compose.copy ?? {}) },
