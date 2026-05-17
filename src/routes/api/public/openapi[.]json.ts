@@ -257,6 +257,7 @@ function buildSpec(origin: string) {
       },
       "/api/public/generate": {
         post: {
+          tags: ["Generate"],
           summary: "Generate a single slide (with optional text composition + reference images)",
           description:
             "Recommended archive-grade payload: pass a rich subject `prompt` (1–3 sentences of art direction in the style of the archive — subject, lens/lighting, named photographers, color palette, where the natural negative space lives), pick `marketingStyle: \"editorial-chromatic\"` or `\"warm-analog-film\"` to trigger the Seedream archive pipeline, and provide a full `compose` block with `headline` + `accent` so the italic-serif word renders correctly. Skip `compose` and rely on `autoCompose:true` for quick drops.",
