@@ -354,6 +354,7 @@ function buildSpec(origin: string) {
       },
       "/api/public/carousel": {
         post: {
+          tags: ["Generate"],
           summary: "Generate a multi-slide carousel in one call",
           requestBody: {
             required: true,
@@ -401,7 +402,9 @@ function buildSpec(origin: string) {
       },
       "/api/public/replicate": {
         post: {
+          tags: ["Generate"],
           summary: "Replicate an archive asset with overrides",
+          security: [],
           requestBody: {
             required: true,
             content: {
@@ -443,6 +446,7 @@ function buildSpec(origin: string) {
       },
       "/api/public/recompose": {
         post: {
+          tags: ["Edit"],
           summary: "Update text only — re-render the composed SVG/PNG over an existing background",
           description:
             "Two modes:\n\n1) **By jobId (recommended)** — pass `jobId` from a prior /generate or /replicate response plus a partial `copyPatch`. The server reuses the original bg image, template, aspect, and copy, and only overrides the fields you supply. Zero AI spend.\n\n2) **Manual** — pass `bgImageUrl`, `aspect`, and a full `compose` block.",
@@ -483,24 +487,28 @@ function buildSpec(origin: string) {
       },
       "/api/public/variants": {
         post: {
+          tags: ["Utilities"],
           summary: "Generate prompt + copy variants for A/B testing",
           responses: { "200": { description: "OK" } },
         },
       },
       "/api/public/upload": {
         post: {
+          tags: ["Utilities"],
           summary: "Upload a reference image and get back a public URL",
           responses: { "200": { description: "OK" } },
         },
       },
       "/api/public/qa": {
         post: {
+          tags: ["Utilities"],
           summary: "Run composition QA on a copy payload without generating",
           responses: { "200": { description: "OK" } },
         },
       },
       "/api/public/preview": {
         get: {
+          tags: ["Preview"],
           summary: "Resolve the ready-to-POST generate or carousel body for an archiveId/batchId (no AI spend)",
           security: [],
           parameters: [
