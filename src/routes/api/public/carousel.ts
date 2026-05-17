@@ -124,6 +124,48 @@ export const Route = createFileRoute("/api/public/carousel")({
           }
         }
 
+        // Build one combined ZIP across all successful slides.
+        let archive: { url: string; path: string; bucket: string; size: number; fileCount: number } | null = null;
+        if (cfg.bundleZip) {
+          try {
+            const slideAssets = results
+              .map((r, idx) => {
+                const rec = r as { ok: boolean; composed?: { pngDataUrl?: string | null; svg?: string | null; template?: string; copy?: unknown }; media?: string };
+                if (!rec.ok) return null;
+                const pad = String(idx + 1).padStart(2, "0");
+                return {
+                  slug: `slide-${pad}`,
+                  pngDataUrl: rec.composed?.pngDataUrl ?? null,
+                  sourceMediaUrl: rec.media ?? null,
+                  svg: rec.composed?.svg ?? null,
+                  manifest: {
+                    index: idx,
+                    template: rec.composed?.template ?? null,
+                    copy: rec.composed?.copy ?? null,
+                  },
+                };
+              })
+              .filter((x): x is NonNullable<typeof x> => !!x);
+            if (slideAssets.length > 0) {
+              archive = await bundleAndUpload(
+                slideAssets,
+                {
+                  generatedAt: new Date().toISOString(),
+                  slideCount: cfg.slides.length,
+                  marketingStyle: cfg.marketingStyle,
+                  stylePreset: cfg.stylePreset,
+                  aspect: cfg.aspect,
+                  role: cfg.role,
+                },
+                { prefix: "bundles/carousel", filename: `carousel-${cfg.marketingStyle}.zip` },
+              );
+            }
+          } catch (err) {
+            // Non-fatal — slides are still returned individually.
+            console.error("[carousel] bundle failed", err);
+          }
+        }
+
         const totalMs = Date.now() - started;
         const statusCode = 200;
         await logGeneration({
