@@ -1138,3 +1138,168 @@ function Endpoint({
     </section>
   );
 }
+
+// --- One-click example payloads -------------------------------------------
+// For every compose template, pick the canonical archive entry (preferring the
+// editorial_chromatic batch) and render copy-paste JSON bodies for both
+// /generate (full archive recipe) and /replicate (one-line clone by archiveId).
+function aspectFor(w: number, h: number): string {
+  if (w === 1080 && h === 1350) return "4:5";
+  if (w === h) return "1:1";
+  if (w === 1080 && h === 1920) return "9:16";
+  if (w > h) return "16:9";
+  return "4:5";
+}
+
+const ACCENT_BY_ARCHIVE_ID: Record<string, string | undefined> = {
+  "01_hero": "with AI",
+  "02_problem": "talking",
+  "03_stat": "10K+",
+  "04_modules": "your stack",
+  "05_cta": "discovery",
+  "06_trusted": undefined,
+  "07_quote": "shipped",
+  "08_story_hero": "humans",
+  "09_story_course": "production-ready",
+  "10_linkedin": "weeks",
+};
+
+function pickArchiveForTemplate(t: string): any | null {
+  const batches = (assetsJson as any).batches as any[];
+  const preferred = batches.find((b) => b.id === "editorial_chromatic");
+  const order = preferred ? [preferred, ...batches.filter((b) => b !== preferred)] : batches;
+  for (const b of order) {
+    const hit = (b.assets as any[]).find((a) => a.composer === t);
+    if (hit) return { batch: b, asset: hit };
+  }
+  return null;
+}
+
+function buildGenerateBody(batch: any, a: any) {
+  const composer = a.composer as string;
+  const aspect = aspectFor(a.width, a.height);
+  const marketingStyle =
+    batch.id === "editorial_chromatic"
+      ? "editorial-chromatic"
+      : batch.id === "warm_analog_full" || batch.id?.startsWith("warm_analog")
+        ? "warm-analog-film"
+        : "editorial-chromatic";
+  const body: any = {
+    prompt: a.prompt ?? a.copy?.headline,
+    stylePreset: "editorial",
+    marketingStyle,
+    aspect,
+    provider: "fal-seedream",
+    model: batch.model ?? "fal-ai/bytedance/seedream/v4/text-to-image",
+    mediaType: "image",
+    renderPng: true,
+    bundleZip: true,
+    compose: {
+      template: composer,
+      copy: {
+        brandLead: "the/",
+        brandLabel: "AI INTERNSHIP",
+        eyebrow: a.copy?.eyebrow,
+        headline: a.copy?.headline,
+        accent: ACCENT_BY_ARCHIVE_ID[a.id],
+        sub: a.copy?.sub,
+        footerUrl: "theaiinternship.com",
+      },
+    },
+  };
+  if (composer === "cta_light" || composer === "story_dark" || composer === "story_light" || composer === "linkedin_wide") {
+    body.compose.copy.ctaLabel =
+      composer === "cta_light" ? "Book a discovery call" : composer === "linkedin_wide" ? "Apply now" : "Apply";
+  }
+  // Strip undefined keys for a tidy copy-paste.
+  for (const k of Object.keys(body.compose.copy)) {
+    if (body.compose.copy[k] === undefined) delete body.compose.copy[k];
+  }
+  return body;
+}
+
+function buildReplicateBody(a: any) {
+  return {
+    archiveId: a.id,
+    renderPng: true,
+    bundleZip: true,
+    // Optional overrides — leave empty to reproduce the archive 1:1.
+    overrides: {},
+  };
+}
+
+function CopyBlock({ label, json }: { label: string; json: unknown }) {
+  const [copied, setCopied] = useState(false);
+  const text = JSON.stringify(json, null, 2);
+  return (
+    <div>
+      <div className="mt-3 flex items-center justify-between">
+        <span className="text-xs font-semibold text-muted-foreground">{label}</span>
+        <button
+          type="button"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(text);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 1500);
+            } catch {
+              /* clipboard unavailable */
+            }
+          }}
+          className="rounded-md border border-border bg-background px-2 py-1 text-[11px] font-medium hover:bg-muted"
+        >
+          {copied ? "Copied ✓" : "Copy JSON"}
+        </button>
+      </div>
+      <Pre>{text}</Pre>
+    </div>
+  );
+}
+
+function TemplateExampleCard({ template }: { template: string }) {
+  const pick = pickArchiveForTemplate(template);
+  if (!pick) return null;
+  const { batch, asset } = pick;
+  const generateBody = buildGenerateBody(batch, asset);
+  const replicateBody = buildReplicateBody(asset);
+  return (
+    <div className="rounded-lg border border-border bg-muted/20 p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-sm font-semibold">
+          <code>{template}</code>{" "}
+          <span className="text-xs font-normal text-muted-foreground">
+            — archive: <code>{asset.id}</code> · {asset.width}×{asset.height}
+          </span>
+        </h3>
+        <span className="text-[11px] text-muted-foreground">batch: {batch.name}</span>
+      </div>
+      <p className="mt-1 text-xs text-muted-foreground">{COMPOSE_TEMPLATE_DESCRIPTIONS[template]}</p>
+      <CopyBlock label={`POST ${BASE}/api/public/generate`} json={generateBody} />
+      <CopyBlock label={`POST ${BASE}/api/public/replicate`} json={replicateBody} />
+    </div>
+  );
+}
+
+function TemplateExamplesSection() {
+  return (
+    <section className="space-y-4">
+      <div>
+        <h2 className="text-xl font-semibold">One-click example payloads</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Ready-to-POST JSON for every compose template, pre-filled with the original
+          archived settings (prompt, marketingStyle, model, copy). Each card has two bodies:
+          a full <code>/generate</code> payload (recreates the archive look from scratch,
+          spends model credits) and a <code>/replicate</code> payload (one-liner that
+          clones the archive item by id — pass <code>overrides</code> to tweak copy or
+          prompt). Click <strong>Copy JSON</strong>, paste into curl / Postman / your
+          agent's HTTP client, add your <code>Authorization: Bearer</code> header, and send.
+        </p>
+      </div>
+      <div className="grid gap-4">
+        {COMPOSE_TEMPLATES.map((t) => (
+          <TemplateExampleCard key={t} template={t} />
+        ))}
+      </div>
+    </section>
+  );
+}
