@@ -22,6 +22,7 @@ import { Route as ApiPublicTemplatesRouteImport } from './routes/api/public/temp
 import { Route as ApiPublicReplicateRouteImport } from './routes/api/public/replicate'
 import { Route as ApiPublicRecomposeRouteImport } from './routes/api/public/recompose'
 import { Route as ApiPublicQaRouteImport } from './routes/api/public/qa'
+import { Route as ApiPublicPreviewRouteImport } from './routes/api/public/preview'
 import { Route as ApiPublicPresetsRouteImport } from './routes/api/public/presets'
 import { Route as ApiPublicOpenapiDotjsonRouteImport } from './routes/api/public/openapi[.]json'
 import { Route as ApiPublicJobsRouteImport } from './routes/api/public/jobs'
@@ -31,6 +32,7 @@ import { Route as ApiPublicDocsRouteImport } from './routes/api/public/docs'
 import { Route as ApiPublicDiscoverRouteImport } from './routes/api/public/discover'
 import { Route as ApiPublicCarouselRouteImport } from './routes/api/public/carousel'
 import { Route as ApiPublicArchiveRouteImport } from './routes/api/public/archive'
+import { Route as ApiPublicWorkflowsCarouselFromArchiveRouteImport } from './routes/api/public/workflows.carousel-from-archive'
 import { Route as ApiPublicTemplatesHistoryRouteImport } from './routes/api/public/templates.history'
 import { Route as ApiPublicJobsIdRouteImport } from './routes/api/public/jobs.$id'
 
@@ -99,6 +101,11 @@ const ApiPublicQaRoute = ApiPublicQaRouteImport.update({
   path: '/api/public/qa',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicPreviewRoute = ApiPublicPreviewRouteImport.update({
+  id: '/api/public/preview',
+  path: '/api/public/preview',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicPresetsRoute = ApiPublicPresetsRouteImport.update({
   id: '/api/public/presets',
   path: '/api/public/presets',
@@ -144,6 +151,12 @@ const ApiPublicArchiveRoute = ApiPublicArchiveRouteImport.update({
   path: '/api/public/archive',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicWorkflowsCarouselFromArchiveRoute =
+  ApiPublicWorkflowsCarouselFromArchiveRouteImport.update({
+    id: '/api/public/workflows/carousel-from-archive',
+    path: '/api/public/workflows/carousel-from-archive',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicTemplatesHistoryRoute =
   ApiPublicTemplatesHistoryRouteImport.update({
     id: '/history',
@@ -172,6 +185,7 @@ export interface FileRoutesByFullPath {
   '/api/public/jobs': typeof ApiPublicJobsRouteWithChildren
   '/api/public/openapi.json': typeof ApiPublicOpenapiDotjsonRoute
   '/api/public/presets': typeof ApiPublicPresetsRoute
+  '/api/public/preview': typeof ApiPublicPreviewRoute
   '/api/public/qa': typeof ApiPublicQaRoute
   '/api/public/recompose': typeof ApiPublicRecomposeRoute
   '/api/public/replicate': typeof ApiPublicReplicateRoute
@@ -180,6 +194,7 @@ export interface FileRoutesByFullPath {
   '/api/public/variants': typeof ApiPublicVariantsRoute
   '/api/public/jobs/$id': typeof ApiPublicJobsIdRoute
   '/api/public/templates/history': typeof ApiPublicTemplatesHistoryRoute
+  '/api/public/workflows/carousel-from-archive': typeof ApiPublicWorkflowsCarouselFromArchiveRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -197,6 +212,7 @@ export interface FileRoutesByTo {
   '/api/public/jobs': typeof ApiPublicJobsRouteWithChildren
   '/api/public/openapi.json': typeof ApiPublicOpenapiDotjsonRoute
   '/api/public/presets': typeof ApiPublicPresetsRoute
+  '/api/public/preview': typeof ApiPublicPreviewRoute
   '/api/public/qa': typeof ApiPublicQaRoute
   '/api/public/recompose': typeof ApiPublicRecomposeRoute
   '/api/public/replicate': typeof ApiPublicReplicateRoute
@@ -205,6 +221,7 @@ export interface FileRoutesByTo {
   '/api/public/variants': typeof ApiPublicVariantsRoute
   '/api/public/jobs/$id': typeof ApiPublicJobsIdRoute
   '/api/public/templates/history': typeof ApiPublicTemplatesHistoryRoute
+  '/api/public/workflows/carousel-from-archive': typeof ApiPublicWorkflowsCarouselFromArchiveRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -224,6 +241,7 @@ export interface FileRoutesById {
   '/api/public/jobs': typeof ApiPublicJobsRouteWithChildren
   '/api/public/openapi.json': typeof ApiPublicOpenapiDotjsonRoute
   '/api/public/presets': typeof ApiPublicPresetsRoute
+  '/api/public/preview': typeof ApiPublicPreviewRoute
   '/api/public/qa': typeof ApiPublicQaRoute
   '/api/public/recompose': typeof ApiPublicRecomposeRoute
   '/api/public/replicate': typeof ApiPublicReplicateRoute
@@ -232,6 +250,7 @@ export interface FileRoutesById {
   '/api/public/variants': typeof ApiPublicVariantsRoute
   '/api/public/jobs/$id': typeof ApiPublicJobsIdRoute
   '/api/public/templates/history': typeof ApiPublicTemplatesHistoryRoute
+  '/api/public/workflows/carousel-from-archive': typeof ApiPublicWorkflowsCarouselFromArchiveRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -251,6 +270,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs'
     | '/api/public/openapi.json'
     | '/api/public/presets'
+    | '/api/public/preview'
     | '/api/public/qa'
     | '/api/public/recompose'
     | '/api/public/replicate'
@@ -259,6 +279,7 @@ export interface FileRouteTypes {
     | '/api/public/variants'
     | '/api/public/jobs/$id'
     | '/api/public/templates/history'
+    | '/api/public/workflows/carousel-from-archive'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -276,6 +297,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs'
     | '/api/public/openapi.json'
     | '/api/public/presets'
+    | '/api/public/preview'
     | '/api/public/qa'
     | '/api/public/recompose'
     | '/api/public/replicate'
@@ -284,6 +306,7 @@ export interface FileRouteTypes {
     | '/api/public/variants'
     | '/api/public/jobs/$id'
     | '/api/public/templates/history'
+    | '/api/public/workflows/carousel-from-archive'
   id:
     | '__root__'
     | '/'
@@ -302,6 +325,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs'
     | '/api/public/openapi.json'
     | '/api/public/presets'
+    | '/api/public/preview'
     | '/api/public/qa'
     | '/api/public/recompose'
     | '/api/public/replicate'
@@ -310,6 +334,7 @@ export interface FileRouteTypes {
     | '/api/public/variants'
     | '/api/public/jobs/$id'
     | '/api/public/templates/history'
+    | '/api/public/workflows/carousel-from-archive'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -327,12 +352,14 @@ export interface RootRouteChildren {
   ApiPublicJobsRoute: typeof ApiPublicJobsRouteWithChildren
   ApiPublicOpenapiDotjsonRoute: typeof ApiPublicOpenapiDotjsonRoute
   ApiPublicPresetsRoute: typeof ApiPublicPresetsRoute
+  ApiPublicPreviewRoute: typeof ApiPublicPreviewRoute
   ApiPublicQaRoute: typeof ApiPublicQaRoute
   ApiPublicRecomposeRoute: typeof ApiPublicRecomposeRoute
   ApiPublicReplicateRoute: typeof ApiPublicReplicateRoute
   ApiPublicTemplatesRoute: typeof ApiPublicTemplatesRouteWithChildren
   ApiPublicUploadRoute: typeof ApiPublicUploadRoute
   ApiPublicVariantsRoute: typeof ApiPublicVariantsRoute
+  ApiPublicWorkflowsCarouselFromArchiveRoute: typeof ApiPublicWorkflowsCarouselFromArchiveRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -428,6 +455,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicQaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/preview': {
+      id: '/api/public/preview'
+      path: '/api/public/preview'
+      fullPath: '/api/public/preview'
+      preLoaderRoute: typeof ApiPublicPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/presets': {
       id: '/api/public/presets'
       path: '/api/public/presets'
@@ -489,6 +523,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/archive'
       fullPath: '/api/public/archive'
       preLoaderRoute: typeof ApiPublicArchiveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/workflows/carousel-from-archive': {
+      id: '/api/public/workflows/carousel-from-archive'
+      path: '/api/public/workflows/carousel-from-archive'
+      fullPath: '/api/public/workflows/carousel-from-archive'
+      preLoaderRoute: typeof ApiPublicWorkflowsCarouselFromArchiveRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/templates/history': {
@@ -560,12 +601,15 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicJobsRoute: ApiPublicJobsRouteWithChildren,
   ApiPublicOpenapiDotjsonRoute: ApiPublicOpenapiDotjsonRoute,
   ApiPublicPresetsRoute: ApiPublicPresetsRoute,
+  ApiPublicPreviewRoute: ApiPublicPreviewRoute,
   ApiPublicQaRoute: ApiPublicQaRoute,
   ApiPublicRecomposeRoute: ApiPublicRecomposeRoute,
   ApiPublicReplicateRoute: ApiPublicReplicateRoute,
   ApiPublicTemplatesRoute: ApiPublicTemplatesRouteWithChildren,
   ApiPublicUploadRoute: ApiPublicUploadRoute,
   ApiPublicVariantsRoute: ApiPublicVariantsRoute,
+  ApiPublicWorkflowsCarouselFromArchiveRoute:
+    ApiPublicWorkflowsCarouselFromArchiveRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

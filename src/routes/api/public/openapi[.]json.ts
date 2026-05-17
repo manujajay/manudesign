@@ -453,6 +453,102 @@ function buildSpec(origin: string) {
           responses: { "200": { description: "OK" } },
         },
       },
+      "/api/public/preview": {
+        get: {
+          summary: "Resolve the ready-to-POST generate or carousel body for an archiveId/batchId (no AI spend)",
+          security: [],
+          parameters: [
+            { name: "archiveId", in: "query", required: false, schema: { type: "string" } },
+            { name: "batchId", in: "query", required: false, schema: { type: "string" } },
+            { name: "aspect", in: "query", required: false, schema: { type: "string", enum: ["4:5", "1:1", "9:16", "16:9", "3:4"] } },
+            { name: "only", in: "query", required: false, schema: { type: "string" }, description: "Comma-separated asset ids when previewing a batch." },
+          ],
+          responses: { "200": { description: "OK" }, "404": { description: "Unknown id" } },
+        },
+        post: {
+          summary: "Same as GET but accepts overrides (copy patches, aspect, etc.) in the body",
+          security: [],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    archiveId: { type: "string" },
+                    batchId: { type: "string" },
+                    only: { type: "array", items: { type: "string" } },
+                    overrides: {
+                      type: "object",
+                      properties: {
+                        aspect: { type: "string", enum: ["4:5", "1:1", "9:16", "16:9", "3:4"] },
+                        renderPng: { type: "boolean" },
+                        bundleZip: { type: "boolean" },
+                        bestOf: { type: "integer", minimum: 1, maximum: 4 },
+                        compose: {
+                          type: "object",
+                          properties: {
+                            template: { type: "string" },
+                            copy: { type: "object", additionalProperties: true },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+                examples: {
+                  singleAsset: { summary: "Preview generate body", value: { archiveId: "02_problem" } },
+                  fullBatch: { summary: "Preview carousel body", value: { batchId: "editorial_chromatic" } },
+                  partialBatch: { summary: "Preview subset", value: { batchId: "editorial_chromatic", only: ["01_hero", "02_problem", "08_story_hero"] } },
+                },
+              },
+            },
+          },
+          responses: { "200": { description: "OK" } },
+        },
+      },
+      "/api/public/workflows/carousel-from-archive": {
+        post: {
+          summary: "One-call workflow: generate a complete carousel from a single archiveId/batchId, with consistent typography, spacing, and overlay rules across every slide.",
+          description:
+            "Resolves the batch (either explicitly via `batchId`, or via the batch owning `archiveId`), expands every asset into a slide spec, and runs them through the same composer pipeline as /carousel so the brand mark, eyebrow, italic-serif accent, font sizes, padding, and footer URL stay identical across the set. Use `copyOverrides` to swap headlines per slide while keeping every other rule pinned. Set `dryRun:true` to return the resolved body without generating.",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    archiveId: { type: "string", description: "Any asset id from the desired batch — the batch is inferred from it." },
+                    batchId: { type: "string", description: "Pick the batch explicitly. One of archiveId or batchId required." },
+                    only: { type: "array", items: { type: "string" }, maxItems: 20, description: "Subset of asset ids to render, in order." },
+                    copyOverrides: { type: "object", additionalProperties: { type: "object" }, description: "Per-asset copy patch keyed by asset id, e.g. { \"01_hero\": { headline: \"New\" } }." },
+                    aspect: { type: "string", enum: ["4:5", "1:1", "9:16", "16:9", "3:4"], description: "Top-level fallback aspect; per-slide aspect from the archive still wins for that slide." },
+                    renderPng: { type: "boolean", default: true },
+                    bundleZip: { type: "boolean", default: true },
+                    bestOf: { type: "integer", minimum: 1, maximum: 4, default: 1 },
+                    debug: { type: "boolean", default: false },
+                    dryRun: { type: "boolean", default: false },
+                  },
+                },
+                examples: {
+                  fromArchiveId: { summary: "Full carousel from any asset id", value: { archiveId: "02_problem" } },
+                  fromBatchWithSubsetAndCopy: {
+                    summary: "Subset + per-slide headline overrides",
+                    value: {
+                      batchId: "editorial_chromatic",
+                      only: ["01_hero", "02_problem", "08_story_hero"],
+                      copyOverrides: { "01_hero": { headline: "We train ambitious people\nto ship with AI.", accent: "with AI" } },
+                    },
+                  },
+                  dryRun: { summary: "Inspect resolved body without spending credit", value: { batchId: "warm_analog", dryRun: true } },
+                },
+              },
+            },
+          },
+          responses: { "200": { description: "OK" }, "404": { description: "Unknown id" }, "422": { description: "Validation failed" } },
+        },
+      },
       "/api/public/jobs/{id}": {
         get: {
           summary: "Fetch the persisted status + result of a previous API run",
