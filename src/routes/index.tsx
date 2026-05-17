@@ -169,22 +169,26 @@ function Walkthrough() {
 
 function Studio() {
   const [slides, setSlides] = useState<SlideSpec[]>(() => [
-    newSlideSpec({ role: "Hero", prompt: "mobile editing club kickoff", aspect: "16:9" }),
+    newSlideSpec({
+      role: "Hero",
+      prompt: "mobile editing club kickoff",
+      marketingStyle: "editorial-chromatic",
+      aspect: "4:5",
+    }),
     newSlideSpec({
       role: "Hook",
       prompt: "mobile editing club kickoff",
-      marketingStyle: "hormozi-yellow",
+      marketingStyle: "warm-analog-film",
       aspect: "1:1",
     }),
     newSlideSpec({
       role: "Call to action",
       prompt: "mobile editing club kickoff",
-      marketingStyle: "apple-minimal",
+      marketingStyle: "editorial-chromatic",
       aspect: "4:5",
     }),
   ]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>("composer");
 
   useEffect(() => {
     if (!selectedId && slides[0]) setSelectedId(slides[0].id);
@@ -237,6 +241,7 @@ function Studio() {
       const idx = arr.findIndex((s) => s.id === id);
       return [...arr.slice(0, idx + 1), copy, ...arr.slice(idx + 1)];
     });
+    setSelectedId(copy.id);
   }
 
   function removeSlide(id: string) {
@@ -290,92 +295,290 @@ function Studio() {
   }
 
   return (
-    <section className="border-b border-white/5 bg-gradient-to-b from-[#1a1340] via-[#15102e] to-[#0d0a1f]">
-      <div className="mx-auto max-w-[1600px] px-4 md:px-6 pt-10 pb-12">
-        <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-[11px] tracking-[0.22em] uppercase text-[#c9b8ff]">
-              — Generation studio
-            </p>
-            <h1 className="mt-2 text-3xl md:text-4xl font-medium tracking-[-0.025em]">
-              Compose. Generate. Overlay. Export.
-            </h1>
-            <p className="mt-1 text-sm text-white/55 max-w-2xl">
-              Each slide has its own style, prompt, aspect, and overlay text. Drag to
-              reorder, regenerate one at a time, or run them all.
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <button
-              onClick={addSlide}
-              className="px-3 py-2 text-xs rounded-lg border border-white/15 hover:border-[#c9b8ff] hover:text-[#c9b8ff] transition-colors"
-            >
-              + Add slide
-            </button>
-            <button
-              onClick={runAll}
-              className="px-4 py-2 text-sm rounded-lg bg-[#c9b8ff] text-[#0d0a1f] font-medium hover:bg-white transition-colors"
-            >
-              Generate all ({slides.length})
-            </button>
-          </div>
+    <section className="bg-gradient-to-b from-[#1a1340] via-[#15102e] to-[#0d0a1f]">
+      <div className="mx-auto max-w-[1200px] px-4 md:px-6 pt-10 pb-12">
+        <header className="mb-6">
+          <p className="text-[11px] tracking-[0.22em] uppercase text-[#ff5a3d]">
+            — Generation studio
+          </p>
+          <h1 className="mt-2 text-3xl md:text-4xl font-medium tracking-[-0.025em]">
+            Editorial Chromatic <span className="italic font-serif text-[#ff5a3d]">×</span>{" "}
+            Warm Analog Film
+          </h1>
+          <p className="mt-2 text-sm text-white/55 max-w-2xl">
+            Two house styles, simple flow: pick a slide → write your subject → generate.
+            Drag thumbnails to reorder. Click any slide to edit it.
+          </p>
         </header>
 
         <Walkthrough />
 
-        {/* Mobile tab switcher */}
-        <div className="lg:hidden mb-4 flex gap-1.5 rounded-lg border border-white/10 bg-black/30 p-1">
-          {(["composer", "canvas", "history"] as Tab[]).map((t) => (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              className={`flex-1 px-3 py-2 text-xs rounded-md uppercase tracking-[0.15em] transition-colors ${
-                tab === t
-                  ? "bg-[#c9b8ff] text-[#0d0a1f]"
-                  : "text-white/60 hover:text-white"
-              }`}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
-
-        <div className="grid lg:grid-cols-[320px_1fr_340px] gap-4 lg:gap-5">
-          <div
-            className={`${tab === "composer" ? "block" : "hidden"} lg:block min-w-0`}
+        {/* STEP 1 — slide strip */}
+        <StepHeader n={1} title="Your slides" hint="Click to select · drag to reorder">
+          <button
+            onClick={addSlide}
+            className="text-[11px] uppercase tracking-[0.15em] px-3 py-1.5 rounded-md border border-white/15 hover:border-[#ff5a3d] hover:text-[#ff5a3d] transition-colors"
           >
-            <Composer
-              slides={slides}
-              selectedId={selectedId}
-              onSelect={(id) => {
-                setSelectedId(id);
-                setTab("canvas");
-              }}
-              onReorder={reorder}
-              onAdd={addSlide}
-              onDuplicate={duplicateSlide}
-              onRemove={removeSlide}
-              onRunOne={runOne}
-            />
-          </div>
-
-          <div className={`${tab === "canvas" ? "block" : "hidden"} lg:block min-w-0`}>
-            <CanvasPane
-              spec={selected}
-              onUpdate={(patch) => selected && update(selected.id, patch)}
-              onPatchOverlay={(patch) => selected && patchOverlay(selected.id, patch)}
-              onRun={() => selected && runOne(selected)}
-            />
-          </div>
-
-          <div
-            className={`${tab === "history" ? "block" : "hidden"} lg:block min-w-0`}
+            + Add slide
+          </button>
+          <button
+            onClick={runAll}
+            className="text-[11px] uppercase tracking-[0.15em] px-3 py-1.5 rounded-md bg-[#ff5a3d] text-[#0d0a1f] font-semibold hover:bg-[#ff7a5d] transition-colors"
           >
-            <HistoryPane slides={slides} onSelect={(id) => { setSelectedId(id); setTab("canvas"); }} />
+            Generate all
+          </button>
+        </StepHeader>
+        <SlideStrip
+          slides={slides}
+          selectedId={selectedId}
+          onSelect={setSelectedId}
+          onReorder={reorder}
+          onAdd={addSlide}
+          onDuplicate={duplicateSlide}
+          onRemove={removeSlide}
+        />
+
+        {/* STEP 2 — preview canvas */}
+        <StepHeader n={2} title="Preview" hint={selected ? `Slide ${slides.findIndex(s => s.id === selectedId) + 1} of ${slides.length}` : ""} />
+        {selected ? (
+          <div className="grid lg:grid-cols-[1fr_320px] gap-5">
+            <div className="min-w-0 space-y-3">
+              <SlideCanvas spec={selected} />
+              <SlideToolbar spec={selected} onRun={() => runOne(selected)} />
+            </div>
+            <aside className="space-y-3">
+              <CompactStatus spec={selected} />
+              {selected.composedPrompt && (
+                <details className="rounded-lg border border-white/10 bg-black/30 p-3">
+                  <summary className="text-[10px] uppercase tracking-[0.18em] text-[#a99fc6] cursor-pointer">
+                    Composed prompt
+                  </summary>
+                  <pre className="mt-2 text-[11px] font-mono text-white/65 whitespace-pre-wrap leading-relaxed">
+                    {selected.composedPrompt}
+                  </pre>
+                </details>
+              )}
+            </aside>
           </div>
-        </div>
+        ) : (
+          <div className="rounded-xl border border-dashed border-white/10 p-12 text-center text-white/40 text-sm">
+            Add a slide above to start.
+          </div>
+        )}
+
+        {/* STEP 3 — edit */}
+        {selected && (
+          <>
+            <StepHeader n={3} title="Edit this slide" hint="Style, prompt, overlay" />
+            <div className="grid lg:grid-cols-2 gap-4">
+              <SettingsEditor spec={selected} onUpdate={(patch) => update(selected.id, patch)} />
+              <OverlayEditor
+                overlay={selected.overlay}
+                onChange={(patch) => patchOverlay(selected.id, patch)}
+              />
+            </div>
+          </>
+        )}
       </div>
     </section>
+  );
+}
+
+function StepHeader({
+  n,
+  title,
+  hint,
+  children,
+}: {
+  n: number;
+  title: string;
+  hint?: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-end justify-between gap-3 mt-8 mb-3">
+      <div className="flex items-center gap-3">
+        <span className="w-7 h-7 rounded-full bg-[#ff5a3d] text-[#0d0a1f] text-xs font-bold grid place-items-center">
+          {n}
+        </span>
+        <div>
+          <h2 className="text-lg font-medium tracking-tight">{title}</h2>
+          {hint && <p className="text-[11px] text-white/45">{hint}</p>}
+        </div>
+      </div>
+      {children && <div className="flex gap-2">{children}</div>}
+    </div>
+  );
+}
+
+function CompactStatus({ spec }: { spec: SlideSpec }) {
+  const style = MARKETING_STYLES.find((m) => m.id === spec.marketingStyle);
+  return (
+    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 space-y-2 text-xs">
+      <div className="flex items-center gap-2">
+        <StatusDot status={spec.status} />
+        <span className="text-white/80 capitalize">{spec.status}</span>
+        <span className="ml-auto text-white/40">{spec.aspect}</span>
+      </div>
+      <div>
+        <p className="text-[10px] uppercase tracking-[0.15em] text-white/40">Role</p>
+        <p className="text-white/85">{spec.role}</p>
+      </div>
+      <div>
+        <p className="text-[10px] uppercase tracking-[0.15em] text-white/40">Style</p>
+        <p className="text-white/85 flex items-center gap-1.5">
+          <span className="w-2 h-2 rounded-full" style={{ background: style?.accent }} />
+          {style?.label}
+        </p>
+      </div>
+      <div>
+        <p className="text-[10px] uppercase tracking-[0.15em] text-white/40">Subject</p>
+        <p className="text-white/85 line-clamp-2">{spec.prompt || "(empty)"}</p>
+      </div>
+    </div>
+  );
+}
+
+// Horizontal slide strip — drag, click to select, hover actions
+function SlideStrip({
+  slides,
+  selectedId,
+  onSelect,
+  onReorder,
+  onAdd,
+  onDuplicate,
+  onRemove,
+}: {
+  slides: SlideSpec[];
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+  onReorder: (active: string, over: string) => void;
+  onAdd: () => void;
+  onDuplicate: (id: string) => void;
+  onRemove: (id: string) => void;
+}) {
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
+
+  function handleEnd(e: DragEndEvent) {
+    if (e.over && e.active.id !== e.over.id) {
+      onReorder(String(e.active.id), String(e.over.id));
+    }
+  }
+
+  return (
+    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 overflow-x-auto">
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleEnd}>
+        <SortableContext items={slides.map((s) => s.id)} strategy={verticalListSortingStrategy}>
+          <ul className="flex gap-3 min-w-min">
+            {slides.map((s, i) => (
+              <SlideStripCard
+                key={s.id}
+                index={i}
+                spec={s}
+                active={s.id === selectedId}
+                onSelect={() => onSelect(s.id)}
+                onDuplicate={() => onDuplicate(s.id)}
+                onRemove={() => onRemove(s.id)}
+              />
+            ))}
+            <li>
+              <button
+                onClick={onAdd}
+                className="h-full min-h-[140px] w-24 rounded-lg border-2 border-dashed border-white/15 hover:border-[#ff5a3d] hover:text-[#ff5a3d] text-white/40 text-xs grid place-items-center transition-colors"
+              >
+                + Add
+              </button>
+            </li>
+          </ul>
+        </SortableContext>
+      </DndContext>
+    </div>
+  );
+}
+
+function SlideStripCard({
+  index,
+  spec,
+  active,
+  onSelect,
+  onDuplicate,
+  onRemove,
+}: {
+  index: number;
+  spec: SlideSpec;
+  active: boolean;
+  onSelect: () => void;
+  onDuplicate: () => void;
+  onRemove: () => void;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
+    useSortable({ id: spec.id });
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+  const accent = MARKETING_STYLES.find((m) => m.id === spec.marketingStyle)?.accent ?? "#888";
+
+  return (
+    <li
+      ref={setNodeRef}
+      style={style}
+      className={`relative w-32 flex-shrink-0 rounded-lg overflow-hidden border transition-all ${
+        active
+          ? "border-[#ff5a3d] ring-2 ring-[#ff5a3d]/40"
+          : "border-white/10 hover:border-white/40"
+      }`}
+    >
+      <button
+        {...attributes}
+        {...listeners}
+        className="absolute top-1 left-1 z-10 w-5 h-5 rounded bg-black/50 text-white/60 hover:text-white text-[10px] cursor-grab active:cursor-grabbing grid place-items-center"
+        aria-label="Drag"
+      >
+        ⋮⋮
+      </button>
+      <button onClick={onSelect} className="block w-full text-left">
+        <div className={`relative ${aspectClass(spec.aspect)} bg-black`}>
+          {spec.media ? (
+            spec.kind === "video" ? (
+              <video src={spec.media} muted loop playsInline className="absolute inset-0 w-full h-full object-cover" />
+            ) : (
+              <img src={spec.media} alt={spec.prompt} className="absolute inset-0 w-full h-full object-cover" />
+            )
+          ) : (
+            <div className="absolute inset-0 grid place-items-center text-white/30 text-[10px] uppercase tracking-[0.18em]">
+              {spec.status === "loading" ? "…" : "empty"}
+            </div>
+          )}
+          <span className="absolute top-1 right-1 inline-block w-2 h-2 rounded-full" style={{ background: accent, boxShadow: `0 0 4px ${accent}` }} />
+        </div>
+        <div className="p-1.5 bg-black/40">
+          <p className="text-[9px] uppercase tracking-[0.15em] text-white/45 flex items-center gap-1">
+            <span>#{index + 1}</span>
+            <StatusDot status={spec.status} />
+            <span className="ml-auto">{spec.aspect}</span>
+          </p>
+          <p className="text-[11px] text-white/85 truncate">{spec.role}</p>
+        </div>
+      </button>
+      <div className="flex border-t border-white/10">
+        <button
+          onClick={onDuplicate}
+          className="flex-1 text-[9px] py-1 text-white/50 hover:text-white hover:bg-white/5 transition-colors"
+          aria-label="Duplicate"
+        >
+          ⧉ Dup
+        </button>
+        <button
+          onClick={onRemove}
+          className="flex-1 text-[9px] py-1 text-white/50 hover:text-red-300 hover:bg-red-500/10 transition-colors border-l border-white/10"
+          aria-label="Remove"
+        >
+          ✕
+        </button>
+      </div>
+    </li>
   );
 }
 
