@@ -28,8 +28,11 @@ function checkAuth(request: Request): Response | null {
   return null;
 }
 
+// Accent = the word(s) inside the headline that should render in italic serif.
+// Matches the archive aesthetic — short, single concept (often 1–2 words), not
+// a whole clause. Used as a default; callers can override via compose.copy.accent.
 const ACCENTS: Record<string, string> = {
-  "01_hero": "with AI",
+  "01_hero": "AI",
   "02_problem": "talking",
   "03_stat": "10K+",
   "04_modules": "your stack",
