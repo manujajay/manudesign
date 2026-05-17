@@ -107,10 +107,9 @@ function Page() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Studio: 3-pane on desktop, tab switcher on mobile
+// Studio: single-column flow — slides → preview → edit
 // ─────────────────────────────────────────────────────────────────────────────
 
-type Tab = "composer" | "canvas" | "history";
 
 function Walkthrough() {
   const [dismissed, setDismissed] = useState(() => {
