@@ -52,14 +52,16 @@ export const SlideInputSchema = z.object({
   // Use this to re-text a previously generated asset without re-spending on
   // the model — pass the same compose.copy with edited text.
   bgImageUrl: z.string().url().max(2000).optional(),
-  prompt: z.string().min(1).max(500).optional(),
+  prompt: z.string().min(1).max(2000).optional(),
   role: z.string().min(1).max(80).default("Hero"),
   roleDescription: z.string().min(1).max(240).default("Primary marketing asset"),
   stylePreset: z.enum(STYLE_PRESETS).default("editorial"),
   marketingStyle: z.enum(MARKETING_STYLE_IDS).default("none"),
   aspect: z.enum(ASPECTS).default("4:5"),
-  provider: z.enum(["fal-seedream", "lovable-gemini"]).default("lovable-gemini"),
-  model: z.string().min(1).max(160).default("google/gemini-2.5-flash-image"),
+  // When omitted, archive-grade defaults are auto-selected per marketingStyle
+  // (e.g. editorial-chromatic / warm-analog-film → fal Seedream v4).
+  provider: z.enum(["fal-seedream", "lovable-gemini"]).optional(),
+  model: z.string().min(1).max(160).optional(),
   mediaType: z.enum(["image", "video"]).default("image"),
   overlay: OverlaySchema.optional(),
   compose: ComposeSchema.optional(),
