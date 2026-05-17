@@ -270,9 +270,16 @@ POST  /api/public/qa               # auth — structural QA of a composition (fo
     ]
   }'`}</Pre>
             <p className="text-xs text-muted-foreground">
-              → response: <code>{`{ ok, slideCount, successCount, slides: [...], errors?, timing }`}</code>.
+              → response: <code>{`{ ok, slideCount, successCount, slides: [...], archive, errors?, timing }`}</code>.
               Each <code>slides[i]</code> has the same shape as <code>POST /generate</code>{" "}
               (<code>media</code>, <code>composed</code>, <code>variants</code>, <code>debug</code>, etc.).
+            </p>
+            <p className="text-xs text-muted-foreground">
+              <strong>archive.url</strong> is a single <code>.zip</code> with every slide's
+              full-resolution PNG, the SVG overlay, per-slide manifests, and a top-level{" "}
+              <code>manifest.json</code>. Forward this link through WhatsApp / Slack / email
+              when image quality matters — chat clients re-compress raw images but pass
+              <code>.zip</code> through untouched. Disable with <code>{`"bundleZip": false`}</code>.
             </p>
           </div>
         </section>
