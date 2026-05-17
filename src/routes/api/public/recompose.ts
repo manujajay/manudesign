@@ -79,11 +79,57 @@ export const Route = createFileRoute("/api/public/recompose")({
 
         const started = Date.now();
         try {
-          const out = await composeFromImageUrl(parsed.data.bgImageUrl, parsed.data.compose, parsed.data.aspect);
+          // Resolve effective inputs. When jobId is provided, hydrate
+          // bgImageUrl + compose + aspect from the prior job result and
+          // apply any user-supplied overrides (compose / copyPatch / aspect).
+          let effectiveBg = parsed.data.bgImageUrl;
+          let effectiveAspect: "4:5" | "1:1" | "16:9" | "9:16" | "3:4" =
+            parsed.data.aspect ?? "4:5";
+          let effectiveCompose: ComposeInput | undefined = parsed.data.compose;
+          let sourceJobId: string | null = null;
+
+          if (parsed.data.jobId) {
+            const job = await getJob(parsed.data.jobId);
+            if (!job) return json(404, { error: `Job ${parsed.data.jobId} not found` });
+            if (job.status !== "succeeded") {
+              return json(409, { error: `Job ${parsed.data.jobId} is ${job.status}, not 'succeeded'` });
+            }
+            const r = (job.result ?? {}) as {
+              media?: string;
+              aspect?: string;
+              composed?: { template?: string; copy?: Record<string, unknown> } | null;
+              archive?: { url?: string } | null;
+            };
+            const priorBg = r.media;
+            const priorAspect = r.aspect as typeof effectiveAspect | undefined;
+            const priorCompose = r.composed && r.composed.template && r.composed.copy
+              ? { template: r.composed.template, copy: r.composed.copy }
+              : null;
+            if (!priorBg) return json(409, { error: `Job ${parsed.data.jobId} has no media to recompose` });
+            if (!priorCompose && !parsed.data.compose) {
+              return json(409, {
+                error: `Job ${parsed.data.jobId} has no compose block — pass an explicit \`compose\` to recompose it`,
+              });
+            }
+            effectiveBg = effectiveBg ?? priorBg;
+            effectiveAspect = parsed.data.aspect ?? priorAspect ?? effectiveAspect;
+            const baseCompose = parsed.data.compose ?? (priorCompose as ComposeInput);
+            const patchedCopy = parsed.data.copyPatch
+              ? { ...(baseCompose.copy as Record<string, unknown>), ...parsed.data.copyPatch }
+              : baseCompose.copy;
+            effectiveCompose = { template: baseCompose.template, copy: patchedCopy } as ComposeInput;
+            sourceJobId = parsed.data.jobId;
+          }
+
+          if (!effectiveBg || !effectiveCompose) {
+            return json(422, { error: "Could not resolve bgImageUrl + compose from inputs" });
+          }
+
+          const out = await composeFromImageUrl(effectiveBg, effectiveCompose, effectiveAspect);
           let pngDataUrl: string | null = null;
           if (parsed.data.renderPng) {
             const { rasterizeSvgToPng } = await import("@/lib/rasterize.server");
-            const w = ASPECT_DIM[parsed.data.aspect].w;
+            const w = ASPECT_DIM[effectiveAspect].w;
             const png = await rasterizeSvgToPng(out.svg, w);
             let bin = ""; const chunk = 0x8000;
             for (let i = 0; i < png.length; i += chunk)
@@ -94,17 +140,17 @@ export const Route = createFileRoute("/api/public/recompose")({
           const totalMs = Date.now() - started;
           await logGeneration({
             source: "mavey-api-recompose", endpoint: "/api/public/recompose",
-            input: { compose: parsed.data.compose, bgImageUrl: parsed.data.bgImageUrl, aspect: parsed.data.aspect },
+            input: { compose: effectiveCompose, bgImageUrl: effectiveBg, aspect: effectiveAspect, sourceJobId },
             status: "ok", statusCode: 200,
             totalMs,
-            mediaUrl: parsed.data.bgImageUrl,
+            mediaUrl: effectiveBg,
             provider: "bg-passthrough", model: "n/a",
             requestPayload: body,
             artifact: {
-              media: parsed.data.bgImageUrl,
-              aspect: parsed.data.aspect,
+              media: effectiveBg,
+              aspect: effectiveAspect,
               composed: {
-                template: parsed.data.compose.template,
+                template: effectiveCompose.template,
                 svgBytes: out.svg.length,
                 pngBytes: pngDataUrl?.length ?? 0,
                 hasSvg: true,
@@ -116,10 +162,12 @@ export const Route = createFileRoute("/api/public/recompose")({
           });
           return json(200, {
             ok: true,
-            media: parsed.data.bgImageUrl,
+            media: effectiveBg,
+            sourceJobId,
+            aspect: effectiveAspect,
             composed: {
-              template: parsed.data.compose.template,
-              copy: parsed.data.compose.copy,
+              template: effectiveCompose.template,
+              copy: effectiveCompose.copy,
               svg: out.svg,
               dataUrl: out.dataUrl,
               pngDataUrl,
@@ -130,7 +178,7 @@ export const Route = createFileRoute("/api/public/recompose")({
           const message = err instanceof Error ? err.message : "Recompose failed";
           await logGeneration({
             source: "mavey-api-recompose", endpoint: "/api/public/recompose",
-            input: { compose: parsed.data.compose, bgImageUrl: parsed.data.bgImageUrl, aspect: parsed.data.aspect },
+            input: parsed.data,
             status: "error", statusCode: 500,
             error: message, totalMs: Date.now() - started,
             requestPayload: body, ...meta,
