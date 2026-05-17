@@ -10,6 +10,7 @@ Most AI image wrappers can't keep text legible or brand-consistent. Manu Design 
 - **QA + best-of-N scoring** — generate N variants in parallel, auto-pick the one with the cleanest layout / no headline overflow.
 - **Archive replication** — every flagship asset is saved with its exact prompt, model, and composer. `POST /api/public/replicate` reruns it with your copy.
 - **Carousel generator** — 1 call → up to 10 on-brand slides.
+- **Quality-safe delivery** — every response includes an `archive.url` to a `.zip` of the full-resolution PNGs + SVG overlays, so chat clients (WhatsApp, Slack, email) can't recompress your assets.
 - **Agent-ready** — debug mode returns resolved provider/model/prompt; built for Claude, ChatGPT custom GPTs, and Hermes-style skills.
 
 ## Quick start
