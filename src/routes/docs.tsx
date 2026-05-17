@@ -327,6 +327,10 @@ Content-Type: application/json`}</Pre>
             compose: "object (optional) — full editorial template. See Composer below.",
             renderPng:
               "boolean (default: false) — when true and compose is set, server rasterises the SVG to PNG and returns composed.pngDataUrl (base64 data URI). Adds ~300–600 ms.",
+            bestOf:
+              "int 1–4 (default: 1) — generate N image variants in parallel; server auto-picks the best by QA score (errors → warnings → headline fit). All variants returned on variants[].",
+            debug:
+              "boolean (default: false) — include a `debug` object on the response with resolvedProvider, resolvedModel, composedPrompt, typographyHint, archiveReplication, marketingClause, negativePrompt, styleClause, qa, variantCount, chosenVariantIndex.",
           }}
           response={{
             ok: "true",
