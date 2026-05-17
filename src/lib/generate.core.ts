@@ -121,7 +121,7 @@ const STYLE_CLAUSES: Record<(typeof STYLE_PRESETS)[number], string> = {
 // the same "no text, no logos, museum-quality" guardrails Seedream was tuned
 // against during the archive shoot.
 const ARCHIVE_BASE_PROMPT =
-  "Editorial fine-art photograph for a premium AI education brand. Award-winning, cinematic, museum-quality, magazine cover energy. Crisp medium-format detail, subtle natural grain. Absolutely no text, no letters, no numbers, no signs, no logos, no posters, no watermarks anywhere in the image.";
+  "Editorial fine-art photograph for a premium AI education brand. Award-winning, cinematic, museum-quality, magazine cover energy. Crisp medium-format detail, subtle natural grain. Absolutely no text, no letters, no numbers, no signs, no logos, no posters, no watermarks, no captions, no UI, no overlay panels, no white card, no rectangular text box, no light scrim, no frame, no border, no banner, no plaque anywhere in the image. The negative space must be organic — coming from light, wall, sky or background — never a graphic overlay.";
 
 // Per-composer typography-space hint. This is what makes the archive shots
 // actually leave room for the headline — without it, models fill the canvas
