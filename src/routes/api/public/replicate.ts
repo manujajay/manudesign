@@ -80,7 +80,9 @@ function baseBodyFor(id: string): any | null {
           brandLabel: "AI INTERNSHIP",
           eyebrow: a.copy?.eyebrow,
           headline: a.copy?.headline,
-          accent: ACCENTS[id],
+          // Archive ids may be prefixed by batch (e.g. "warm_analog_01_hero_light").
+          // Match by canonical suffix to pick the right italic-serif accent word.
+          accent: ACCENTS[id] ?? ACCENTS[Object.keys(ACCENTS).find((k) => id.includes(k)) ?? ""],
           sub: a.copy?.sub,
           footerUrl: "theaiinternship.com",
           ctaLabel: a.composer === "cta_light" ? "Book a call" : undefined,
