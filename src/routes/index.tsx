@@ -266,6 +266,8 @@ function Studio() {
           </div>
         </header>
 
+        <Walkthrough />
+
         {/* Mobile tab switcher */}
         <div className="lg:hidden mb-4 flex gap-1.5 rounded-lg border border-white/10 bg-black/30 p-1">
           {(["composer", "canvas", "history"] as Tab[]).map((t) => (
