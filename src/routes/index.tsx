@@ -150,6 +150,18 @@ function Studio() {
   const [slides, setSlides] = useState<SlideSpec[]>([]);
   const generate = useServerFn(generateSlide);
 
+  useEffect(() => {
+    function onPrefill(e: Event) {
+      const d = (e as CustomEvent<PrefillDetail>).detail;
+      setPrompt(d.prompt);
+      setStyleId(d.styleId);
+      setAspect(d.aspect);
+      setMode("single");
+    }
+    window.addEventListener(PREFILL_EVENT, onPrefill);
+    return () => window.removeEventListener(PREFILL_EVENT, onPrefill);
+  }, []);
+
   function update(id: string, patch: Partial<SlideSpec>) {
     setSlides((arr) => arr.map((s) => (s.id === id ? { ...s, ...patch } : s)));
   }
