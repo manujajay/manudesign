@@ -300,8 +300,9 @@ export function renderCompositionSvg(
   switch (template) {
     case "hero_light":
     case "problem_dark": {
-      // Archive: sub sits right under the headline, not pinned to the bottom.
-      if (copy.sub) extra += subText(PAD, headlineEndY + 36, template, copy.sub, 26);
+      // Archive: small caption sub pinned near the bottom (above footer URL),
+      // not under the headline. Keeps the hero image breathing room.
+      if (copy.sub) extra += subText(PAD, h - (copy.footerUrl ? 110 : 70), template, copy.sub, 22);
       if (copy.footerUrl) extra += footerUrl(PAD, h - 60, template, copy.footerUrl);
       break;
     }
