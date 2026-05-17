@@ -231,18 +231,37 @@ const STYLE_OPTIONS = [
 
 const ASPECT_OPTIONS = ["4:5", "1:1", "16:9", "9:16", "3:4"] as const;
 
-const MODEL_OPTIONS = [
-  { id: "google/gemini-3.1-flash-image-preview", name: "Nano Banana 2", hint: "Fast · default" },
-  { id: "google/gemini-3-pro-image-preview", name: "Gemini 3 Pro", hint: "Higher fidelity" },
-  { id: "google/gemini-2.5-flash-image", name: "Nano Banana", hint: "Classic fast" },
+const PROVIDER_OPTIONS = [
+  { id: "fal-seedream", name: "fal · Seedream", hint: "Matches gallery" },
+  { id: "lovable-gemini", name: "Lovable · Gemini", hint: "Nano Banana" },
+] as const;
+
+const MODELS_BY_PROVIDER = {
+  "fal-seedream": [
+    { id: "fal-ai/bytedance/seedream/v4/text-to-image", name: "Seedream v4", hint: "Default" },
+    { id: "fal-ai/flux-pro/v1.1-ultra", name: "Flux Pro 1.1 Ultra", hint: "Photoreal" },
+  ],
+  "lovable-gemini": [
+    { id: "google/gemini-3.1-flash-image-preview", name: "Nano Banana 2", hint: "Fast" },
+    { id: "google/gemini-3-pro-image-preview", name: "Gemini 3 Pro", hint: "Higher fidelity" },
+    { id: "google/gemini-2.5-flash-image", name: "Nano Banana", hint: "Classic" },
+  ],
+} as const;
+
+const MEDIA_OPTIONS = [
+  { id: "image", name: "Image", hint: "1-4 stills" },
+  { id: "video", name: "Video", hint: "1 clip · fal Kling · ~30s" },
 ] as const;
 
 type Settings = {
   stylePreset: (typeof STYLE_OPTIONS)[number]["id"];
   aspectRatio: (typeof ASPECT_OPTIONS)[number];
-  model: (typeof MODEL_OPTIONS)[number]["id"];
+  provider: (typeof PROVIDER_OPTIONS)[number]["id"];
+  model: string;
   slotCount: number;
+  mediaType: (typeof MEDIA_OPTIONS)[number]["id"];
 };
+
 
 function WorkflowGenerator() {
   const generate = useServerFn(generateWorkflowAssets);
@@ -250,8 +269,10 @@ function WorkflowGenerator() {
   const [settings, setSettings] = useState<Settings>({
     stylePreset: "editorial",
     aspectRatio: "4:5",
-    model: "google/gemini-3.1-flash-image-preview",
+    provider: "fal-seedream",
+    model: "fal-ai/bytedance/seedream/v4/text-to-image",
     slotCount: 3,
+    mediaType: "image",
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -372,9 +393,31 @@ function WorkflowGenerator() {
               </div>
             </Field>
 
+            <Field label="Provider">
+              <div className="flex flex-wrap gap-1.5">
+                {PROVIDER_OPTIONS.map((p) => (
+                  <Pill
+                    key={p.id}
+                    active={settings.provider === p.id}
+                    onClick={() =>
+                      setSettings((s) => ({
+                        ...s,
+                        provider: p.id,
+                        model: MODELS_BY_PROVIDER[p.id][0].id,
+                      }))
+                    }
+                    disabled={loading}
+                  >
+                    {p.name}
+                    <span className="opacity-50 ml-1.5">{p.hint}</span>
+                  </Pill>
+                ))}
+              </div>
+            </Field>
+
             <Field label="Model">
               <div className="flex flex-wrap gap-1.5">
-                {MODEL_OPTIONS.map((m) => (
+                {MODELS_BY_PROVIDER[settings.provider].map((m) => (
                   <Pill
                     key={m.id}
                     active={settings.model === m.id}
@@ -388,27 +431,41 @@ function WorkflowGenerator() {
               </div>
             </Field>
 
-            <Field label={`Slots (${settings.slotCount})`}>
+            <Field label="Media">
               <div className="flex flex-wrap gap-1.5">
-                {[1, 2, 3, 4].map((n) => (
+                {MEDIA_OPTIONS.map((m) => (
                   <Pill
-                    key={n}
-                    active={settings.slotCount === n}
-                    onClick={() => setSettings((s) => ({ ...s, slotCount: n }))}
+                    key={m.id}
+                    active={settings.mediaType === m.id}
+                    onClick={() => setSettings((s) => ({ ...s, mediaType: m.id }))}
                     disabled={loading}
                   >
-                    {n}
+                    {m.name}
+                    <span className="opacity-50 ml-1.5">{m.hint}</span>
                   </Pill>
                 ))}
               </div>
             </Field>
-          </div>
 
-          <p className="text-[11px] text-white/35 leading-relaxed pt-1 border-t border-white/5">
-            Video generation isn't wired to the runtime gateway yet — add a video
-            provider key and we'll surface a Video tab here.
-          </p>
+            {settings.mediaType === "image" && (
+              <Field label={`Slots (${settings.slotCount})`}>
+                <div className="flex flex-wrap gap-1.5">
+                  {[1, 2, 3, 4].map((n) => (
+                    <Pill
+                      key={n}
+                      active={settings.slotCount === n}
+                      onClick={() => setSettings((s) => ({ ...s, slotCount: n }))}
+                      disabled={loading}
+                    >
+                      {n}
+                    </Pill>
+                  ))}
+                </div>
+              </Field>
+            )}
+          </div>
         </div>
+
 
         {error && (
           <div className="mt-6 rounded-lg border border-red-400/30 bg-red-400/5 px-4 py-3 text-sm text-red-200">
@@ -512,8 +569,10 @@ function RunCard({
           <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] uppercase tracking-[0.15em]">
             <Tag>{run.stylePreset}</Tag>
             <Tag>{run.aspectRatio}</Tag>
+            <Tag>{run.provider}</Tag>
             <Tag>{modelShort}</Tag>
-            <Tag>{run.slides.length} slots</Tag>
+            <Tag>{run.mediaType}</Tag>
+            <Tag>{run.slides.length} slot{run.slides.length === 1 ? "" : "s"}</Tag>
             <Tag>{new Date(run.createdAt).toLocaleTimeString()}</Tag>
           </div>
         </div>
@@ -532,17 +591,29 @@ function RunCard({
         <p className="text-xs text-white/65 leading-relaxed italic">"{run.styleClause}"</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-5">
+      <div className={`grid grid-cols-1 gap-4 p-5 ${run.slides.length > 1 ? "md:grid-cols-3" : ""}`}>
         {run.slides.map((s) => (
           <figure
             key={s.label}
             className="rounded-lg overflow-hidden border border-white/10 bg-black/30 flex flex-col"
           >
-            <img
-              src={s.image}
-              alt={`${s.label} for ${run.workflow}`}
-              className="w-full aspect-[4/5] object-cover"
-            />
+            {s.kind === "video" ? (
+              <video
+                src={s.media}
+                controls
+                autoPlay
+                muted
+                loop
+                playsInline
+                className="w-full aspect-video object-cover bg-black"
+              />
+            ) : (
+              <img
+                src={s.media}
+                alt={`${s.label} for ${run.workflow}`}
+                className="w-full aspect-[4/5] object-cover"
+              />
+            )}
             <figcaption className="p-4 space-y-3 flex-1 flex flex-col">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] tracking-[0.2em] uppercase text-[#c9b8ff]">
@@ -550,8 +621,10 @@ function RunCard({
                 </span>
                 <div className="flex items-center gap-3">
                   <a
-                    href={s.image}
-                    download={`${run.workflow.replace(/\s+/g, "-")}-${s.label.toLowerCase().replace(/\s+/g, "-")}.png`}
+                    href={s.media}
+                    target="_blank"
+                    rel="noreferrer"
+                    download={`${run.workflow.replace(/\s+/g, "-")}-${s.label.toLowerCase().replace(/\s+/g, "-")}.${s.kind === "video" ? "mp4" : "png"}`}
                     className="text-[10px] uppercase tracking-[0.15em] text-white/50 hover:text-[#c9b8ff]"
                   >
                     Download
