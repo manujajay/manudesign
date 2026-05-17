@@ -44,7 +44,7 @@ export const previewCompose = createServerFn({ method: "POST" })
     // Auto-compose decision trace, persisted in the original /generate result.
     // Surfaced here so the Compose Editor's Debug panel can explain why each
     // template/theme/headline source was picked.
-    let autoComposeTrace: unknown = null;
+    let autoComposeTrace: AutoComposeTrace | null = null;
     let autoFilled = false;
 
     if (data.jobId) {
