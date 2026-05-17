@@ -408,6 +408,17 @@ function ComposeEditorPage() {
             </div>
           </div>
 
+          <ContrastPanel
+            report={contrast}
+            loading={contrastLoading}
+            hasBg={!!bgImageUrl}
+            currentTemplate={template}
+            onFlipTheme={() => {
+              setTemplate(THEME_FLIP[template]);
+              markDirty();
+            }}
+          />
+
           <DebugPanel
             autoFilled={autoFilled}
             trace={autoTrace}
