@@ -15,6 +15,7 @@ import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedStudioRouteImport } from './routes/_authenticated/studio'
 import { Route as ApiPublicVariantsRouteImport } from './routes/api/public/variants'
+import { Route as ApiPublicUploadRouteImport } from './routes/api/public/upload'
 import { Route as ApiPublicTemplatesRouteImport } from './routes/api/public/templates'
 import { Route as ApiPublicReplicateRouteImport } from './routes/api/public/replicate'
 import { Route as ApiPublicRecomposeRouteImport } from './routes/api/public/recompose'
@@ -50,6 +51,11 @@ const AuthenticatedStudioRoute = AuthenticatedStudioRouteImport.update({
 const ApiPublicVariantsRoute = ApiPublicVariantsRouteImport.update({
   id: '/api/public/variants',
   path: '/api/public/variants',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicUploadRoute = ApiPublicUploadRouteImport.update({
+  id: '/api/public/upload',
+  path: '/api/public/upload',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicTemplatesRoute = ApiPublicTemplatesRouteImport.update({
@@ -100,6 +106,7 @@ export interface FileRoutesByFullPath {
   '/api/public/recompose': typeof ApiPublicRecomposeRoute
   '/api/public/replicate': typeof ApiPublicReplicateRoute
   '/api/public/templates': typeof ApiPublicTemplatesRoute
+  '/api/public/upload': typeof ApiPublicUploadRoute
   '/api/public/variants': typeof ApiPublicVariantsRoute
 }
 export interface FileRoutesByTo {
@@ -114,6 +121,7 @@ export interface FileRoutesByTo {
   '/api/public/recompose': typeof ApiPublicRecomposeRoute
   '/api/public/replicate': typeof ApiPublicReplicateRoute
   '/api/public/templates': typeof ApiPublicTemplatesRoute
+  '/api/public/upload': typeof ApiPublicUploadRoute
   '/api/public/variants': typeof ApiPublicVariantsRoute
 }
 export interface FileRoutesById {
@@ -130,6 +138,7 @@ export interface FileRoutesById {
   '/api/public/recompose': typeof ApiPublicRecomposeRoute
   '/api/public/replicate': typeof ApiPublicReplicateRoute
   '/api/public/templates': typeof ApiPublicTemplatesRoute
+  '/api/public/upload': typeof ApiPublicUploadRoute
   '/api/public/variants': typeof ApiPublicVariantsRoute
 }
 export interface FileRouteTypes {
@@ -146,6 +155,7 @@ export interface FileRouteTypes {
     | '/api/public/recompose'
     | '/api/public/replicate'
     | '/api/public/templates'
+    | '/api/public/upload'
     | '/api/public/variants'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -160,6 +170,7 @@ export interface FileRouteTypes {
     | '/api/public/recompose'
     | '/api/public/replicate'
     | '/api/public/templates'
+    | '/api/public/upload'
     | '/api/public/variants'
   id:
     | '__root__'
@@ -175,6 +186,7 @@ export interface FileRouteTypes {
     | '/api/public/recompose'
     | '/api/public/replicate'
     | '/api/public/templates'
+    | '/api/public/upload'
     | '/api/public/variants'
   fileRoutesById: FileRoutesById
 }
@@ -190,6 +202,7 @@ export interface RootRouteChildren {
   ApiPublicRecomposeRoute: typeof ApiPublicRecomposeRoute
   ApiPublicReplicateRoute: typeof ApiPublicReplicateRoute
   ApiPublicTemplatesRoute: typeof ApiPublicTemplatesRoute
+  ApiPublicUploadRoute: typeof ApiPublicUploadRoute
   ApiPublicVariantsRoute: typeof ApiPublicVariantsRoute
 }
 
@@ -235,6 +248,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/variants'
       fullPath: '/api/public/variants'
       preLoaderRoute: typeof ApiPublicVariantsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/upload': {
+      id: '/api/public/upload'
+      path: '/api/public/upload'
+      fullPath: '/api/public/upload'
+      preLoaderRoute: typeof ApiPublicUploadRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/templates': {
@@ -313,6 +333,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicRecomposeRoute: ApiPublicRecomposeRoute,
   ApiPublicReplicateRoute: ApiPublicReplicateRoute,
   ApiPublicTemplatesRoute: ApiPublicTemplatesRoute,
+  ApiPublicUploadRoute: ApiPublicUploadRoute,
   ApiPublicVariantsRoute: ApiPublicVariantsRoute,
 }
 export const routeTree = rootRouteImport
