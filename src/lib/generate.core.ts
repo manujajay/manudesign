@@ -161,6 +161,55 @@ function resolveProviderAndModel(data: SlideInput): { provider: "fal-seedream" |
   return { provider, model };
 }
 
+// Auto-compose: when the caller doesn't pass a `compose` block, build one
+// from role/roleDescription/prompt + aspect so every response includes a
+// text-rendered slide by default. Hermes/WhatsApp callers no longer need to
+// know about composers to get the archive look.
+function inferDefaultTemplate(
+  aspect: (typeof ASPECTS)[number],
+  marketingStyle: string,
+  role: string,
+  theme: "auto" | "light" | "dark",
+): import("./composers").ComposeTemplate {
+  const dark =
+    theme === "dark" ||
+    (theme === "auto" &&
+      (marketingStyle === "warm-analog-film" ||
+        /dark|problem|night|noir/i.test(role)));
+  if (aspect === "9:16") return dark ? "story_dark" : "story_light";
+  if (aspect === "16:9") return "linkedin_wide";
+  if (aspect === "1:1") return /quote|testim/i.test(role) ? "quote_card" : "hero_light";
+  return dark ? "problem_dark" : "hero_light";
+}
+
+function buildDefaultCompose(
+  data: SlideInput,
+  resolvedAspect: (typeof ASPECTS)[number],
+): import("./composers").ComposeInput {
+  const template = inferDefaultTemplate(
+    resolvedAspect,
+    data.marketingStyle,
+    data.role,
+    data.autoComposeTheme,
+  );
+  const rawHead = (data.roleDescription || data.prompt || data.role || "Built with AI").trim();
+  const headline = rawHead.slice(0, 200);
+  const eyebrow =
+    data.role && data.role.toLowerCase() !== "hero"
+      ? data.role.toUpperCase().slice(0, 60)
+      : undefined;
+  return {
+    template,
+    copy: {
+      brandLead: "the/",
+      brandLabel: "AI INTERNSHIP",
+      headline,
+      eyebrow,
+      footerUrl: "theaiinternship.com",
+    },
+  };
+}
+
 const FAL_IMAGE_SIZE: Record<(typeof ASPECTS)[number], string> = {
   "1:1": "square_hd",
   "4:5": "portrait_4_3",
