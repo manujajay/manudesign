@@ -633,10 +633,63 @@ const results = await Promise.all(slides.map(s =>
             <li>Generate via <code>POST /api/public/generate</code> with <code>renderPng:true</code>, or one-shot an archive variant with <code>POST /api/public/replicate</code>.</li>
             <li>For text iterations, save the original <code>media</code> URL and re-call <code>POST /api/public/recompose</code> with new copy — no model spend.</li>
             <li>Decode <code>composed.pngDataUrl</code> (or <code>pngDataUrl</code> on /qa) — strip the <code>data:image/png;base64,</code> prefix and base64-decode to disk.</li>
+            <li>To re-text a user-uploaded photo: <code>POST /api/public/upload</code> → take <code>url</code> → <code>POST /api/public/recompose</code> with <code>bgImageUrl</code> set to that URL.</li>
           </ol>
         </section>
 
-        <section>
+        <section className="space-y-3 border-t border-border pt-8">
+          <h2 className="text-xl font-semibold">Hermes / Mavey prompt — replicate the archive style</h2>
+          <p className="text-sm text-muted-foreground">
+            Paste this verbatim into your Hermes agent's system prompt (or the user message) to make it
+            produce the exact analog-film / editorial-chromatic look from the original archive.
+          </p>
+          <Pre>{`You are generating marketing imagery via the Mavey image API at
+${BASE.replace(/\\/$/, "")}/api/public. Auth: header
+  Authorization: Bearer <MAVEY_API_KEY>
+
+GOAL — match the original archive's editorial caliber (warm analog film grain
++ chromatic editorial typography, generous negative space, italic-serif accents
+inside a clean sans headline). Default to these settings unless the user
+overrides them:
+
+  provider:       "fal-seedream"
+  model:          "fal-ai/bytedance/seedream/v4/text-to-image"
+  stylePreset:    "analog"            // or "editorial" for cleaner studio look
+  marketingStyle: "warm-analog-film"  // or "editorial-chromatic" / "bartlett-editorial"
+  aspect:         "4:5"
+  renderPng:      true
+  compose.template: "hero_light"      // or problem_dark / cta_light / modules_grid
+  compose.copy: {
+    eyebrow:  "ONE-LINE LABEL IN CAPS",
+    headline: "Plain sans headline with one italic-serif phrase",
+    accent:   "italic-serif phrase",   // MUST be a substring of headline
+    sub:      "One supporting sentence under the headline.",
+    footerUrl:"theaiinternship.com"
+  }
+
+WORKFLOW
+1. GET  /health                       → confirm fonts + providers OK
+2. POST /qa     {template,copy}       → free pre-flight; fix any issues it reports
+3. POST /generate {prompt, compose, stylePreset, marketingStyle, provider,
+                   aspect, renderPng:true}
+4. If the user wants the same image with different text:
+     POST /recompose {bgImageUrl: <media from step 3>, aspect, compose}
+5. If the user provides their own photo:
+     POST /upload (multipart file)    → take .url
+     POST /recompose {bgImageUrl: <that url>, aspect, compose}
+6. To clone a known-good archive piece exactly:
+     GET  /archive?id=01_hero         → take .item.generate
+     POST /generate <that body>       // or POST /replicate {id, overrides}
+
+GUARDRAILS
+- accent must literally appear inside headline (verbatim substring).
+- Keep headline ≤ 70 chars and sub ≤ 140 chars or /qa will flag overflow.
+- Always renderPng:true so you can write composed.pngDataUrl to disk.
+- For warm-analog-film, prefer fal-seedream (cleaner grain than gemini).`}</Pre>
+        </section>
+
+        <section style={{ display: "none" }}>
+          <h2>
           <h2 className="text-xl font-semibold">Errors</h2>
           <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
             <li><code>401</code> — missing or invalid bearer token</li>
