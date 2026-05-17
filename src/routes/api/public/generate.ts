@@ -60,8 +60,14 @@ export const Route = createFileRoute("/api/public/generate")({
             { status: 422, headers: { "Content-Type": "application/json", ...CORS } },
           );
         }
+        // Create a job row up-front so the caller always gets a stable id,
+        // even if generation fails. The id is also returned in the response.
+        let jobId: string | null = null;
+        try { jobId = await createJob({ kind: "generate", source: "mavey-api", input: parsed.data }); } catch { /* non-fatal */ }
+        const startedAt = Date.now();
         try {
           const result = await runSlideGeneration(parsed.data);
+          if (jobId) { try { await completeJob(jobId, result, Date.now() - startedAt); } catch { /* non-fatal */ } }
           await logGeneration({
             source: "mavey-api", endpoint: "/api/public/generate",
             input: parsed.data,
@@ -74,12 +80,13 @@ export const Route = createFileRoute("/api/public/generate")({
             artifact: artifactFromResult(result),
             ...meta,
           });
-          return new Response(JSON.stringify({ ok: true, ...result }), {
+          return new Response(JSON.stringify({ ok: true, jobId, ...result }), {
             status: 200,
             headers: { "Content-Type": "application/json", ...CORS },
           });
         } catch (err) {
           const message = err instanceof Error ? err.message : "Generation failed";
+          if (jobId) { try { await failJob(jobId, message, Date.now() - startedAt); } catch { /* non-fatal */ } }
           await logGeneration({
             source: "mavey-api", endpoint: "/api/public/generate",
             input: parsed.data,
@@ -88,7 +95,7 @@ export const Route = createFileRoute("/api/public/generate")({
             requestPayload: body,
             ...meta,
           });
-          return new Response(JSON.stringify({ ok: false, error: message }), {
+          return new Response(JSON.stringify({ ok: false, jobId, error: message }), {
             status: 500,
             headers: { "Content-Type": "application/json", ...CORS },
           });
