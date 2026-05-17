@@ -107,7 +107,7 @@ const ARCHIVE_BASE_PROMPT =
 // Per-composer typography-space hint. This is what makes the archive shots
 // actually leave room for the headline — without it, models fill the canvas
 // and the overlaid text sits on top of the subject's face.
-const TEMPLATE_COMPOSITION_HINT: Record<string, string> = {
+export const TEMPLATE_COMPOSITION_HINT: Record<string, string> = {
   hero_light:
     "Large empty area in the upper-left third of the frame for typography. Subject offset to the lower-right. Shallow depth of field.",
   problem_dark:
