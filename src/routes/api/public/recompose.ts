@@ -5,7 +5,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { ComposeSchema, composeFromImageUrl, ASPECT_DIM } from "@/lib/composers";
-import { logGeneration } from "@/lib/generation-log.server";
+import { logGeneration, extractRequestMeta } from "@/lib/generation-log.server";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
