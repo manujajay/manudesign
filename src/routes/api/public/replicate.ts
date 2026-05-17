@@ -63,8 +63,8 @@ function baseBodyFor(id: string): any | null {
       stylePreset: "editorial",
       marketingStyle:
         b.id === "editorial_chromatic" ? "editorial-chromatic"
-        : b.id === "brutalist_mono" ? "brutalist-mono"
-        : b.id === "vapor_chrome" ? "vapor-chrome"
+        : b.id === "brutalist_mono" ? "apple-minimal"
+        : b.id === "vapor_chrome" ? "editorial-chromatic"
         : "warm-analog-film",
       aspect: aspectOf(a),
       provider: "fal-seedream",
