@@ -4,9 +4,9 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { SlideInput } from "./generate.core";
 
 export type LogRecord = {
-  source: "studio" | "mavey-api";
+  source: "studio" | "mavey-api" | "mavey-api-recompose" | "mavey-api-replicate";
   userEmail?: string | null;
-  input: SlideInput;
+  input: Partial<SlideInput> & Record<string, unknown>;
   status: "ok" | "error";
   error?: string | null;
   totalMs?: number | null;
