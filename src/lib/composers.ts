@@ -335,6 +335,35 @@ export function renderCompositionSvg(
       if (copy.footerUrl) extra += footerUrl(PAD, h - 60, template, copy.footerUrl);
       break;
     }
+    case "stat_card": {
+      // Archive 03: oversized number/headline, italic sub-statement below,
+      // small descriptive caption pinned above the footer URL.
+      if (copy.sub) extra += subText(PAD, h - (copy.footerUrl ? 110 : 70), template, copy.sub, 22);
+      if (copy.footerUrl) extra += footerUrl(PAD, h - 60, template, copy.footerUrl);
+      break;
+    }
+    case "trusted_by": {
+      // Archive 06: eyebrow + headline at top, descriptive list (companies)
+      // rendered as a sub paragraph above the footer URL.
+      if (copy.sub) extra += subText(PAD, h - (copy.footerUrl ? 110 : 70), template, copy.sub, 22);
+      if (copy.footerUrl) extra += footerUrl(PAD, h - 60, template, copy.footerUrl);
+      break;
+    }
+    case "quote_card": {
+      // Archive 07: pull quote layout — headline is the quoted line (already
+      // wraps as the big stacked block), sub is the attribution at the bottom.
+      if (copy.sub) extra += subText(PAD, h - (copy.footerUrl ? 110 : 70), template, copy.sub, 22);
+      if (copy.footerUrl) extra += footerUrl(PAD, h - 60, template, copy.footerUrl);
+      break;
+    }
+    case "linkedin_wide": {
+      // Archive 10: 1200×628 banner — headline left, optional CTA pill below,
+      // footer URL pinned bottom-left. Sub sits between headline and CTA.
+      if (copy.sub) extra += subText(PAD, headlineEndY + 32, template, copy.sub, 22);
+      if (copy.ctaLabel) extra += ctaPill(PAD, headlineEndY + (copy.sub ? 80 : 48), template, copy.ctaLabel);
+      if (copy.footerUrl) extra += footerUrl(PAD, h - 40, template, copy.footerUrl);
+      break;
+    }
   }
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${FONT_DEFS}${bg}${brand}${eye}${head}${extra}</svg>`;
