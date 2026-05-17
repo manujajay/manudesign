@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ASPECTS,
@@ -5,6 +6,8 @@ import {
   STYLE_PRESETS,
   OVERLAY_POSITIONS,
 } from "@/lib/generate.core";
+import { COMPOSE_TEMPLATES, COMPOSE_TEMPLATE_DESCRIPTIONS } from "@/lib/composers";
+import assetsJson from "@/data/assets.json";
 
 export const Route = createFileRoute("/docs")({
   component: DocsPage,
