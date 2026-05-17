@@ -81,7 +81,10 @@ export const Route = createFileRoute("/api/public/jobs")({
           ok: true,
           count: rows.length,
           jobs: rows,
-          nextBefore: rows.length === q.limit ? (rows[rows.length - 1] as { created_at: string }).created_at : null,
+          nextBefore:
+            rows.length === q.limit
+              ? (rows[rows.length - 1] as unknown as { created_at: string }).created_at
+              : null,
           hint: "Pipe any `id` into POST /api/public/recompose with `{ jobId, copyPatch }` to edit text without regenerating the image.",
         });
       },
