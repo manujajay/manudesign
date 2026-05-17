@@ -45,6 +45,8 @@ export const Route = createFileRoute("/api/public/health")({
             "GET  /api/public/templates/history?id=warm_analog_02_problem_dark",
             "GET  /api/public/archive",
             "GET  /api/public/archive?id=warm_analog_01_hero_light",
+            "GET  /api/public/jobs",
+            "GET  /api/public/jobs?kind=generate&status=succeeded&limit=25",
             "GET  /api/public/jobs/{id}",
             "POST /api/public/variants",
             "POST /api/public/generate",

@@ -323,6 +323,7 @@ GET   /api/public/templates        # public — list compose templates + sample 
 GET   /api/public/presets          # public — layout presets per template + carousel sequences
 GET   /api/public/archive          # public — every archive asset + ready-to-POST body
 GET   /api/public/archive?id=…     # public — single archive item
+GET   /api/public/jobs            # auth — list recent runs (history). Filters: ?kind=&status=&source=&before=&limit=&slim=
 GET   /api/public/jobs/{id}        # auth — fetch the persisted result of any prior run (every POST returns a jobId)
 POST  /api/public/upload           # auth — upload a reference/background image, get a public URL
 POST  /api/public/variants         # auth — expand a seed prompt into N prompts
@@ -361,7 +362,14 @@ POST  /api/public/qa               # auth — structural QA of a composition (fo
   id, kind: "generate", status: "succeeded",
   progress: 100, result: { … same shape as /generate … },
   total_ms, created_at, finished_at
-} }`}</Pre>
+} }
+
+# Browse history — every run is queryable, pipe an id straight into /recompose
+GET /api/public/jobs?kind=generate&status=succeeded&limit=25
+  →  { ok: true, count, jobs: [{ id, kind, status, input, result, … }], nextBefore }
+
+# Edit text of a previous slide without re-running the model
+POST /api/public/recompose  { "jobId": "9f1c…", "copyPatch": { "headline": "New line" } }`}</Pre>
           </div>
 
           <div className="mt-6 space-y-3 rounded-md border border-primary/30 bg-primary/5 p-4">
