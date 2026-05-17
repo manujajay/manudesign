@@ -62,6 +62,11 @@ function ComposeEditorPage() {
     copy: ComposeCopy;
     bgImageUrl: string;
   } | null>(null);
+  // autoComposeTrace is only present when the slide was auto-filled
+  // (server-side) — surfaces in the Debug panel so the user can see which
+  // rule fired for the template/theme and where the headline came from.
+  const [autoTrace, setAutoTrace] = useState<AutoComposeTrace | null>(null);
+  const [autoFilled, setAutoFilled] = useState(false);
   const [autoRender, setAutoRender] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
