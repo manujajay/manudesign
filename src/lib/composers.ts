@@ -295,96 +295,104 @@ export function renderCompositionSvg(
   aspect: AspectRatio,
   bgDataUrl: string,
 ): string {
+  return renderCompositionSvgWithPlan(template, copy, aspect, bgDataUrl).svg;
+}
+
+// Same render, but also returns the auto-fit plan + bleed report so callers
+// (generate.core, recompose, qa) can surface "why we truncated X" without
+// re-measuring. Use this when you need diagnostics; renderCompositionSvg
+// stays as the simple SVG-only entry point.
+export function renderCompositionSvgWithPlan(
+  template: ComposeTemplate,
+  copy: ComposeCopy,
+  aspect: AspectRatio,
+  bgDataUrl: string,
+): {
+  svg: string;
+  plan: import("./layout-fit").LayoutPlan;
+  adjustments: import("./layout-fit").FitViolation[];
+} {
+  // Pre-flight: wrap / shrink / truncate every text block. The composer
+  // below then renders the *adjusted* copy and uses the plan's measured
+  // headline/sub sizes — no more "fixed Y, hope it fits" overflow.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { planAndFit } = require("./layout-fit") as typeof import("./layout-fit");
+  const fit = planAndFit(template, copy, aspect);
+  const adjusted = fit.adjustedCopy;
+
   const { w, h } = ASPECT_DIM[aspect];
   const isStory = template === "story_dark" || template === "story_light";
-  const isWide = template === "linkedin_wide";
-  const isStat = template === "stat_card";
-  const PAD = isStory ? 64 : isWide ? 56 : 70;
+  const PAD = fit.plan.canvas.pad;
   const HEAD_Y = PAD + 22;
   const EYE_Y = HEAD_Y + 60;
   const HEAD_TOP = EYE_Y + (isStory ? 80 : 70);
-  // Archive-calibrated headline: ~88px on a 1080px canvas, 2-line wrap, shrink
-  // in 6px steps if the copy genuinely overflows. Matches warm_analog_02 etc.
   const LINE_HEIGHT = 1.08;
-  const HEAD_MAX_LINES = isStory ? 3 : isStat ? 3 : 2;
-  const HEAD_SIZE_BASE = isStat ? 180 : isStory ? 96 : isWide ? 72 : 88;
-  const innerW = w - PAD * 2;
-  let trySize = HEAD_SIZE_BASE;
-  let headOut = headlineBlock(PAD, HEAD_TOP, template, copy.headline, copy.accent, trySize, innerW, LINE_HEIGHT);
-  while (headOut.lineCount > HEAD_MAX_LINES && trySize > 56) {
-    trySize -= 6;
-    headOut = headlineBlock(PAD, HEAD_TOP, template, copy.headline, copy.accent, trySize, innerW, LINE_HEIGHT);
-  }
-  const HEAD_SIZE = headOut.sizePx;
+  const innerW = fit.plan.canvas.innerW;
+
+  // Use the plan's pre-computed headline size (already shrunk to fit
+  // headMaxLines). headlineBlock will re-wrap at the same size and produce
+  // the same line count, so the math stays consistent.
+  const HEAD_SIZE = fit.plan.headline.sizePx;
+  const headOut = headlineBlock(PAD, HEAD_TOP, template, adjusted.headline, adjusted.accent, HEAD_SIZE, innerW, LINE_HEIGHT);
   const headlineHeight = headOut.lineCount * HEAD_SIZE * LINE_HEIGHT;
   const headlineEndY = HEAD_TOP + headlineHeight;
 
   const bg = `<image href="${bgDataUrl}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>`;
-  const brand = brandMark(PAD, HEAD_Y, template, copy.brandLead, copy.brandLabel);
-  const eye = copy.eyebrow ? eyebrow(PAD, EYE_Y, template, copy.eyebrow) : "";
+  const brand = brandMark(PAD, HEAD_Y, template, adjusted.brandLead, adjusted.brandLabel);
+  const eye = adjusted.eyebrow ? eyebrow(PAD, EYE_Y, template, adjusted.eyebrow) : "";
   const head = headOut.svg;
+
+  // Sub uses the plan's wrapped lines + fitted size so it never overflows.
+  const subPx = fit.plan.sub?.sizePx ?? 22;
+  const subLines = fit.plan.sub?.lines;
+  const renderSub = (y: number) =>
+    adjusted.sub ? subText(PAD, y, template, adjusted.sub, subPx, subLines) : "";
 
   let extra = "";
   switch (template) {
     case "hero_light":
     case "problem_dark": {
-      // Archive: small caption sub pinned near the bottom (above footer URL),
-      // not under the headline. Keeps the hero image breathing room.
-      if (copy.sub) extra += subText(PAD, h - (copy.footerUrl ? 110 : 70), template, copy.sub, 22);
-      if (copy.footerUrl) extra += footerUrl(PAD, h - 60, template, copy.footerUrl);
+      extra += renderSub(h - (adjusted.footerUrl ? 110 : 70));
+      if (adjusted.footerUrl) extra += footerUrl(PAD, h - 60, template, adjusted.footerUrl);
       break;
     }
     case "modules_grid": {
-      if (copy.steps?.length)
-        extra += stepsRow(PAD, h - 220, w - PAD * 2, template, copy.steps);
-      if (copy.footerUrl) extra += footerUrl(PAD, h - 60, template, copy.footerUrl);
+      if (adjusted.steps?.length)
+        extra += stepsRow(PAD, h - 220, w - PAD * 2, template, adjusted.steps);
+      if (adjusted.footerUrl) extra += footerUrl(PAD, h - 60, template, adjusted.footerUrl);
       break;
     }
     case "cta_light": {
-      if (copy.sub) extra += subText(PAD, headlineEndY + 36, template, copy.sub, 26);
-      if (copy.ctaLabel) extra += ctaPill(PAD, headlineEndY + 96, template, copy.ctaLabel);
-      if (copy.footerUrl) extra += footerUrl(PAD, h - 60, template, copy.footerUrl);
+      extra += renderSub(headlineEndY + 36);
+      if (adjusted.ctaLabel) extra += ctaPill(PAD, headlineEndY + 96, template, adjusted.ctaLabel);
+      if (adjusted.footerUrl) extra += footerUrl(PAD, h - 60, template, adjusted.footerUrl);
       break;
     }
     case "story_dark":
     case "story_light": {
-      if (copy.sub) extra += subText(PAD, h - 280, template, copy.sub, 24);
-      if (copy.ctaLabel) extra += ctaPill(PAD, h - 220, template, copy.ctaLabel);
-      if (copy.footerUrl) extra += footerUrl(PAD, h - 60, template, copy.footerUrl);
+      extra += renderSub(h - 280);
+      if (adjusted.ctaLabel) extra += ctaPill(PAD, h - 220, template, adjusted.ctaLabel);
+      if (adjusted.footerUrl) extra += footerUrl(PAD, h - 60, template, adjusted.footerUrl);
       break;
     }
-    case "stat_card": {
-      // Archive 03: oversized number/headline, italic sub-statement below,
-      // small descriptive caption pinned above the footer URL.
-      if (copy.sub) extra += subText(PAD, h - (copy.footerUrl ? 110 : 70), template, copy.sub, 22);
-      if (copy.footerUrl) extra += footerUrl(PAD, h - 60, template, copy.footerUrl);
-      break;
-    }
-    case "trusted_by": {
-      // Archive 06: eyebrow + headline at top, descriptive list (companies)
-      // rendered as a sub paragraph above the footer URL.
-      if (copy.sub) extra += subText(PAD, h - (copy.footerUrl ? 110 : 70), template, copy.sub, 22);
-      if (copy.footerUrl) extra += footerUrl(PAD, h - 60, template, copy.footerUrl);
-      break;
-    }
+    case "stat_card":
+    case "trusted_by":
     case "quote_card": {
-      // Archive 07: pull quote layout — headline is the quoted line (already
-      // wraps as the big stacked block), sub is the attribution at the bottom.
-      if (copy.sub) extra += subText(PAD, h - (copy.footerUrl ? 110 : 70), template, copy.sub, 22);
-      if (copy.footerUrl) extra += footerUrl(PAD, h - 60, template, copy.footerUrl);
+      extra += renderSub(h - (adjusted.footerUrl ? 110 : 70));
+      if (adjusted.footerUrl) extra += footerUrl(PAD, h - 60, template, adjusted.footerUrl);
       break;
     }
     case "linkedin_wide": {
-      // Archive 10: 1200×628 banner — headline left, optional CTA pill below,
-      // footer URL pinned bottom-left. Sub sits between headline and CTA.
-      if (copy.sub) extra += subText(PAD, headlineEndY + 32, template, copy.sub, 22);
-      if (copy.ctaLabel) extra += ctaPill(PAD, headlineEndY + (copy.sub ? 80 : 48), template, copy.ctaLabel);
-      if (copy.footerUrl) extra += footerUrl(PAD, h - 40, template, copy.footerUrl);
+      extra += renderSub(headlineEndY + 32);
+      if (adjusted.ctaLabel)
+        extra += ctaPill(PAD, headlineEndY + (adjusted.sub ? 80 : 48), template, adjusted.ctaLabel);
+      if (adjusted.footerUrl) extra += footerUrl(PAD, h - 40, template, adjusted.footerUrl);
       break;
     }
   }
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${FONT_DEFS}${bg}${brand}${eye}${head}${extra}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${FONT_DEFS}${bg}${brand}${eye}${head}${extra}</svg>`;
+  return { svg, plan: fit.plan, adjustments: fit.adjustments };
 }
 
 export async function composeFromImageUrl(
