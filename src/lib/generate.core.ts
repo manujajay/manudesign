@@ -458,16 +458,16 @@ export async function runSlideGeneration(data: SlideInput) {
       composedSvg: null, composedDataUrl: null, composedPngDataUrl: null,
       composeError: null, qa: null, score: 0,
     };
-    if (data.compose && kind === "image") {
+    if (effectiveCompose && kind === "image") {
       try {
-        const out = await composeFromImageUrl(v.media, data.compose as ComposeInput, resolvedAspect);
+        const out = await composeFromImageUrl(v.media, effectiveCompose, resolvedAspect);
         v.composedSvg = out.svg;
         v.composedDataUrl = out.dataUrl;
         if (data.renderPng) v.composedPngDataUrl = await rasterize(out.svg);
         try {
           v.qa = analyzeComposition({
-            template: data.compose.template,
-            copy: data.compose.copy,
+            template: effectiveCompose.template,
+            copy: effectiveCompose.copy,
             aspect: resolvedAspect,
             maxWidthRatio: 0.96,
           });
