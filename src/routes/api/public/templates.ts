@@ -17,6 +17,10 @@ const FIELDS: Record<string, { required: string[]; optional: string[]; defaultAs
   cta_light:     { required: ["headline", "ctaLabel"], optional: ["eyebrow", "accent", "sub", "footerUrl", "brandLead", "brandLabel"], defaultAspect: "4:5" },
   story_dark:    { required: ["headline"], optional: ["eyebrow", "accent", "sub", "ctaLabel", "footerUrl", "brandLead", "brandLabel"], defaultAspect: "9:16" },
   story_light:   { required: ["headline"], optional: ["eyebrow", "accent", "sub", "ctaLabel", "footerUrl", "brandLead", "brandLabel"], defaultAspect: "9:16" },
+  stat_card:     { required: ["headline"], optional: ["eyebrow", "accent", "sub", "footerUrl", "brandLead", "brandLabel"], defaultAspect: "4:5" },
+  trusted_by:    { required: ["headline"], optional: ["eyebrow", "sub", "footerUrl", "brandLead", "brandLabel"], defaultAspect: "1:1" },
+  quote_card:    { required: ["headline"], optional: ["eyebrow", "accent", "sub", "footerUrl", "brandLead", "brandLabel"], defaultAspect: "1:1" },
+  linkedin_wide: { required: ["headline"], optional: ["eyebrow", "accent", "sub", "ctaLabel", "footerUrl", "brandLead", "brandLabel"], defaultAspect: "16:9" },
 };
 
 function sampleFor(t: string) {
