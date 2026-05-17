@@ -17,6 +17,12 @@ export const COMPOSE_TEMPLATES = [
   "cta_light",
   "story_dark",
   "story_light",
+  // Archive-era composers — restored so every asset in src/data/assets.json
+  // can be replicated 1:1 via POST /api/public/generate or /replicate.
+  "stat_card",
+  "trusted_by",
+  "quote_card",
+  "linkedin_wide",
 ] as const;
 export type ComposeTemplate = (typeof COMPOSE_TEMPLATES)[number];
 
@@ -77,6 +83,8 @@ const THEMES = {
 };
 
 function themeFor(t: ComposeTemplate) {
+  // quote_card is dark by default (warm-lit typewriter scene in the archive).
+  if (t === "quote_card") return THEMES.dark;
   return t.endsWith("_dark") ? THEMES.dark : THEMES.light;
 }
 
@@ -271,15 +279,17 @@ export function renderCompositionSvg(
 ): string {
   const { w, h } = ASPECT_DIM[aspect];
   const isStory = template === "story_dark" || template === "story_light";
-  const PAD = isStory ? 64 : 70;
+  const isWide = template === "linkedin_wide";
+  const isStat = template === "stat_card";
+  const PAD = isStory ? 64 : isWide ? 56 : 70;
   const HEAD_Y = PAD + 22;
   const EYE_Y = HEAD_Y + 60;
   const HEAD_TOP = EYE_Y + (isStory ? 80 : 70);
   // Archive-calibrated headline: ~88px on a 1080px canvas, 2-line wrap, shrink
   // in 6px steps if the copy genuinely overflows. Matches warm_analog_02 etc.
   const LINE_HEIGHT = 1.08;
-  const HEAD_MAX_LINES = isStory ? 3 : 2;
-  const HEAD_SIZE_BASE = isStory ? 96 : 88;
+  const HEAD_MAX_LINES = isStory ? 3 : isStat ? 3 : 2;
+  const HEAD_SIZE_BASE = isStat ? 180 : isStory ? 96 : isWide ? 72 : 88;
   const innerW = w - PAD * 2;
   let trySize = HEAD_SIZE_BASE;
   let headOut = headlineBlock(PAD, HEAD_TOP, template, copy.headline, copy.accent, trySize, innerW, LINE_HEIGHT);
@@ -325,6 +335,35 @@ export function renderCompositionSvg(
       if (copy.footerUrl) extra += footerUrl(PAD, h - 60, template, copy.footerUrl);
       break;
     }
+    case "stat_card": {
+      // Archive 03: oversized number/headline, italic sub-statement below,
+      // small descriptive caption pinned above the footer URL.
+      if (copy.sub) extra += subText(PAD, h - (copy.footerUrl ? 110 : 70), template, copy.sub, 22);
+      if (copy.footerUrl) extra += footerUrl(PAD, h - 60, template, copy.footerUrl);
+      break;
+    }
+    case "trusted_by": {
+      // Archive 06: eyebrow + headline at top, descriptive list (companies)
+      // rendered as a sub paragraph above the footer URL.
+      if (copy.sub) extra += subText(PAD, h - (copy.footerUrl ? 110 : 70), template, copy.sub, 22);
+      if (copy.footerUrl) extra += footerUrl(PAD, h - 60, template, copy.footerUrl);
+      break;
+    }
+    case "quote_card": {
+      // Archive 07: pull quote layout — headline is the quoted line (already
+      // wraps as the big stacked block), sub is the attribution at the bottom.
+      if (copy.sub) extra += subText(PAD, h - (copy.footerUrl ? 110 : 70), template, copy.sub, 22);
+      if (copy.footerUrl) extra += footerUrl(PAD, h - 60, template, copy.footerUrl);
+      break;
+    }
+    case "linkedin_wide": {
+      // Archive 10: 1200×628 banner — headline left, optional CTA pill below,
+      // footer URL pinned bottom-left. Sub sits between headline and CTA.
+      if (copy.sub) extra += subText(PAD, headlineEndY + 32, template, copy.sub, 22);
+      if (copy.ctaLabel) extra += ctaPill(PAD, headlineEndY + (copy.sub ? 80 : 48), template, copy.ctaLabel);
+      if (copy.footerUrl) extra += footerUrl(PAD, h - 40, template, copy.footerUrl);
+      break;
+    }
   }
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${FONT_DEFS}${bg}${brand}${eye}${head}${extra}</svg>`;
@@ -347,8 +386,12 @@ export async function composeFromImageUrl(
 export const COMPOSE_TEMPLATE_DESCRIPTIONS: Record<ComposeTemplate, string> = {
   hero_light: "Light editorial hero. Eyebrow + big sans/italic-serif headline + sub + footer URL.",
   problem_dark: "Dark architectural. Same structure as hero_light on a dark background.",
-  modules_grid: "Light layout with 3 numbered step columns at the bottom.",
+  modules_grid: "Light layout with 3 numbered step columns at the bottom. Requires `steps`.",
   cta_light: "Light closer with eyebrow, headline, sub, CTA pill, footer URL.",
   story_dark: "9:16 dark story cover with large headline + optional CTA.",
   story_light: "9:16 light story cover with large headline + optional CTA.",
+  stat_card: "1080×1350 stat slide — oversized headline (e.g. '10K+ professionals trained') with italic accent and small caption sub.",
+  trusted_by: "1080×1080 logo-wall slide — eyebrow + headline at top, company list rendered as sub paragraph above footer.",
+  quote_card: "1080×1080 pull-quote on a dark warm-lit scene. Headline = quoted line, sub = attribution.",
+  linkedin_wide: "1200×628 LinkedIn banner — left-aligned headline, sub, CTA pill, footer URL.",
 };
