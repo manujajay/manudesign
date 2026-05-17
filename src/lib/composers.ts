@@ -146,11 +146,33 @@ function brandMark(x: number, y: number, t: ComposeTemplate, lead: string, label
 }
 
 function fitHeadlineSize(headline: string, maxWidth: number, basePx: number): number {
-  // Rough char-width estimate for Inter 700 at given size: ~0.55em.
+  // Legacy single-line shrink. Kept for backward compat but no longer used
+  // by hero/cta — those now use wrapHeadline to match the archive aesthetic
+  // (large size, 2–3 line wrap, never tiny).
   const longest = headline.split("\n").reduce((m, l) => Math.max(m, l.length), 0);
   if (longest === 0) return basePx;
   const approx = (maxWidth / longest) / 0.55;
   return Math.max(48, Math.min(basePx, Math.floor(approx)));
+}
+
+// Greedy word-wrap. Returns the original lines split on \n, each one wrapped
+// to fit `maxWidth` at `sizePx` (Inter 700 ≈ 0.55em char width). This is what
+// produces the archive's big 2–3 line stacked headline instead of one tiny line.
+function wrapHeadline(headline: string, maxWidth: number, sizePx: number): string[] {
+  const charW = sizePx * 0.55;
+  const maxChars = Math.max(8, Math.floor(maxWidth / charW));
+  const out: string[] = [];
+  for (const rawLine of headline.split("\n")) {
+    const words = rawLine.split(/\s+/).filter(Boolean);
+    let cur = "";
+    for (const w of words) {
+      const candidate = cur ? `${cur} ${w}` : w;
+      if (candidate.length <= maxChars) cur = candidate;
+      else { if (cur) out.push(cur); cur = w; }
+    }
+    if (cur) out.push(cur);
+  }
+  return out.length ? out : [headline];
 }
 
 function eyebrow(x: number, y: number, t: ComposeTemplate, text: string) {
