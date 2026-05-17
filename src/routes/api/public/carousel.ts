@@ -108,6 +108,8 @@ export const Route = createFileRoute("/api/public/carousel")({
             renderPng: cfg.renderPng,
             bestOf: s.bestOf ?? cfg.bestOf,
             debug: cfg.debug,
+            // Suppress per-slide zips — we build one combined archive below.
+            bundleZip: false,
             compose: s.compose,
           });
           try {
