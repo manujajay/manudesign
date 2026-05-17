@@ -37,15 +37,30 @@ function DocsPage() {
         <section>
           <h1 className="text-4xl font-semibold tracking-tight">API Documentation</h1>
           <p className="mt-3 text-muted-foreground">
-            Public REST endpoints for generating brand assets, with optional text overlays,
-            video, and multi-slide carousels. Designed for agent callers (e.g. Mavey).
+            Public REST endpoints for generating brand assets, editing text on existing
+            assets, QA-checking compositions, and replicating the canonical archive.
+            Designed for agent callers (Mavey / Hermes).
           </p>
+        </section>
+
+        <section>
+          <h2 className="text-xl font-semibold">Endpoint map</h2>
+          <Pre>{`GET   /api/public/health           # public — provider + font status
+GET   /api/public/templates        # public — list compose templates + sample copy
+GET   /api/public/archive          # public — every archive asset + ready-to-POST body
+GET   /api/public/archive?id=…     # public — single archive item
+POST  /api/public/variants         # auth — expand a seed prompt into N prompts
+POST  /api/public/generate         # auth — full generation (AI image/video + compose)
+POST  /api/public/recompose        # auth — text-only edit over an existing image (no AI spend)
+POST  /api/public/replicate        # auth — clone an archive item + apply overrides + run
+POST  /api/public/qa               # auth — structural QA of a composition (fonts, fit, accent)`}</Pre>
         </section>
 
         <section>
           <h2 className="text-xl font-semibold">Authentication</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            All <code>/api/public/*</code> endpoints require a bearer token.
+            All <code>POST /api/public/*</code> endpoints require a bearer token. The
+            three <code>GET</code> endpoints are open so agents can discover the surface.
           </p>
           <Pre>{`Authorization: Bearer $MAVEY_API_KEY
 Content-Type: application/json`}</Pre>
@@ -60,8 +75,13 @@ Content-Type: application/json`}</Pre>
             <li>Video · <code>fal-ai/kling-video/v2.5-turbo/pro/text-to-video</code> — set <code>mediaType: "video"</code></li>
           </ul>
           <p className="mt-3 text-xs text-muted-foreground">
-            All three editorial composer templates (<code>hero_light</code>, <code>problem_dark</code>, <code>cta_light</code>)
-            verified end-to-end with Seedream v4 + <code>editorial-chromatic</code> / <code>warm-analog-film</code> styles.
+            All six composer templates (<code>hero_light</code>, <code>problem_dark</code>,
+            <code>modules_grid</code>, <code>cta_light</code>, <code>story_dark</code>,
+            <code>story_light</code>) verified end-to-end with Seedream v4 +
+            <code>editorial-chromatic</code> / <code>warm-analog-film</code>.
+            Inter 700 + Instrument Serif Italic are embedded as base64 woff2 inside the SVG
+            so PNG rasterisation is pixel-stable across environments — verify with{" "}
+            <code>GET /api/public/health</code>.
           </p>
         </section>
 
