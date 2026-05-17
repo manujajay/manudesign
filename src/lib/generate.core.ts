@@ -352,9 +352,9 @@ export async function runSlideGeneration(data: SlideInput) {
       return generateFalVideo(finalPrompt, resolvedAspect);
     }
     if (resolvedProvider === "fal-seedream") {
-      return generateFalImage(composedPrompt, resolvedAspect, resolvedModel, negativePrompt);
+      return generateFalImage(composedPrompt, resolvedAspect, resolvedModel, negativePrompt, data.referenceImages);
     }
-    return generateGeminiImage(composedPrompt, resolvedModel);
+    return generateGeminiImage(composedPrompt, resolvedModel, data.referenceImages);
   }
 
   // Resolve provider/model labels for the response.
