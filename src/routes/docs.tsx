@@ -270,6 +270,8 @@ function DocsPage() {
           </p>
         </section>
 
+        <TemplateExamplesSection />
+
         <section>
           <h2 className="text-xl font-semibold">Endpoint map</h2>
           <Pre>{`GET   /api/public/discover         # public — one-shot agent tour: every style, template, archive id, example payload
