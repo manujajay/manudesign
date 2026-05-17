@@ -672,15 +672,22 @@ function SettingsEditor({
     <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 space-y-4">
       <SectionLabel>Subject & role</SectionLabel>
       <div className="grid sm:grid-cols-2 gap-3">
-        <Field label="Subject / prompt">
+        <Field
+          label="Subject / prompt"
+          tip="What the image is OF. A short description — 'mobile editing club kickoff', 'cohort welcome banner'. Gets combined with the style + role automatically."
+        >
           <textarea
             value={spec.prompt}
             onChange={(e) => onUpdate({ prompt: e.target.value })}
             rows={2}
+            placeholder="e.g. mobile editing club kickoff"
             className="w-full bg-black/30 border border-white/10 rounded-md px-3 py-2 text-sm text-[#f1eef8] focus:outline-none focus:border-[#c9b8ff] resize-none"
           />
         </Field>
-        <Field label="Slide role">
+        <Field
+          label="Slide role"
+          tip="Where this slide sits in the workflow. Hero = wide opener, Hook = punchy first frame, Call to action = closer. Controls composition only."
+        >
           <select
             value={spec.role}
             onChange={(e) => onUpdate({ role: e.target.value as SlideRole })}
