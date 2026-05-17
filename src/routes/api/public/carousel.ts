@@ -12,7 +12,7 @@ import {
   runSlideGeneration,
 } from "@/lib/generate.core";
 import { ComposeSchema } from "@/lib/composers";
-import { logGeneration } from "@/lib/generation-log.server";
+import { logGeneration, extractRequestMeta, artifactFromResult } from "@/lib/generation-log.server";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
