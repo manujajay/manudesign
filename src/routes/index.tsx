@@ -280,18 +280,82 @@ function Studio() {
         {/* ───── ONE CARD: prompt + mode + style + aspect + generate ───── */}
         <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-5 md:p-6 space-y-5">
           {/* 1 — Prompt */}
-          <label className="block">
-            <span className="text-[10px] uppercase tracking-[0.22em] text-white/50">
-              1 · What's in the shot?
-            </span>
+          <div>
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] uppercase tracking-[0.22em] text-white/50">
+                1 · What's in the shot?
+              </span>
+              <button
+                onClick={suggestVariants}
+                disabled={!prompt.trim() || variantsLoading}
+                className="text-[10px] uppercase tracking-[0.18em] px-2 py-1 rounded border border-[#c9b8ff]/40 text-[#c9b8ff] hover:bg-[#c9b8ff]/10 disabled:opacity-40 transition-colors"
+                title="Use AI to rewrite your prompt into 4 better variants"
+              >
+                {variantsLoading ? "✦ Thinking…" : "✦ AI variants"}
+              </button>
+            </div>
             <textarea
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               rows={2}
-              placeholder="e.g. mobile editing club kickoff, hands holding phone, golden hour"
+              placeholder="Type a rough idea, or pick a starter below — then hit AI variants to get 4 polished versions."
               className="mt-2 w-full bg-black/40 border border-white/10 rounded-lg px-4 py-3 text-base text-white placeholder:text-white/30 focus:outline-none focus:border-[#ff5a3d] resize-none"
             />
-          </label>
+
+            {/* Starter chips */}
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              <span className="text-[9px] uppercase tracking-[0.18em] text-white/35 self-center mr-1">
+                Starters:
+              </span>
+              {PROMPT_STARTERS.map((s) => (
+                <button
+                  key={s.id}
+                  onClick={() => setPrompt(s.prompt)}
+                  className="text-[10px] px-2 py-1 rounded-full border border-white/10 text-white/70 hover:border-[#ff5a3d]/60 hover:text-white transition-colors"
+                  title={s.prompt}
+                >
+                  {s.emoji} {s.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Variants results */}
+            {variantsError && (
+              <p className="mt-2 text-[11px] text-red-300/80">{variantsError}</p>
+            )}
+            {variants.length > 0 && (
+              <div className="mt-3 rounded-lg border border-[#c9b8ff]/20 bg-[#c9b8ff]/[0.04] p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] uppercase tracking-[0.18em] text-[#c9b8ff]">
+                    ✦ AI variants — tap one to use
+                  </span>
+                  <button
+                    onClick={() => setVariants([])}
+                    className="text-[10px] text-white/40 hover:text-white"
+                  >
+                    Clear
+                  </button>
+                </div>
+                <div className="grid sm:grid-cols-2 gap-2">
+                  {variants.map((v, i) => (
+                    <button
+                      key={i}
+                      onClick={() => {
+                        setPrompt(v);
+                        setVariants([]);
+                      }}
+                      className="text-left text-[11px] leading-relaxed p-2.5 rounded border border-white/10 bg-black/30 hover:border-[#c9b8ff] hover:bg-black/50 transition-colors text-white/80"
+                    >
+                      <span className="text-[9px] uppercase tracking-[0.18em] text-[#c9b8ff]/70 block mb-1">
+                        Variant {i + 1}
+                      </span>
+                      {v}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* 2 — Mode */}
           <div>
