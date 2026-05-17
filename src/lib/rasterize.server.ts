@@ -8,7 +8,7 @@ import { Resvg, initWasm } from "@resvg/resvg-wasm";
 // (no base URL) and broke every renderPng=true call.
 // Vite's `?init` suffix yields a function that instantiates the WASM module.
 // This works in both dev and the Cloudflare Worker production build.
-// @ts-expect-error vite wasm?init import
+// @ts-ignore vite wasm?init import
 import wasmInit from "@resvg/resvg-wasm/index_bg.wasm?init";
 import { INTER_700_DATA, INSTRUMENT_SERIF_ITALIC_DATA } from "./fonts";
 
