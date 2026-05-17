@@ -711,7 +711,10 @@ function SettingsEditor({
         onSelect={(id: MarketingStyleId) => onUpdate({ marketingStyle: id })}
       />
 
-      <SectionLabel>Tone preset</SectionLabel>
+      <div className="flex items-center justify-between">
+        <SectionLabel>Tone preset</SectionLabel>
+        <HelpTip text="Extra lighting/finish layered on top of the marketing style. Editorial = cinematic, Studio = clean white, Neon = noir wet streets." />
+      </div>
       <PillRow
         items={STYLE_OPTIONS}
         activeId={spec.stylePreset}
@@ -719,7 +722,10 @@ function SettingsEditor({
       />
 
       <div className="grid sm:grid-cols-2 gap-3">
-        <Field label="Aspect">
+        <Field
+          label="Aspect"
+          tip="Image shape. 9:16 = TikTok/Reels, 1:1 = Instagram square, 16:9 = YouTube, 4:5 = Insta feed portrait."
+        >
           <div className="flex flex-wrap gap-1.5">
             {ASPECT_OPTIONS.map((a) => (
               <Pill key={a} active={spec.aspect === a} onClick={() => onUpdate({ aspect: a })}>
@@ -728,7 +734,10 @@ function SettingsEditor({
             ))}
           </div>
         </Field>
-        <Field label="Media">
+        <Field
+          label="Media"
+          tip="Image = single still (fast, 1-4 stills). Video = 5-second clip via fal Kling (~30s wait)."
+        >
           <div className="flex flex-wrap gap-1.5">
             <Pill active={spec.mediaType === "image"} onClick={() => onUpdate({ mediaType: "image" })}>
               Image
@@ -741,7 +750,10 @@ function SettingsEditor({
       </div>
 
       <div className="grid sm:grid-cols-2 gap-3">
-        <Field label="Provider">
+        <Field
+          label="Provider"
+          tip="Which AI service generates the image. fal · Seedream matches the gallery look. Lovable · Gemini is Google's Nano Banana."
+        >
           <PillRow
             items={PROVIDER_OPTIONS}
             activeId={spec.provider}
@@ -750,7 +762,10 @@ function SettingsEditor({
             }
           />
         </Field>
-        <Field label="Model">
+        <Field
+          label="Model"
+          tip="The specific model from the provider. Defaults are usually best — try others if results look off."
+        >
           <PillRow
             items={MODELS_BY_PROVIDER[spec.provider]}
             activeId={spec.model}
