@@ -364,6 +364,45 @@ function WorkflowGenerator() {
             ))}
           </div>
 
+          <Field label="Marketing style">
+            <div className="space-y-2">
+              {STYLE_NICHES.map((niche) => {
+                const items = MARKETING_STYLES.filter((s) => s.niche === niche);
+                return (
+                  <div key={niche} className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[9px] uppercase tracking-[0.18em] text-white/35 mr-1 w-14">
+                      {niche}
+                    </span>
+                    {items.map((s) => (
+                      <Pill
+                        key={s.id}
+                        active={settings.marketingStyle === s.id}
+                        onClick={() => setSettings((st) => ({ ...st, marketingStyle: s.id }))}
+                        disabled={loading}
+                      >
+                        <span
+                          className="inline-block w-1.5 h-1.5 rounded-full mr-1.5 align-middle"
+                          style={{ background: s.accent }}
+                        />
+                        {s.label}
+                        <span className="opacity-50 ml-1.5">{s.hint}</span>
+                      </Pill>
+                    ))}
+                  </div>
+                );
+              })}
+              {settings.marketingStyle !== "none" && (
+                <p className="text-[11px] text-white/45 leading-relaxed pt-1">
+                  Caption font hint:{" "}
+                  <span className="font-mono text-white/70">
+                    {MARKETING_STYLES.find((s) => s.id === settings.marketingStyle)?.captionFont}
+                  </span>{" "}
+                  · merges with slot composition.
+                </p>
+              )}
+            </div>
+          </Field>
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
             <Field label="Style preset">
               <div className="flex flex-wrap gap-1.5">
