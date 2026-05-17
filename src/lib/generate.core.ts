@@ -68,6 +68,14 @@ export const SlideInputSchema = z.object({
   // Render the composed slide to PNG server-side and return it as a base64
   // data URL on `composed.pngDataUrl`. SVG is always included regardless.
   renderPng: z.boolean().default(false),
+  // When true, the response includes a `debug` object with the resolved
+  // provider/model, the composed prompt, the per-template typography hint,
+  // and (when compose is present) the full QA analysis for the request.
+  debug: z.boolean().default(false),
+  // Generate N image variants in parallel and auto-pick the best one based on
+  // composition QA (fewest errors → fewest warnings → headline fit). All
+  // variants are returned on `variants` so the caller can override.
+  bestOf: z.number().int().min(1).max(4).default(1),
 }).refine((d) => d.bgImageUrl || d.prompt, {
   message: "Either prompt or bgImageUrl is required",
   path: ["prompt"],
@@ -99,7 +107,7 @@ const ARCHIVE_BASE_PROMPT =
 // Per-composer typography-space hint. This is what makes the archive shots
 // actually leave room for the headline — without it, models fill the canvas
 // and the overlaid text sits on top of the subject's face.
-const TEMPLATE_COMPOSITION_HINT: Record<string, string> = {
+export const TEMPLATE_COMPOSITION_HINT: Record<string, string> = {
   hero_light:
     "Large empty area in the upper-left third of the frame for typography. Subject offset to the lower-right. Shallow depth of field.",
   problem_dark:
@@ -274,33 +282,72 @@ export async function runSlideGeneration(data: SlideInput) {
   let finalPrompt = composedPrompt;
   const callStart = Date.now();
 
-  try {
-    if (data.bgImageUrl) {
-      // Skip AI generation — reuse the provided image and only run compose/text.
-      providerUsed = "bg-passthrough";
-      modelUsed = "n/a";
-      media = data.bgImageUrl;
-      kind = "image";
-      log("info", `Passthrough bgImageUrl (no AI generation): ${data.bgImageUrl}`);
-    } else if (data.mediaType === "video") {
+  // Per-variant compose result so we can auto-pick the best one. Each entry
+  // includes the media URL, composed SVG/PNG, QA analysis, and a numeric
+  // score (lower = better).
+  type Variant = {
+    index: number;
+    media: string;
+    composedSvg: string | null;
+    composedDataUrl: string | null;
+    composedPngDataUrl: string | null;
+    composeError: string | null;
+    qa: ReturnType<typeof import("./qa").analyzeComposition> | null;
+    score: number;
+  };
+  const variants: Variant[] = [];
+
+  async function rasterize(svg: string): Promise<string | null> {
+    try {
+      const { rasterizeSvgToPng } = await import("./rasterize.server");
+      const w = ASPECT_DIM[resolvedAspect].w;
+      const png = await rasterizeSvgToPng(svg, w);
+      let bin = ""; const chunk = 0x8000;
+      for (let i = 0; i < png.length; i += chunk) {
+        bin += String.fromCharCode.apply(null, Array.from(png.subarray(i, i + chunk)));
+      }
+      const b64 = typeof btoa === "function" ? btoa(bin) : Buffer.from(png).toString("base64");
+      return `data:image/png;base64,${b64}`;
+    } catch (err) {
+      log("warn", `PNG rasterize failed: ${err instanceof Error ? err.message : String(err)}`);
+      return null;
+    }
+  }
+
+  async function generateOne(): Promise<string> {
+    if (data.bgImageUrl) return data.bgImageUrl;
+    if (data.mediaType === "video") {
       const motion = motionHint ?? "Subtle cinematic motion, slow push-in.";
       finalPrompt = `${composedPrompt} ${motion}`;
-      providerUsed = "fal-ai/kling-video/v2.5-turbo/pro/text-to-video";
-      modelUsed = "kling-v2.5-turbo-pro";
-      log("info", `Calling fal video → ${providerUsed}`);
-      media = await generateFalVideo(finalPrompt, resolvedAspect);
       kind = "video";
-    } else if (resolvedProvider === "fal-seedream") {
-      providerUsed = "fal";
-      modelUsed = resolvedModel;
-      log("info", `Calling fal image → ${resolvedModel}`);
-      media = await generateFalImage(composedPrompt, resolvedAspect, resolvedModel, negativePrompt);
-    } else {
-      providerUsed = "lovable-gateway";
-      modelUsed = resolvedModel;
-      log("info", `Calling Lovable AI gateway → ${resolvedModel}`);
-      media = await generateGeminiImage(composedPrompt, resolvedModel);
+      return generateFalVideo(finalPrompt, resolvedAspect);
     }
+    if (resolvedProvider === "fal-seedream") {
+      return generateFalImage(composedPrompt, resolvedAspect, resolvedModel, negativePrompt);
+    }
+    return generateGeminiImage(composedPrompt, resolvedModel);
+  }
+
+  // Resolve provider/model labels for the response.
+  if (data.bgImageUrl) {
+    providerUsed = "bg-passthrough"; modelUsed = "n/a";
+  } else if (data.mediaType === "video") {
+    providerUsed = "fal-ai/kling-video/v2.5-turbo/pro/text-to-video";
+    modelUsed = "kling-v2.5-turbo-pro";
+  } else if (resolvedProvider === "fal-seedream") {
+    providerUsed = "fal"; modelUsed = resolvedModel;
+  } else {
+    providerUsed = "lovable-gateway"; modelUsed = resolvedModel;
+  }
+
+  // bestOf only applies to AI image generation. Video and bg-passthrough
+  // always run once.
+  const variantCount = (data.bgImageUrl || data.mediaType === "video") ? 1 : data.bestOf;
+  log("info", `Generating ${variantCount} variant${variantCount > 1 ? "s" : ""} via ${providerUsed} ${modelUsed}`);
+
+  let mediaUrls: string[];
+  try {
+    mediaUrls = await Promise.all(Array.from({ length: variantCount }, () => generateOne()));
     log("info", `Generation succeeded in ${Date.now() - callStart}ms`);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
@@ -308,52 +355,67 @@ export async function runSlideGeneration(data: SlideInput) {
     throw err;
   }
 
+  // Compose + QA each variant.
+  const { analyzeComposition } = await import("./qa");
+  for (let i = 0; i < mediaUrls.length; i++) {
+    const v: Variant = {
+      index: i, media: mediaUrls[i],
+      composedSvg: null, composedDataUrl: null, composedPngDataUrl: null,
+      composeError: null, qa: null, score: 0,
+    };
+    if (data.compose && kind === "image") {
+      try {
+        const out = await composeFromImageUrl(v.media, data.compose as ComposeInput, resolvedAspect);
+        v.composedSvg = out.svg;
+        v.composedDataUrl = out.dataUrl;
+        if (data.renderPng) v.composedPngDataUrl = await rasterize(out.svg);
+        try {
+          v.qa = analyzeComposition({
+            template: data.compose.template,
+            copy: data.compose.copy,
+            aspect: resolvedAspect,
+            maxWidthRatio: 0.96,
+          });
+        } catch { /* QA failure is non-fatal */ }
+      } catch (err) {
+        v.composeError = err instanceof Error ? err.message : String(err);
+        log("warn", `Variant ${i} composition failed: ${v.composeError}`);
+      }
+    }
+    // Score: errors >> warnings >> headline overflow. Lower is better.
+    let s = 0;
+    if (v.composeError) s += 10_000;
+    if (v.qa) {
+      s += (v.qa.errors?.length ?? 0) * 1000;
+      s += (v.qa.warnings?.length ?? 0) * 10;
+      if (v.qa.headline && !v.qa.headline.comfortable) s += 5;
+    }
+    v.score = s;
+    variants.push(v);
+  }
+
+  // Pick the lowest-scoring variant (stable: ties → earlier index).
+  const best = variants.reduce((a, b) => (b.score < a.score ? b : a), variants[0]);
+  media = best.media;
+  log("info", `Picked variant ${best.index} (score=${best.score})`);
+
   const finishedAt = Date.now();
 
-  // Optional editorial composition: brand mark + eyebrow + headline + sub +
-  // CTA + footer URL burned onto the generated image as SVG. Skipped silently
-  // on failure so the caller still gets the raw media URL.
-  let composedSvg: string | undefined;
-  let composedDataUrl: string | undefined;
-  let composedPngDataUrl: string | undefined;
-  let composeError: string | undefined;
-  if (data.compose && kind === "image") {
-    try {
-      const out = await composeFromImageUrl(
-        media,
-        data.compose as ComposeInput,
-        resolvedAspect,
-      );
-      composedSvg = out.svg;
-      composedDataUrl = out.dataUrl;
-      log("info", `Composition rendered (${data.compose.template})`);
-      if (data.renderPng) {
-        try {
-          const { rasterizeSvgToPng } = await import("./rasterize.server");
-          const w = ASPECT_DIM[resolvedAspect].w;
-          const png = await rasterizeSvgToPng(out.svg, w);
-          let b64: string;
-          if (typeof btoa === "function") {
-            let bin = "";
-            const chunk = 0x8000;
-            for (let i = 0; i < png.length; i += chunk) {
-              bin += String.fromCharCode.apply(null, Array.from(png.subarray(i, i + chunk)));
-            }
-            b64 = btoa(bin);
-          } else {
-            b64 = Buffer.from(png).toString("base64");
-          }
-          composedPngDataUrl = `data:image/png;base64,${b64}`;
-          log("info", `PNG rasterized (${png.length} bytes)`);
-        } catch (err) {
-          log("warn", `PNG rasterize failed: ${err instanceof Error ? err.message : String(err)}`);
-        }
+  const debugBlock = data.debug
+    ? {
+        resolvedProvider,
+        resolvedModel,
+        composedPrompt,
+        typographyHint: compositionHint ?? null,
+        archiveReplication: wantsArchive,
+        marketingClause: marketingClause || null,
+        negativePrompt: negativePrompt ?? null,
+        styleClause,
+        qa: best.qa,
+        variantCount,
+        chosenVariantIndex: best.index,
       }
-    } catch (err) {
-      composeError = err instanceof Error ? err.message : String(err);
-      log("warn", `Composition failed: ${composeError}`);
-    }
-  }
+    : undefined;
 
   return {
     media,
@@ -365,12 +427,22 @@ export async function runSlideGeneration(data: SlideInput) {
       ? {
           template: data.compose.template,
           copy: data.compose.copy,
-          svg: composedSvg ?? null,
-          dataUrl: composedDataUrl ?? null,
-          pngDataUrl: composedPngDataUrl ?? null,
-          error: composeError ?? null,
+          svg: best.composedSvg,
+          dataUrl: best.composedDataUrl,
+          pngDataUrl: best.composedPngDataUrl,
+          error: best.composeError,
         }
       : null,
+    variants: variants.map((v) => ({
+      index: v.index,
+      media: v.media,
+      score: v.score,
+      composeError: v.composeError,
+      qa: v.qa,
+      pngDataUrl: v.composedPngDataUrl,
+      dataUrl: v.composedDataUrl,
+    })),
+    chosenVariantIndex: best.index,
     settings: {
       input: data,
       resolved: {
@@ -385,6 +457,7 @@ export async function runSlideGeneration(data: SlideInput) {
         aspectOverridden,
         overlay: data.overlay ?? null,
         compose: data.compose ?? null,
+        typographyHint: compositionHint ?? null,
       },
       provider: providerUsed,
       model: modelUsed,
@@ -396,6 +469,8 @@ export async function runSlideGeneration(data: SlideInput) {
       providerMs: finishedAt - callStart,
     },
     logs,
+    debug: debugBlock,
     generatedAt: finishedAt,
   };
 }
+

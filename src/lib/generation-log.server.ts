@@ -4,7 +4,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { SlideInput } from "./generate.core";
 
 export type LogRecord = {
-  source: "studio" | "mavey-api" | "mavey-api-recompose" | "mavey-api-replicate";
+  source: "studio" | "mavey-api" | "mavey-api-recompose" | "mavey-api-replicate" | "mavey-api-carousel";
   userEmail?: string | null;
   input: Partial<SlideInput> & Record<string, unknown>;
   status: "ok" | "error";

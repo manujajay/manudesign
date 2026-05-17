@@ -173,10 +173,108 @@ GET   /api/public/archive          # public — every archive asset + ready-to-P
 GET   /api/public/archive?id=…     # public — single archive item
 POST  /api/public/upload           # auth — upload a reference/background image, get a public URL
 POST  /api/public/variants         # auth — expand a seed prompt into N prompts
-POST  /api/public/generate         # auth — full generation (AI image/video + compose)
+POST  /api/public/generate         # auth — full generation (AI image/video + compose). Supports debug + bestOf
+POST  /api/public/carousel         # auth — generate a multi-slide carousel in one call
 POST  /api/public/recompose        # auth — text-only edit over an existing image (no AI spend)
 POST  /api/public/replicate        # auth — clone an archive item + apply overrides + run
 POST  /api/public/qa               # auth — structural QA of a composition (fonts, fit, accent)`}</Pre>
+
+          <div className="mt-6 space-y-3 rounded-md border border-primary/30 bg-primary/5 p-4">
+            <h3 className="text-sm font-semibold">Debug mode</h3>
+            <p className="text-xs text-muted-foreground">
+              Set <code>"debug": true</code> on <code>/generate</code> (or{" "}
+              <code>/carousel</code>) to get a <code>debug</code> object back with the
+              resolved provider/model, the exact <code>composedPrompt</code>, the
+              per-template <code>typographyHint</code> that was injected, the marketing
+              clause + negative prompt, and the full QA analysis for the request — useful
+              for diagnosing why a slide isn't matching the archive.
+            </p>
+            <Pre>{`debug: {
+  resolvedProvider: "fal-seedream",
+  resolvedModel: "fal-ai/bytedance/seedream/v4/text-to-image",
+  composedPrompt: "...",
+  typographyHint: "Large empty area in the upper-left third of the frame for typography. ...",
+  archiveReplication: true,
+  marketingClause: "...",
+  negativePrompt: "...",
+  styleClause: "...",
+  qa: { ok, fontsEmbedded, accent, headline, canvas, warnings, errors },
+  variantCount: 3,
+  chosenVariantIndex: 1
+}`}</Pre>
+          </div>
+
+          <div className="mt-3 space-y-3 rounded-md border border-primary/30 bg-primary/5 p-4">
+            <h3 className="text-sm font-semibold">Auto-pick best output (<code>bestOf</code>)</h3>
+            <p className="text-xs text-muted-foreground">
+              Set <code>"bestOf": 2..4</code> on <code>/generate</code> or per slide on{" "}
+              <code>/carousel</code>. The server generates N image variants in parallel,
+              composes each, runs QA, and picks the lowest-scoring variant (errors → warnings
+              → headline overflow). All variants come back on <code>variants[]</code> with
+              their score and QA so you can override the pick. Costs N× the model spend.
+              Ignored for <code>mediaType: "video"</code> and <code>bgImageUrl</code>{" "}
+              passthrough.
+            </p>
+          </div>
+
+          <div className="mt-3 space-y-3 rounded-md border border-primary/30 bg-primary/5 p-4">
+            <h3 className="text-sm font-semibold">Carousel — <code>POST /api/public/carousel</code></h3>
+            <p className="text-xs text-muted-foreground">
+              Generate a multi-slide carousel in one call. Top-level fields (<code>prompt</code>,{" "}
+              <code>marketingStyle</code>, <code>stylePreset</code>, <code>aspect</code>,{" "}
+              <code>provider</code>, <code>model</code>, <code>renderPng</code>,{" "}
+              <code>bestOf</code>, <code>debug</code>) are the shared defaults; each entry in{" "}
+              <code>slides[]</code> supplies its own <code>compose</code> and may override{" "}
+              <code>prompt</code>, <code>aspect</code>, <code>bgImageUrl</code>, or{" "}
+              <code>bestOf</code>. Up to 10 slides per request. Slides run sequentially and
+              partial failures come back on <code>errors[]</code> without dropping
+              successful slides.
+            </p>
+            <Pre>{`curl -X POST ${BASE}/api/public/carousel \\
+  -H "Authorization: Bearer $MAVEY_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "marketingStyle": "warm-analog-film",
+    "stylePreset": "analog",
+    "aspect": "4:5",
+    "renderPng": true,
+    "bestOf": 2,
+    "slides": [
+      {
+        "prompt": "Founder against soft window light, holding a notebook",
+        "compose": { "template": "hero_light", "copy": {
+          "eyebrow": "Training the AI-native workforce",
+          "headline": "We train ambitious people to build with AI.",
+          "accent": "with AI",
+          "footerUrl": "theaiinternship.com"
+        }}
+      },
+      {
+        "prompt": "Dim moody studio, hands on a laptop, single key light",
+        "compose": { "template": "problem_dark", "copy": {
+          "eyebrow": "The gap",
+          "headline": "Most teams can't ship with AI.",
+          "accent": "ship",
+          "sub": "Courses teach syntax. We train shipping."
+        }}
+      },
+      {
+        "prompt": "Bright workshop, warm afternoon, soft palette",
+        "compose": { "template": "cta_light", "copy": {
+          "headline": "Build with us.",
+          "accent": "with us",
+          "ctaLabel": "Apply now",
+          "footerUrl": "theaiinternship.com"
+        }}
+      }
+    ]
+  }'`}</Pre>
+            <p className="text-xs text-muted-foreground">
+              → response: <code>{`{ ok, slideCount, successCount, slides: [...], errors?, timing }`}</code>.
+              Each <code>slides[i]</code> has the same shape as <code>POST /generate</code>{" "}
+              (<code>media</code>, <code>composed</code>, <code>variants</code>, <code>debug</code>, etc.).
+            </p>
+          </div>
         </section>
 
         <section>
@@ -229,6 +327,10 @@ Content-Type: application/json`}</Pre>
             compose: "object (optional) — full editorial template. See Composer below.",
             renderPng:
               "boolean (default: false) — when true and compose is set, server rasterises the SVG to PNG and returns composed.pngDataUrl (base64 data URI). Adds ~300–600 ms.",
+            bestOf:
+              "int 1–4 (default: 1) — generate N image variants in parallel; server auto-picks the best by QA score (errors → warnings → headline fit). All variants returned on variants[].",
+            debug:
+              "boolean (default: false) — include a `debug` object on the response with resolvedProvider, resolvedModel, composedPrompt, typographyHint, archiveReplication, marketingClause, negativePrompt, styleClause, qa, variantCount, chosenVariantIndex.",
           }}
           response={{
             ok: "true",
