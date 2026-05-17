@@ -23,6 +23,7 @@ import { Route as ApiPublicQaRouteImport } from './routes/api/public/qa'
 import { Route as ApiPublicOpenapiDotjsonRouteImport } from './routes/api/public/openapi[.]json'
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
 import { Route as ApiPublicGenerateRouteImport } from './routes/api/public/generate'
+import { Route as ApiPublicDocsRouteImport } from './routes/api/public/docs'
 import { Route as ApiPublicDiscoverRouteImport } from './routes/api/public/discover'
 import { Route as ApiPublicCarouselRouteImport } from './routes/api/public/carousel'
 import { Route as ApiPublicArchiveRouteImport } from './routes/api/public/archive'
@@ -97,6 +98,11 @@ const ApiPublicGenerateRoute = ApiPublicGenerateRouteImport.update({
   path: '/api/public/generate',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicDocsRoute = ApiPublicDocsRouteImport.update({
+  id: '/api/public/docs',
+  path: '/api/public/docs',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicDiscoverRoute = ApiPublicDiscoverRouteImport.update({
   id: '/api/public/discover',
   path: '/api/public/discover',
@@ -126,6 +132,7 @@ export interface FileRoutesByFullPath {
   '/api/public/archive': typeof ApiPublicArchiveRoute
   '/api/public/carousel': typeof ApiPublicCarouselRoute
   '/api/public/discover': typeof ApiPublicDiscoverRoute
+  '/api/public/docs': typeof ApiPublicDocsRoute
   '/api/public/generate': typeof ApiPublicGenerateRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/openapi.json': typeof ApiPublicOpenapiDotjsonRoute
@@ -145,6 +152,7 @@ export interface FileRoutesByTo {
   '/api/public/archive': typeof ApiPublicArchiveRoute
   '/api/public/carousel': typeof ApiPublicCarouselRoute
   '/api/public/discover': typeof ApiPublicDiscoverRoute
+  '/api/public/docs': typeof ApiPublicDocsRoute
   '/api/public/generate': typeof ApiPublicGenerateRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/openapi.json': typeof ApiPublicOpenapiDotjsonRoute
@@ -166,6 +174,7 @@ export interface FileRoutesById {
   '/api/public/archive': typeof ApiPublicArchiveRoute
   '/api/public/carousel': typeof ApiPublicCarouselRoute
   '/api/public/discover': typeof ApiPublicDiscoverRoute
+  '/api/public/docs': typeof ApiPublicDocsRoute
   '/api/public/generate': typeof ApiPublicGenerateRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/openapi.json': typeof ApiPublicOpenapiDotjsonRoute
@@ -187,6 +196,7 @@ export interface FileRouteTypes {
     | '/api/public/archive'
     | '/api/public/carousel'
     | '/api/public/discover'
+    | '/api/public/docs'
     | '/api/public/generate'
     | '/api/public/health'
     | '/api/public/openapi.json'
@@ -206,6 +216,7 @@ export interface FileRouteTypes {
     | '/api/public/archive'
     | '/api/public/carousel'
     | '/api/public/discover'
+    | '/api/public/docs'
     | '/api/public/generate'
     | '/api/public/health'
     | '/api/public/openapi.json'
@@ -226,6 +237,7 @@ export interface FileRouteTypes {
     | '/api/public/archive'
     | '/api/public/carousel'
     | '/api/public/discover'
+    | '/api/public/docs'
     | '/api/public/generate'
     | '/api/public/health'
     | '/api/public/openapi.json'
@@ -246,6 +258,7 @@ export interface RootRouteChildren {
   ApiPublicArchiveRoute: typeof ApiPublicArchiveRoute
   ApiPublicCarouselRoute: typeof ApiPublicCarouselRoute
   ApiPublicDiscoverRoute: typeof ApiPublicDiscoverRoute
+  ApiPublicDocsRoute: typeof ApiPublicDocsRoute
   ApiPublicGenerateRoute: typeof ApiPublicGenerateRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
   ApiPublicOpenapiDotjsonRoute: typeof ApiPublicOpenapiDotjsonRoute
@@ -358,6 +371,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicGenerateRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/docs': {
+      id: '/api/public/docs'
+      path: '/api/public/docs'
+      fullPath: '/api/public/docs'
+      preLoaderRoute: typeof ApiPublicDocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/discover': {
       id: '/api/public/discover'
       path: '/api/public/discover'
@@ -409,6 +429,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicArchiveRoute: ApiPublicArchiveRoute,
   ApiPublicCarouselRoute: ApiPublicCarouselRoute,
   ApiPublicDiscoverRoute: ApiPublicDiscoverRoute,
+  ApiPublicDocsRoute: ApiPublicDocsRoute,
   ApiPublicGenerateRoute: ApiPublicGenerateRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,
   ApiPublicOpenapiDotjsonRoute: ApiPublicOpenapiDotjsonRoute,
