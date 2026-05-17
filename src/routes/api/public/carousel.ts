@@ -14,6 +14,7 @@ import {
 import { ComposeSchema } from "@/lib/composers";
 import { logGeneration, extractRequestMeta, artifactFromResult } from "@/lib/generation-log.server";
 import { bundleAndUpload } from "@/lib/asset-bundle.server";
+import { createJob, completeJob, failJob } from "@/lib/jobs.server";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
