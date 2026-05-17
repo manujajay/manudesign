@@ -7,6 +7,11 @@ import {
   OVERLAY_POSITIONS,
 } from "@/lib/generate.core";
 import { COMPOSE_TEMPLATES, COMPOSE_TEMPLATE_DESCRIPTIONS } from "@/lib/composers";
+import {
+  LAYOUT_PRESETS,
+  CAROUSEL_PRESETS,
+  buildCarouselBody,
+} from "@/lib/template-presets";
 import assetsJson from "@/data/assets.json";
 
 export const Route = createFileRoute("/docs")({
