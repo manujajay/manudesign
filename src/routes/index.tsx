@@ -990,10 +990,21 @@ function HistoryPane({
 // Shared bits
 // ─────────────────────────────────────────────────────────────────────────────
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({
+  label,
+  tip,
+  children,
+}: {
+  label: string;
+  tip?: string;
+  children: React.ReactNode;
+}) {
   return (
     <div>
-      <p className="text-[10px] tracking-[0.18em] uppercase text-white/40 mb-1.5">{label}</p>
+      <p className="text-[10px] tracking-[0.18em] uppercase text-white/40 mb-1.5 flex items-center">
+        {label}
+        {tip && <HelpTip text={tip} />}
+      </p>
       {children}
     </div>
   );
