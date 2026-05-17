@@ -701,7 +701,7 @@ function SettingsEditor({
       </div>
       <StyleGrid
         activeId={spec.marketingStyle}
-        onSelect={(id) => onUpdate({ marketingStyle: id })}
+        onSelect={(id: MarketingStyleId) => onUpdate({ marketingStyle: id })}
       />
 
       <SectionLabel>Tone preset</SectionLabel>
