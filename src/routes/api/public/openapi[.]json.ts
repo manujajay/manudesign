@@ -217,6 +217,7 @@ function buildSpec(origin: string) {
     paths: {
       "/api/public/health": {
         get: {
+          tags: ["Discovery"],
           summary: "Health + endpoint catalog",
           security: [],
           responses: { "200": { description: "OK" } },
@@ -224,20 +225,26 @@ function buildSpec(origin: string) {
       },
       "/api/public/discover": {
         get: {
+          tags: ["Discovery"],
           summary: "Machine-readable onboarding (use-cases, registries, tips)",
           security: [],
           responses: { "200": { description: "OK" } },
         },
       },
       "/api/public/openapi.json": {
-        get: { summary: "This document", security: [], responses: { "200": { description: "OpenAPI spec" } } },
+        get: { tags: ["Discovery"], summary: "This document", security: [], responses: { "200": { description: "OpenAPI spec" } } },
       },
       "/api/public/templates": {
-        get: { summary: "List compose templates + marketing styles", responses: { "200": { description: "OK" } } },
+        get: { tags: ["Discovery"], summary: "List compose templates + marketing styles", security: [], responses: { "200": { description: "OK" } } },
+      },
+      "/api/public/presets": {
+        get: { tags: ["Discovery"], summary: "List curated style presets (palettes, typography, layout rules)", security: [], responses: { "200": { description: "OK" } } },
       },
       "/api/public/templates/history": {
         get: {
+          tags: ["Discovery"],
           summary: "Template version history (provenance) — every archive asset grouped by composer with a ready-to-POST replicate body",
+          security: [],
           parameters: [
             { name: "template", in: "query", required: false, schema: { type: "string", enum: COMPOSE_TEMPLATES }, description: "Filter to one composer template." },
             { name: "id", in: "query", required: false, schema: { type: "string" }, description: "Return a single archive version by id." },
@@ -246,7 +253,7 @@ function buildSpec(origin: string) {
         },
       },
       "/api/public/archive": {
-        get: { summary: "List archive assets (raw + replicate-able)", responses: { "200": { description: "OK" } } },
+        get: { tags: ["Discovery"], summary: "List archive assets (raw + replicate-able)", security: [], responses: { "200": { description: "OK" } } },
       },
       "/api/public/generate": {
         post: {
