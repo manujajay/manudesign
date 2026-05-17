@@ -564,6 +564,7 @@ function buildSpec(origin: string) {
       },
       "/api/public/workflows/carousel-from-archive": {
         post: {
+          tags: ["Workflows"],
           summary: "One-call workflow: generate a complete carousel from a single archiveId/batchId, with consistent typography, spacing, and overlay rules across every slide.",
           description:
             "Resolves the batch (either explicitly via `batchId`, or via the batch owning `archiveId`), expands every asset into a slide spec, and runs them through the same composer pipeline as /carousel so the brand mark, eyebrow, italic-serif accent, font sizes, padding, and footer URL stay identical across the set. Use `copyOverrides` to swap headlines per slide while keeping every other rule pinned. Set `dryRun:true` to return the resolved body without generating.",
