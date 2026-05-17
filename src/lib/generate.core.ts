@@ -528,7 +528,7 @@ export async function runSlideGeneration(data: SlideInput) {
           marketingStyle: data.marketingStyle,
           stylePreset: data.stylePreset,
         },
-        { prefix: "bundles/generate", filename: `manu-${data.compose?.template ?? "asset"}.zip` },
+        { prefix: "bundles/generate", filename: `manu-${effectiveCompose?.template ?? "asset"}.zip` },
       );
       log("info", `Archive uploaded: ${archive.url} (${archive.size} bytes, ${archive.fileCount} files)`);
     } catch (err) {
