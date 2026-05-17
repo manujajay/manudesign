@@ -1000,8 +1000,9 @@ curl -X POST ${BASE}/api/public/replicate \\
             "report.accent": "{ provided, matchesHeadline } — flags silent disappearance",
             "report.headline": "{ basePx, autoSizedTo, fitsAtBase, lines, widthRatio, comfortable }",
             "report.canvas": "{ w, h, padPx, maxTextWidth }",
-            "report.warnings": "string[] — soft issues (long sub, no eyebrow, auto-shrink, …)",
-            "report.errors": "string[] — hard issues (missing fonts, accent not in headline)",
+            "report.warnings": "string[] — soft issues (long sub, no eyebrow, auto-shrink, horizontal bleed warning, …)",
+            "report.errors": "string[] — hard issues (missing fonts, accent not in headline, vertical text bleed)",
+            "report.layoutFit": "{ plan, adjustments, adjustedCopy } — full output of the auto-fit pass. `plan` lists wrapped lines + final font sizes per text block; `adjustments` records what the fitter shrank or truncated to avoid bleed; `adjustedCopy` is the copy the renderer actually drew (post-truncation).",
             svg: "string | null",
             pngDataUrl: "string | null",
           }}
