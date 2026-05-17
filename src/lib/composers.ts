@@ -1,0 +1,286 @@
+// Server-safe composer: renders a finished editorial slide as SVG by overlaying
+// brand mark, eyebrow, headline (with italic-serif accent), sub, CTA pill,
+// numbered steps and footer URL on top of a generated background image.
+//
+// Returns SVG markup (image embedded as base64 data URI) so the response is
+// self-contained — callers can display the SVG directly, drop it into an
+// <img>, or rasterize to PNG with one line of ImageMagick / Puppeteer.
+
+import { z } from "zod";
+import type { AspectRatio } from "./slide-types";
+
+export const COMPOSE_TEMPLATES = [
+  "hero_light",
+  "problem_dark",
+  "modules_grid",
+  "cta_light",
+  "story_dark",
+  "story_light",
+] as const;
+export type ComposeTemplate = (typeof COMPOSE_TEMPLATES)[number];
+
+export const ComposeStepSchema = z.object({
+  num: z.string().min(1).max(8),
+  title: z.string().min(1).max(40),
+  sub: z.string().max(80).optional(),
+});
+
+export const ComposeCopySchema = z.object({
+  brandLead: z.string().max(20).default("the/"),
+  brandLabel: z.string().max(40).default("AI INTERNSHIP"),
+  eyebrow: z.string().max(60).optional(),
+  headline: z.string().min(1).max(200),
+  accent: z.string().max(60).optional(),
+  sub: z.string().max(240).optional(),
+  footerUrl: z.string().max(80).optional(),
+  ctaLabel: z.string().max(40).optional(),
+  steps: z.array(ComposeStepSchema).max(4).optional(),
+});
+
+export const ComposeSchema = z.object({
+  template: z.enum(COMPOSE_TEMPLATES),
+  copy: ComposeCopySchema,
+});
+
+export type ComposeInput = z.infer<typeof ComposeSchema>;
+export type ComposeCopy = z.infer<typeof ComposeCopySchema>;
+export type ComposeStep = z.infer<typeof ComposeStepSchema>;
+
+const ASPECT_DIM: Record<AspectRatio, { w: number; h: number }> = {
+  "4:5": { w: 1080, h: 1350 },
+  "1:1": { w: 1080, h: 1080 },
+  "16:9": { w: 1920, h: 1080 },
+  "9:16": { w: 1080, h: 1920 },
+  "3:4": { w: 1080, h: 1440 },
+};
+
+const THEMES = {
+  light: {
+    text: "#0B1230",
+    accent: "#5B6BFF",
+    eyebrow: "#5B6BFF",
+    sub: "#0B1230",
+    subOpacity: 0.65,
+    ctaBg: "#0B1230",
+    ctaFg: "#F4F0E6",
+  },
+  dark: {
+    text: "#FFFFFF",
+    accent: "#B8C0FF",
+    eyebrow: "#9AA6FF",
+    sub: "#FFFFFF",
+    subOpacity: 0.78,
+    ctaBg: "#3A45D8",
+    ctaFg: "#FFFFFF",
+  },
+};
+
+function themeFor(t: ComposeTemplate) {
+  return t.endsWith("_dark") ? THEMES.dark : THEMES.light;
+}
+
+function esc(s: string) {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function splitHeadline(
+  headline: string,
+  accent?: string,
+): Array<{ pre: string; mid?: string; post?: string }> {
+  return headline.split("\n").map((line) => {
+    if (!accent) return { pre: line };
+    const idx = line.toLowerCase().indexOf(accent.toLowerCase());
+    if (idx < 0) return { pre: line };
+    return {
+      pre: line.slice(0, idx),
+      mid: line.slice(idx, idx + accent.length),
+      post: line.slice(idx + accent.length),
+    };
+  });
+}
+
+async function fetchAsDataUrl(url: string): Promise<string> {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`Background fetch failed: ${r.status}`);
+  const buf = new Uint8Array(await r.arrayBuffer());
+  const ct = r.headers.get("content-type") ?? "image/png";
+  let bin = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < buf.length; i += chunk) {
+    bin += String.fromCharCode.apply(null, Array.from(buf.subarray(i, i + chunk)));
+  }
+  const b64 =
+    typeof btoa === "function" ? btoa(bin) : Buffer.from(buf).toString("base64");
+  return `data:${ct};base64,${b64}`;
+}
+
+const FONT_DEFS = `<defs><style type="text/css"><![CDATA[
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&amp;family=Instrument+Serif:ital@0;1&amp;display=swap');
+]]></style></defs>`;
+
+function brandMark(x: number, y: number, t: ComposeTemplate, lead: string, label: string) {
+  const c = themeFor(t).text;
+  return `<g transform="translate(${x} ${y})">
+    <text x="0" y="0" font-family="Instrument Serif, Georgia, serif" font-style="italic" font-size="26" fill="${c}">${esc(lead)}</text>
+    <text x="44" y="0" font-family="Inter, system-ui, sans-serif" font-weight="600" font-size="20" letter-spacing="0.18em" fill="${c}">${esc(label)}</text>
+  </g>`;
+}
+
+function eyebrow(x: number, y: number, t: ComposeTemplate, text: string) {
+  const c = themeFor(t).eyebrow;
+  return `<g transform="translate(${x} ${y})">
+    <rect x="0" y="-7" width="26" height="2" fill="${c}"/>
+    <text x="42" y="0" font-family="Inter, system-ui, sans-serif" font-weight="600" font-size="17" letter-spacing="0.22em" fill="${c}">${esc(text.toUpperCase())}</text>
+  </g>`;
+}
+
+function headlineBlock(
+  x: number,
+  y: number,
+  t: ComposeTemplate,
+  headline: string,
+  accent: string | undefined,
+  sizePx: number,
+  lineHeight = 1.05,
+) {
+  const lines = splitHeadline(headline, accent);
+  const th = themeFor(t);
+  const tspans = lines
+    .map((ln, i) => {
+      const dy = i === 0 ? 0 : sizePx * lineHeight;
+      const pre = ln.pre
+        ? `<tspan font-family="Inter, system-ui, sans-serif" font-weight="700" fill="${th.text}">${esc(ln.pre)}</tspan>`
+        : "";
+      const mid = ln.mid
+        ? `<tspan font-family="Instrument Serif, Georgia, serif" font-style="italic" font-weight="400" fill="${th.accent}">${esc(ln.mid)}</tspan>`
+        : "";
+      const post = ln.post
+        ? `<tspan font-family="Inter, system-ui, sans-serif" font-weight="700" fill="${th.text}">${esc(ln.post)}</tspan>`
+        : "";
+      return `<tspan x="${x}" dy="${dy}">${pre}${mid}${post}</tspan>`;
+    })
+    .join("");
+  return `<text x="${x}" y="${y}" font-size="${sizePx}" letter-spacing="-0.02em">${tspans}</text>`;
+}
+
+function subText(x: number, y: number, t: ComposeTemplate, text: string, sizePx = 22) {
+  const th = themeFor(t);
+  return `<text x="${x}" y="${y}" font-family="Inter, system-ui, sans-serif" font-size="${sizePx}" font-weight="400" fill="${th.sub}" fill-opacity="${th.subOpacity}">${esc(text)}</text>`;
+}
+
+function footerUrl(x: number, y: number, t: ComposeTemplate, text: string) {
+  const th = themeFor(t);
+  return `<text x="${x}" y="${y}" font-family="Inter, system-ui, sans-serif" font-size="18" fill="${th.sub}" fill-opacity="${th.subOpacity}">${esc(text)}</text>`;
+}
+
+function ctaPill(x: number, y: number, t: ComposeTemplate, label: string) {
+  const th = themeFor(t);
+  const padX = 30, padY = 18, fs = 24, arrowW = 32;
+  const approxW = Math.max(220, label.length * (fs * 0.56)) + padX * 2 + arrowW;
+  const h = fs + padY * 2;
+  return `<g transform="translate(${x} ${y})">
+    <rect x="0" y="0" rx="12" ry="12" width="${approxW}" height="${h}" fill="${th.ctaBg}"/>
+    <text x="${padX}" y="${padY + fs - 4}" font-family="Inter, system-ui, sans-serif" font-weight="600" font-size="${fs}" fill="${th.ctaFg}">${esc(label)}</text>
+    <text x="${approxW - padX - 14}" y="${padY + fs - 4}" font-family="Inter, system-ui, sans-serif" font-weight="600" font-size="${fs}" fill="${th.ctaFg}">→</text>
+  </g>`;
+}
+
+function stepsRow(
+  x: number,
+  y: number,
+  w: number,
+  t: ComposeTemplate,
+  steps: ComposeStep[],
+) {
+  const th = themeFor(t);
+  const colW = w / steps.length;
+  return steps
+    .map((s, i) => {
+      const cx = x + i * colW;
+      return `<g transform="translate(${cx} ${y})">
+        <text x="0" y="0" font-family="Instrument Serif, Georgia, serif" font-style="italic" font-size="38" fill="${th.accent}">${esc(s.num)}</text>
+        <text x="0" y="42" font-family="Inter, system-ui, sans-serif" font-weight="700" font-size="24" fill="${th.text}">${esc(s.title)}</text>
+        ${s.sub ? `<text x="0" y="72" font-family="Inter, system-ui, sans-serif" font-size="16" fill="${th.sub}" fill-opacity="${th.subOpacity}">${esc(s.sub)}</text>` : ""}
+      </g>`;
+    })
+    .join("");
+}
+
+export function renderCompositionSvg(
+  template: ComposeTemplate,
+  copy: ComposeCopy,
+  aspect: AspectRatio,
+  bgDataUrl: string,
+): string {
+  const { w, h } = ASPECT_DIM[aspect];
+  const isStory = template === "story_dark" || template === "story_light";
+  const PAD = isStory ? 64 : 70;
+  const HEAD_Y = PAD + 22;
+  const EYE_Y = HEAD_Y + 60;
+  const HEAD_TOP = EYE_Y + (isStory ? 80 : 70);
+  const HEAD_SIZE = isStory ? 86 : 92;
+
+  const bg = `<image href="${bgDataUrl}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>`;
+  const brand = brandMark(PAD, HEAD_Y, template, copy.brandLead, copy.brandLabel);
+  const eye = copy.eyebrow ? eyebrow(PAD, EYE_Y, template, copy.eyebrow) : "";
+  const head = headlineBlock(PAD, HEAD_TOP, template, copy.headline, copy.accent, HEAD_SIZE);
+
+  let extra = "";
+  switch (template) {
+    case "hero_light":
+    case "problem_dark": {
+      if (copy.sub) extra += subText(PAD, h - 130, template, copy.sub, 22);
+      if (copy.footerUrl) extra += footerUrl(PAD, h - 60, template, copy.footerUrl);
+      break;
+    }
+    case "modules_grid": {
+      if (copy.steps?.length)
+        extra += stepsRow(PAD, h - 220, w - PAD * 2, template, copy.steps);
+      if (copy.footerUrl) extra += footerUrl(PAD, h - 60, template, copy.footerUrl);
+      break;
+    }
+    case "cta_light": {
+      const headEnd = HEAD_TOP + HEAD_SIZE * 2.3;
+      if (copy.sub) extra += subText(PAD, headEnd + 24, template, copy.sub, 22);
+      if (copy.ctaLabel) extra += ctaPill(PAD, headEnd + 64, template, copy.ctaLabel);
+      if (copy.footerUrl) extra += footerUrl(PAD, h - 60, template, copy.footerUrl);
+      break;
+    }
+    case "story_dark":
+    case "story_light": {
+      if (copy.sub) extra += subText(PAD, h - 280, template, copy.sub, 24);
+      if (copy.ctaLabel) extra += ctaPill(PAD, h - 220, template, copy.ctaLabel);
+      if (copy.footerUrl) extra += footerUrl(PAD, h - 60, template, copy.footerUrl);
+      break;
+    }
+  }
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${FONT_DEFS}${bg}${brand}${eye}${head}${extra}</svg>`;
+}
+
+export async function composeFromImageUrl(
+  imageUrl: string,
+  compose: ComposeInput,
+  aspect: AspectRatio,
+): Promise<{ svg: string; dataUrl: string }> {
+  const bgDataUrl = await fetchAsDataUrl(imageUrl);
+  const svg = renderCompositionSvg(compose.template, compose.copy, aspect, bgDataUrl);
+  const svgB64 =
+    typeof btoa === "function"
+      ? btoa(unescape(encodeURIComponent(svg)))
+      : Buffer.from(svg, "utf-8").toString("base64");
+  return { svg, dataUrl: `data:image/svg+xml;base64,${svgB64}` };
+}
+
+export const COMPOSE_TEMPLATE_DESCRIPTIONS: Record<ComposeTemplate, string> = {
+  hero_light: "Light editorial hero. Eyebrow + big sans/italic-serif headline + sub + footer URL.",
+  problem_dark: "Dark architectural. Same structure as hero_light on a dark background.",
+  modules_grid: "Light layout with 3 numbered step columns at the bottom.",
+  cta_light: "Light closer with eyebrow, headline, sub, CTA pill, footer URL.",
+  story_dark: "9:16 dark story cover with large headline + optional CTA.",
+  story_light: "9:16 light story cover with large headline + optional CTA.",
+};
