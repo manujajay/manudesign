@@ -1,5 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ASPECTS, MARKETING_STYLE_IDS, STYLE_PRESETS } from "@/lib/generate.core";
+import {
+  ASPECTS,
+  MARKETING_STYLE_IDS,
+  STYLE_PRESETS,
+  OVERLAY_POSITIONS,
+} from "@/lib/generate.core";
 
 export const Route = createFileRoute("/docs")({
   component: DocsPage,
@@ -25,12 +30,12 @@ function DocsPage() {
         </Link>
       </header>
 
-      <main className="mx-auto max-w-3xl space-y-12 px-6 py-12">
+      <main className="mx-auto max-w-3xl space-y-14 px-6 py-12">
         <section>
           <h1 className="text-4xl font-semibold tracking-tight">API Documentation</h1>
           <p className="mt-3 text-muted-foreground">
-            Public REST endpoints for generating brand assets. Designed for agent callers
-            (e.g. Mavey). Schemas update automatically with the codebase.
+            Public REST endpoints for generating brand assets, with optional text overlays,
+            video, and multi-slide carousels. Designed for agent callers (e.g. Mavey).
           </p>
         </section>
 
@@ -46,7 +51,7 @@ Content-Type: application/json`}</Pre>
         <Endpoint
           method="POST"
           path="/api/public/generate"
-          summary="Generate a single image or video."
+          summary="Generate a single image or video with optional text overlay config."
           body={{
             prompt: "string (1–500) — the visual concept",
             role: "string (default: 'Hero')",
@@ -57,15 +62,17 @@ Content-Type: application/json`}</Pre>
             provider: "enum: fal-seedream | lovable-gemini (default)",
             model: "string (default: google/gemini-2.5-flash-image)",
             mediaType: "enum: image (default) | video",
+            overlay: "object (optional) — see Text Overlay schema below",
           }}
           response={{
             ok: "true",
-            media: "string — URL to generated asset",
+            media: "string — URL to generated asset (image or video)",
             kind: "'image' | 'video'",
             composedPrompt: "string — base prompt before motion hints",
             finalPrompt: "string — exact prompt sent to the model",
-            aspect: "string — actual aspect used (may differ if marketingStyle overrides)",
-            settings: "object — { input, resolved: {styleClause, marketingClause, negativePrompt, motionHint, aspect, aspectOverridden}, provider, model }",
+            aspect: "string — actual aspect used (marketingStyle may override)",
+            settings:
+              "object — { input, resolved: {styleClause, marketingClause, negativePrompt, motionHint, aspect, aspectOverridden, overlay}, provider, model }",
             timing: "object — { startedAt, finishedAt, totalMs, providerMs }",
             logs: "array — [{ t: ms-since-start, level: 'info'|'warn'|'error', msg }]",
             generatedAt: "number — unix ms",
@@ -78,9 +85,102 @@ Content-Type: application/json`}</Pre>
     "stylePreset": "editorial",
     "marketingStyle": "bartlett-editorial",
     "aspect": "4:5",
-    "mediaType": "image"
+    "mediaType": "image",
+    "overlay": {
+      "enabled": true,
+      "text": "Built in public",
+      "fontFamily": "Instrument Serif",
+      "weight": 800,
+      "sizePct": 8,
+      "color": "#ffffff",
+      "bgColor": "transparent",
+      "position": "bottom-left",
+      "paddingPct": 5,
+      "uppercase": false,
+      "align": "left",
+      "maxWidthPct": 70
+    }
   }'`}
         />
+
+        <section className="space-y-3 border-t border-border pt-8">
+          <h2 className="text-xl font-semibold">Text overlay schema</h2>
+          <p className="text-sm text-muted-foreground">
+            Pass <code>overlay</code> with any generate request. We echo the resolved overlay
+            back in <code>settings.resolved.overlay</code> so your caller can rasterize it
+            client-side (see helper below). All fields optional — defaults applied per field.
+          </p>
+          <FieldTable
+            rows={{
+              enabled: "boolean (default: false) — set true to render the overlay",
+              text: "string (≤ 400 chars) — your headline / CTA",
+              fontFamily:
+                "string — e.g. 'Inter', 'Instrument Serif', 'Bebas Neue', 'Archivo Black'",
+              weight: "400 | 600 | 800 | 900",
+              italic: "boolean",
+              sizePct: "number 1–40 — font size as % of image height",
+              color: "string — hex (e.g. '#ffffff')",
+              bgColor: "string — hex or 'transparent'",
+              position: OVERLAY_POSITIONS.join(" | "),
+              paddingPct: "number 0–20 — padding as % of image height",
+              letterSpacing: "number -0.2–0.5 — em units",
+              uppercase: "boolean",
+              align: "'left' | 'center' | 'right'",
+              maxWidthPct: "number 10–100 — wrap width as % of image width",
+            }}
+          />
+          <h3 className="mt-4 text-sm font-semibold">Rendering the overlay (Node/browser)</h3>
+          <p className="text-xs text-muted-foreground">
+            The generated <code>media</code> URL is the raw image. Burn the overlay in with
+            this canvas helper (works in browsers and Node via <code>node-canvas</code>):
+          </p>
+          <Pre>{`async function composeOverlay(imageUrl, o) {
+  const img = await loadImage(imageUrl); // browser <img> or node-canvas loadImage
+  const canvas = createCanvas(img.naturalWidth, img.naturalHeight);
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(img, 0, 0);
+  if (!o?.enabled || !o.text?.trim()) return canvas;
+
+  const W = canvas.width, H = canvas.height;
+  const pad = (o.paddingPct / 100) * H;
+  const size = (o.sizePct / 100) * H;
+  const maxW = (o.maxWidthPct / 100) * W;
+  const text = o.uppercase ? o.text.toUpperCase() : o.text;
+  ctx.font = \`\${o.italic ? 'italic ' : ''}\${o.weight} \${size}px "\${o.fontFamily}"\`;
+  ctx.textBaseline = 'top';
+
+  // wrap
+  const lines = []; let cur = '';
+  for (const w of text.split(/\\s+/)) {
+    const t = cur ? cur + ' ' + w : w;
+    if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; }
+    else cur = t;
+  }
+  if (cur) lines.push(cur);
+  const lh = size * 1.1, blockH = lines.length * lh;
+
+  const [v, h] = o.position.split('-');
+  let x = pad, y = pad;
+  if (h === 'center') x = (W - maxW) / 2;
+  if (h === 'right')  x = W - maxW - pad;
+  if (v === 'middle') y = (H - blockH) / 2;
+  if (v === 'bottom') y = H - blockH - pad;
+
+  if (o.bgColor && o.bgColor !== 'transparent') {
+    ctx.fillStyle = o.bgColor;
+    ctx.fillRect(x - pad*0.4, y - pad*0.3, maxW + pad*0.8, blockH + pad*0.6);
+  }
+  ctx.fillStyle = o.color;
+  for (let i = 0; i < lines.length; i++) {
+    const m = ctx.measureText(lines[i]);
+    let lx = x;
+    if (o.align === 'center') lx = x + (maxW - m.width) / 2;
+    if (o.align === 'right')  lx = x + maxW - m.width;
+    ctx.fillText(lines[i], lx, y + i * lh);
+  }
+  return canvas;
+}`}</Pre>
+        </section>
 
         <Endpoint
           method="POST"
@@ -100,13 +200,68 @@ Content-Type: application/json`}</Pre>
   -d '{ "prompt": "A founder shipping their first product", "count": 4 }'`}
         />
 
-        <section>
+        <section className="space-y-3 border-t border-border pt-8">
+          <h2 className="text-xl font-semibold">Recipes</h2>
+
+          <h3 className="text-sm font-semibold">Generate a video</h3>
+          <Pre>{`curl -X POST ${BASE}/api/public/generate \\
+  -H "Authorization: Bearer $MAVEY_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "prompt": "Slow push-in on a ceramic coffee cup, steam curling",
+    "stylePreset": "analog",
+    "marketingStyle": "warm-analog-film",
+    "aspect": "9:16",
+    "mediaType": "video"
+  }'`}</Pre>
+          <p className="text-xs text-muted-foreground">
+            Returns <code>kind: "video"</code> and an mp4 URL in <code>media</code>. Video
+            uses Kling v2.5 Turbo Pro under the hood (5s clips).
+          </p>
+
+          <h3 className="mt-4 text-sm font-semibold">Build a carousel (multi-slide)</h3>
+          <p className="text-xs text-muted-foreground">
+            There is no dedicated carousel endpoint — orchestrate by calling{" "}
+            <code>/api/public/generate</code> once per slide and keep{" "}
+            <code>marketingStyle</code> + <code>aspect</code> consistent for a cohesive set.
+          </p>
+          <Pre>{`const slides = [
+  { role: 'Hook',  prompt: 'Bold opener: founder at laptop, neon dusk',     overlay: { enabled: true, text: '3 things I wish I knew', weight: 900, sizePct: 9, position: 'bottom-left' } },
+  { role: 'Body',  prompt: 'Whiteboard close-up, hand sketching arrows',     overlay: { enabled: true, text: '1. Ship before you\\'re ready', weight: 800, sizePct: 7, position: 'bottom-left' } },
+  { role: 'Body',  prompt: 'Cup of coffee beside a moleskine, soft window',  overlay: { enabled: true, text: '2. Talk to 10 users a week',  weight: 800, sizePct: 7, position: 'bottom-left' } },
+  { role: 'Outro', prompt: 'Empty stage with single spotlight',              overlay: { enabled: true, text: 'Your turn →',                weight: 900, sizePct: 10, position: 'middle-center', align: 'center' } },
+];
+
+const results = await Promise.all(slides.map(s =>
+  fetch('${BASE}/api/public/generate', {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer ' + process.env.MAVEY_API_KEY,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      prompt: s.prompt,
+      role: s.role,
+      stylePreset: 'editorial',
+      marketingStyle: 'bartlett-editorial',
+      aspect: '4:5',
+      mediaType: 'image',
+      overlay: s.overlay,
+    }),
+  }).then(r => r.json())
+));
+// results[i].media → image URL,  results[i].settings.resolved.overlay → overlay to burn in`}</Pre>
+        </section>
+
+        <section className="space-y-3 border-t border-border pt-8">
           <h2 className="text-xl font-semibold">Mavey quick-start</h2>
           <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
             <li>Store <code>MAVEY_API_KEY</code> in Mavey's secret store.</li>
             <li>Call <code>/api/public/variants</code> to brainstorm prompts.</li>
-            <li>Pick one and call <code>/api/public/generate</code>.</li>
-            <li>Download <code>media</code> URL; it's a temporary signed link, persist if needed.</li>
+            <li>Pick one and call <code>/api/public/generate</code> (with optional <code>overlay</code>).</li>
+            <li>For carousels, call generate per slide in parallel.</li>
+            <li>Download <code>media</code> URL — it's a temporary signed link; persist if needed.</li>
+            <li>If using overlays, rasterize client-side with the helper above.</li>
           </ol>
         </section>
 
@@ -114,10 +269,10 @@ Content-Type: application/json`}</Pre>
           <h2 className="text-xl font-semibold">Errors</h2>
           <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
             <li><code>401</code> — missing or invalid bearer token</li>
-            <li><code>400</code> — input failed Zod validation (see <code>error</code> field)</li>
+            <li><code>422</code> — input failed validation (<code>issues</code> array returned)</li>
             <li><code>402</code> — AI credits exhausted</li>
             <li><code>429</code> — rate limited upstream</li>
-            <li><code>500</code> — upstream provider failure</li>
+            <li><code>500</code> — upstream provider failure (<code>error</code> field)</li>
           </ul>
         </section>
       </main>
@@ -130,6 +285,19 @@ function Pre({ children }: { children: string }) {
     <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 p-4 text-xs leading-relaxed">
       <code>{children}</code>
     </pre>
+  );
+}
+
+function FieldTable({ rows }: { rows: Record<string, string> }) {
+  return (
+    <div className="rounded-md border border-border bg-muted/30 p-3 text-xs">
+      {Object.entries(rows).map(([k, v]) => (
+        <div key={k} className="py-0.5">
+          <code className="text-foreground">{k}</code>
+          <span className="text-muted-foreground"> — {v}</span>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -159,24 +327,10 @@ function Endpoint({
       <p className="text-sm text-muted-foreground">{summary}</p>
 
       <h3 className="mt-4 text-sm font-semibold">Request body</h3>
-      <div className="rounded-md border border-border bg-muted/30 p-3 text-xs">
-        {Object.entries(body).map(([k, v]) => (
-          <div key={k} className="py-0.5">
-            <code className="text-foreground">{k}</code>
-            <span className="text-muted-foreground"> — {v}</span>
-          </div>
-        ))}
-      </div>
+      <FieldTable rows={body} />
 
       <h3 className="text-sm font-semibold">Response</h3>
-      <div className="rounded-md border border-border bg-muted/30 p-3 text-xs">
-        {Object.entries(response).map(([k, v]) => (
-          <div key={k} className="py-0.5">
-            <code className="text-foreground">{k}</code>
-            <span className="text-muted-foreground"> — {v}</span>
-          </div>
-        ))}
-      </div>
+      <FieldTable rows={response} />
 
       <h3 className="text-sm font-semibold">Example</h3>
       <Pre>{curl}</Pre>

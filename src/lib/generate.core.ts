@@ -21,6 +21,29 @@ export const MARKETING_STYLE_IDS = [
   "aesop-jacquemus",
 ] as const;
 
+export const OVERLAY_POSITIONS = [
+  "top-left", "top-center", "top-right",
+  "middle-left", "middle-center", "middle-right",
+  "bottom-left", "bottom-center", "bottom-right",
+] as const;
+
+export const OverlaySchema = z.object({
+  enabled: z.boolean().default(false),
+  text: z.string().max(400).default(""),
+  fontFamily: z.string().max(80).default("Inter"),
+  weight: z.union([z.literal(400), z.literal(600), z.literal(800), z.literal(900)]).default(800),
+  italic: z.boolean().default(false),
+  sizePct: z.number().min(1).max(40).default(7),
+  color: z.string().max(32).default("#ffffff"),
+  bgColor: z.string().max(32).default("transparent"),
+  position: z.enum(OVERLAY_POSITIONS).default("bottom-left"),
+  paddingPct: z.number().min(0).max(20).default(4),
+  letterSpacing: z.number().min(-0.2).max(0.5).default(-0.02),
+  uppercase: z.boolean().default(false),
+  align: z.enum(["left", "center", "right"]).default("left"),
+  maxWidthPct: z.number().min(10).max(100).default(70),
+});
+
 export const SlideInputSchema = z.object({
   prompt: z.string().min(1).max(500),
   role: z.string().min(1).max(80).default("Hero"),
@@ -31,6 +54,7 @@ export const SlideInputSchema = z.object({
   provider: z.enum(["fal-seedream", "lovable-gemini"]).default("lovable-gemini"),
   model: z.string().min(1).max(160).default("google/gemini-2.5-flash-image"),
   mediaType: z.enum(["image", "video"]).default("image"),
+  overlay: OverlaySchema.optional(),
 });
 
 export type SlideInput = z.infer<typeof SlideInputSchema>;
@@ -219,8 +243,9 @@ export async function runSlideGeneration(data: SlideInput) {
         marketingClause: marketingClause || null,
         negativePrompt: negativePrompt ?? null,
         motionHint: motionHint ?? null,
-        aspect: resolvedAspect,
+      aspect: resolvedAspect,
         aspectOverridden,
+        overlay: data.overlay ?? null,
       },
       provider: providerUsed,
       model: modelUsed,
