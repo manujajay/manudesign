@@ -1,0 +1,123 @@
+// POST /api/public/carousel — generate a multi-slide carousel in one call.
+// Shared defaults (prompt/style/marketing/etc.) apply to every slide; each
+// slide can override `prompt`, `aspect`, `bestOf`, plus its own template+copy.
+// Returns an array of slide results, each shaped like POST /generate.
+import { createFileRoute } from "@tanstack/react-router";
+import { z } from "zod";
+import {
+  ASPECTS,
+  MARKETING_STYLE_IDS,
+  STYLE_PRESETS,
+  SlideInputSchema,
+  runSlideGeneration,
+} from "@/lib/generate.core";
+import { ComposeSchema } from "@/lib/composers";
+import { logGeneration } from "@/lib/generation-log.server";
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+};
+const json = (s: number, b: unknown) =>
+  new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json", ...CORS } });
+
+function checkAuth(request: Request): Response | null {
+  const expected = process.env.MAVEY_API_KEY;
+  if (!expected) return json(401, { error: "Server missing MAVEY_API_KEY" });
+  const header = request.headers.get("authorization") ?? "";
+  const token = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
+  if (!token || token !== expected) return json(401, { error: "Invalid or missing bearer token" });
+  return null;
+}
+
+const SlideSpec = z.object({
+  // Per-slide overrides. Falls back to the carousel-level shared field.
+  prompt: z.string().min(1).max(2000).optional(),
+  bgImageUrl: z.string().url().max(2000).optional(),
+  aspect: z.enum(ASPECTS).optional(),
+  bestOf: z.number().int().min(1).max(4).optional(),
+  compose: ComposeSchema,
+});
+
+const Body = z.object({
+  prompt: z.string().min(1).max(2000).optional(),
+  role: z.string().min(1).max(80).default("Carousel"),
+  roleDescription: z.string().min(1).max(240).default("Editorial carousel slide"),
+  stylePreset: z.enum(STYLE_PRESETS).default("editorial"),
+  marketingStyle: z.enum(MARKETING_STYLE_IDS).default("warm-analog-film"),
+  aspect: z.enum(ASPECTS).default("4:5"),
+  provider: z.enum(["fal-seedream", "lovable-gemini"]).optional(),
+  model: z.string().min(1).max(160).optional(),
+  renderPng: z.boolean().default(true),
+  bestOf: z.number().int().min(1).max(4).default(1),
+  debug: z.boolean().default(false),
+  slides: z.array(SlideSpec).min(1).max(10),
+});
+
+export const Route = createFileRoute("/api/public/carousel")({
+  server: {
+    handlers: {
+      OPTIONS: async () => new Response(null, { status: 204, headers: CORS }),
+      POST: async ({ request }) => {
+        const auth = checkAuth(request);
+        if (auth) return auth;
+        let body: unknown;
+        try { body = await request.json(); } catch { return json(400, { error: "Invalid JSON body" }); }
+        const parsed = Body.safeParse(body);
+        if (!parsed.success) return json(422, { error: "Validation failed", issues: parsed.error.issues });
+
+        const cfg = parsed.data;
+        const started = Date.now();
+        const results: Array<unknown> = [];
+        const errors: Array<{ index: number; error: string }> = [];
+
+        for (let i = 0; i < cfg.slides.length; i++) {
+          const s = cfg.slides[i];
+          const slideInput = SlideInputSchema.parse({
+            prompt: s.prompt ?? cfg.prompt,
+            bgImageUrl: s.bgImageUrl,
+            role: cfg.role,
+            roleDescription: cfg.roleDescription,
+            stylePreset: cfg.stylePreset,
+            marketingStyle: cfg.marketingStyle,
+            aspect: s.aspect ?? cfg.aspect,
+            provider: cfg.provider,
+            model: cfg.model,
+            renderPng: cfg.renderPng,
+            bestOf: s.bestOf ?? cfg.bestOf,
+            debug: cfg.debug,
+            compose: s.compose,
+          });
+          try {
+            const out = await runSlideGeneration(slideInput);
+            results.push({ index: i, ok: true, ...out });
+          } catch (err) {
+            const message = err instanceof Error ? err.message : String(err);
+            errors.push({ index: i, error: message });
+            results.push({ index: i, ok: false, error: message });
+          }
+        }
+
+        await logGeneration({
+          source: "mavey-api-carousel",
+          input: { slideCount: cfg.slides.length, marketingStyle: cfg.marketingStyle, aspect: cfg.aspect, bestOf: cfg.bestOf },
+          status: errors.length === 0 ? "ok" : "error",
+          totalMs: Date.now() - started,
+          provider: cfg.provider ?? "auto",
+          model: cfg.model ?? "auto",
+          error: errors.length ? `${errors.length} slide(s) failed` : undefined,
+        });
+
+        return json(200, {
+          ok: errors.length === 0,
+          slideCount: cfg.slides.length,
+          successCount: cfg.slides.length - errors.length,
+          slides: results,
+          errors: errors.length ? errors : undefined,
+          timing: { totalMs: Date.now() - started },
+        });
+      },
+    },
+  },
+});

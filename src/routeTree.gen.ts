@@ -22,6 +22,7 @@ import { Route as ApiPublicRecomposeRouteImport } from './routes/api/public/reco
 import { Route as ApiPublicQaRouteImport } from './routes/api/public/qa'
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
 import { Route as ApiPublicGenerateRouteImport } from './routes/api/public/generate'
+import { Route as ApiPublicCarouselRouteImport } from './routes/api/public/carousel'
 import { Route as ApiPublicArchiveRouteImport } from './routes/api/public/archive'
 
 const LoginRoute = LoginRouteImport.update({
@@ -88,6 +89,11 @@ const ApiPublicGenerateRoute = ApiPublicGenerateRouteImport.update({
   path: '/api/public/generate',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCarouselRoute = ApiPublicCarouselRouteImport.update({
+  id: '/api/public/carousel',
+  path: '/api/public/carousel',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicArchiveRoute = ApiPublicArchiveRouteImport.update({
   id: '/api/public/archive',
   path: '/api/public/archive',
@@ -100,6 +106,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/studio': typeof AuthenticatedStudioRoute
   '/api/public/archive': typeof ApiPublicArchiveRoute
+  '/api/public/carousel': typeof ApiPublicCarouselRoute
   '/api/public/generate': typeof ApiPublicGenerateRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/qa': typeof ApiPublicQaRoute
@@ -115,6 +122,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/studio': typeof AuthenticatedStudioRoute
   '/api/public/archive': typeof ApiPublicArchiveRoute
+  '/api/public/carousel': typeof ApiPublicCarouselRoute
   '/api/public/generate': typeof ApiPublicGenerateRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/qa': typeof ApiPublicQaRoute
@@ -132,6 +140,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/_authenticated/studio': typeof AuthenticatedStudioRoute
   '/api/public/archive': typeof ApiPublicArchiveRoute
+  '/api/public/carousel': typeof ApiPublicCarouselRoute
   '/api/public/generate': typeof ApiPublicGenerateRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/qa': typeof ApiPublicQaRoute
@@ -149,6 +158,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/studio'
     | '/api/public/archive'
+    | '/api/public/carousel'
     | '/api/public/generate'
     | '/api/public/health'
     | '/api/public/qa'
@@ -164,6 +174,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/studio'
     | '/api/public/archive'
+    | '/api/public/carousel'
     | '/api/public/generate'
     | '/api/public/health'
     | '/api/public/qa'
@@ -180,6 +191,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/_authenticated/studio'
     | '/api/public/archive'
+    | '/api/public/carousel'
     | '/api/public/generate'
     | '/api/public/health'
     | '/api/public/qa'
@@ -196,6 +208,7 @@ export interface RootRouteChildren {
   DocsRoute: typeof DocsRoute
   LoginRoute: typeof LoginRoute
   ApiPublicArchiveRoute: typeof ApiPublicArchiveRoute
+  ApiPublicCarouselRoute: typeof ApiPublicCarouselRoute
   ApiPublicGenerateRoute: typeof ApiPublicGenerateRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
   ApiPublicQaRoute: typeof ApiPublicQaRoute
@@ -299,6 +312,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicGenerateRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/carousel': {
+      id: '/api/public/carousel'
+      path: '/api/public/carousel'
+      fullPath: '/api/public/carousel'
+      preLoaderRoute: typeof ApiPublicCarouselRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/archive': {
       id: '/api/public/archive'
       path: '/api/public/archive'
@@ -327,6 +347,7 @@ const rootRouteChildren: RootRouteChildren = {
   DocsRoute: DocsRoute,
   LoginRoute: LoginRoute,
   ApiPublicArchiveRoute: ApiPublicArchiveRoute,
+  ApiPublicCarouselRoute: ApiPublicCarouselRoute,
   ApiPublicGenerateRoute: ApiPublicGenerateRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,
   ApiPublicQaRoute: ApiPublicQaRoute,
@@ -339,3 +360,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
