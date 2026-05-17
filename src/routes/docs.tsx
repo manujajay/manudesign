@@ -586,14 +586,15 @@ const results = await Promise.all(slides.map(s =>
         </section>
 
         <section className="space-y-3 border-t border-border pt-8">
-          <h2 className="text-xl font-semibold">Mavey quick-start</h2>
+          <h2 className="text-xl font-semibold">Mavey / Hermes quick-start</h2>
           <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
-            <li>Store <code>MAVEY_API_KEY</code> in Mavey's secret store.</li>
-            <li>Call <code>/api/public/variants</code> to brainstorm prompts.</li>
-            <li>Pick one and call <code>/api/public/generate</code> (with optional <code>overlay</code>).</li>
-            <li>For carousels, call generate per slide in parallel.</li>
-            <li>Download <code>media</code> URL — it's a temporary signed link; persist if needed.</li>
-            <li>If using overlays, rasterize client-side with the helper above.</li>
+            <li>Store <code>MAVEY_API_KEY</code> in the agent's secret store.</li>
+            <li>On boot, ping <code>GET /api/public/health</code> and abort if any provider is unconfigured.</li>
+            <li>Cache <code>GET /api/public/templates</code> output for composer schema discovery.</li>
+            <li>Pre-flight copy with <code>POST /api/public/qa</code> — free, catches accent / overflow / font issues before spending.</li>
+            <li>Generate via <code>POST /api/public/generate</code> with <code>renderPng:true</code>, or one-shot an archive variant with <code>POST /api/public/replicate</code>.</li>
+            <li>For text iterations, save the original <code>media</code> URL and re-call <code>POST /api/public/recompose</code> with new copy — no model spend.</li>
+            <li>Decode <code>composed.pngDataUrl</code> (or <code>pngDataUrl</code> on /qa) — strip the <code>data:image/png;base64,</code> prefix and base64-decode to disk.</li>
           </ol>
         </section>
 
