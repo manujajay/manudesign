@@ -8,7 +8,7 @@ import {
   MARKETING_STYLES,
   type MarketingStyleId,
 } from "@/lib/marketing-styles";
-import { StyleThumb } from "@/components/studio/StyleThumb";
+import { StyleGrid, StyleThumb, HelpTip } from "@/components/studio/StyleThumb";
 import {
   DEFAULT_OVERLAY,
   FONT_OPTIONS,
