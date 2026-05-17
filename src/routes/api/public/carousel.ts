@@ -189,15 +189,23 @@ export const Route = createFileRoute("/api/public/carousel")({
           ...meta,
         });
 
-        return json(statusCode, {
+        const responsePayload = {
           ok: errors.length === 0,
+          jobId,
           slideCount: cfg.slides.length,
           successCount: cfg.slides.length - errors.length,
           slides: results,
           archive,
           errors: errors.length ? errors : undefined,
           timing: { totalMs },
-        });
+        };
+        if (jobId) {
+          try {
+            if (errors.length === 0) await completeJob(jobId, responsePayload, totalMs);
+            else await failJob(jobId, `${errors.length} slide(s) failed`, totalMs);
+          } catch { /* non-fatal */ }
+        }
+        return json(statusCode, responsePayload);
       },
     },
   },
