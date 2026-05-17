@@ -5,12 +5,10 @@ const InputSchema = z.object({
   workflow: z.string().min(2).max(160),
   stylePreset: z.enum(["editorial", "brutalist", "vapor", "analog", "neon", "studio"]),
   aspectRatio: z.enum(["4:5", "1:1", "16:9", "9:16", "3:4"]),
-  model: z.enum([
-    "google/gemini-3.1-flash-image-preview",
-    "google/gemini-3-pro-image-preview",
-    "google/gemini-2.5-flash-image",
-  ]),
+  provider: z.enum(["fal-seedream", "lovable-gemini"]),
+  model: z.string(),
   slotCount: z.number().int().min(1).max(4),
+  mediaType: z.enum(["image", "video"]),
 });
 
 export type GenerateInput = z.infer<typeof InputSchema>;
@@ -19,7 +17,8 @@ type Slide = {
   label: string;
   role: string;
   prompt: string;
-  image: string;
+  media: string; // url or data url
+  kind: "image" | "video";
 };
 
 const STYLE_CLAUSES: Record<GenerateInput["stylePreset"], string> = {
@@ -37,69 +36,112 @@ const STYLE_CLAUSES: Record<GenerateInput["stylePreset"], string> = {
 };
 
 const SLOT_ROLES: { label: string; role: string }[] = [
-  {
-    label: "Hero",
-    role: "wide hero banner with generous empty space on the right for a headline",
-  },
-  {
-    label: "Stat card",
-    role: "abstract textured backdrop for a large stat number, balanced empty center",
-  },
-  {
-    label: "Call to action",
-    role: "atmospheric closing scene with low-contrast bottom third for headline overlay",
-  },
-  {
-    label: "Social square",
-    role: "balanced square composition with subject slightly off-center for caption space",
-  },
+  { label: "Hero", role: "wide hero banner with generous empty space on the right for a headline" },
+  { label: "Stat card", role: "abstract textured backdrop for a large stat number, balanced empty center" },
+  { label: "Call to action", role: "atmospheric closing scene with low-contrast bottom third for headline overlay" },
+  { label: "Social square", role: "balanced square composition with subject slightly off-center for caption space" },
 ];
+
+const FAL_IMAGE_SIZE: Record<GenerateInput["aspectRatio"], string> = {
+  "1:1": "square_hd",
+  "4:5": "portrait_4_3",
+  "3:4": "portrait_4_3",
+  "16:9": "landscape_16_9",
+  "9:16": "portrait_16_9",
+};
+
+async function generateFalImage(prompt: string, aspect: GenerateInput["aspectRatio"], model: string) {
+  const key = process.env.FAL_KEY;
+  if (!key) throw new Error("Missing FAL_KEY");
+  const res = await fetch(`https://fal.run/${model}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Key ${key}` },
+    body: JSON.stringify({
+      prompt,
+      image_size: FAL_IMAGE_SIZE[aspect],
+      num_images: 1,
+      enable_safety_checker: true,
+    }),
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`fal image (${res.status}): ${text.slice(0, 200)}`);
+  }
+  const json = (await res.json()) as { images?: Array<{ url?: string }> };
+  const url = json.images?.[0]?.url;
+  if (!url) throw new Error("fal returned no image");
+  return url;
+}
+
+async function generateFalVideo(prompt: string, aspect: GenerateInput["aspectRatio"]) {
+  const key = process.env.FAL_KEY;
+  if (!key) throw new Error("Missing FAL_KEY");
+  const ar = aspect === "9:16" || aspect === "3:4" || aspect === "4:5" ? "9:16" : "16:9";
+  const res = await fetch("https://fal.run/fal-ai/kling-video/v2.5-turbo/pro/text-to-video", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Key ${key}` },
+    body: JSON.stringify({ prompt, duration: "5", aspect_ratio: ar }),
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`fal video (${res.status}): ${text.slice(0, 200)}`);
+  }
+  const json = (await res.json()) as { video?: { url?: string } };
+  const url = json.video?.url;
+  if (!url) throw new Error("fal returned no video");
+  return url;
+}
+
+async function generateGeminiImage(prompt: string, model: string) {
+  const key = process.env.LOVABLE_API_KEY;
+  if (!key) throw new Error("Missing LOVABLE_API_KEY");
+  const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Lovable-API-Key": key },
+    body: JSON.stringify({
+      model,
+      messages: [{ role: "user", content: prompt }],
+      modalities: ["image", "text"],
+    }),
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    if (res.status === 429) throw new Error("Rate limited — try again shortly.");
+    if (res.status === 402) throw new Error("AI credits exhausted. Add credits in Settings → Workspace → Usage.");
+    throw new Error(`gemini image (${res.status}): ${text.slice(0, 200)}`);
+  }
+  const json = (await res.json()) as {
+    choices?: Array<{ message?: { images?: Array<{ image_url?: { url?: string } }> } }>;
+  };
+  const url = json.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+  if (!url) throw new Error("gemini returned no image");
+  return url;
+}
 
 export const generateWorkflowAssets = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => InputSchema.parse(input))
   .handler(async ({ data }) => {
-    const apiKey = process.env.LOVABLE_API_KEY;
-    if (!apiKey) throw new Error("Missing LOVABLE_API_KEY");
-
     const styleClause = STYLE_CLAUSES[data.stylePreset];
-    const slots = SLOT_ROLES.slice(0, data.slotCount);
+    const slots =
+      data.mediaType === "video"
+        ? SLOT_ROLES.slice(0, 1) // videos: one at a time
+        : SLOT_ROLES.slice(0, data.slotCount);
 
     const slides: Slide[] = await Promise.all(
       slots.map(async (slot) => {
-        const prompt = `${slot.role.charAt(0).toUpperCase() + slot.role.slice(1)} for "${data.workflow}". ${styleClause} Aspect ratio ${data.aspectRatio}. No text, no logos, no watermarks. Photoreal, premium art direction.`;
+        const prompt = `${slot.role.charAt(0).toUpperCase() + slot.role.slice(1)} for "${data.workflow}". ${styleClause} Aspect ratio ${data.aspectRatio}. No text, no logos, no watermarks. Premium art direction.`;
 
-        const res = await fetch(
-          "https://ai.gateway.lovable.dev/v1/chat/completions",
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "Lovable-API-Key": apiKey,
-            },
-            body: JSON.stringify({
-              model: data.model,
-              messages: [{ role: "user", content: prompt }],
-              modalities: ["image", "text"],
-            }),
-          },
-        );
-
-        if (!res.ok) {
-          const text = await res.text();
-          if (res.status === 429) throw new Error("Rate limited — try again in a moment.");
-          if (res.status === 402)
-            throw new Error("AI credits exhausted. Add credits in Settings → Workspace → Usage.");
-          throw new Error(`Image generation failed (${res.status}): ${text.slice(0, 200)}`);
+        let media: string;
+        let kind: "image" | "video" = "image";
+        if (data.mediaType === "video") {
+          media = await generateFalVideo(prompt + " Subtle cinematic motion, slow push-in.", data.aspectRatio);
+          kind = "video";
+        } else if (data.provider === "fal-seedream") {
+          media = await generateFalImage(prompt, data.aspectRatio, data.model);
+        } else {
+          media = await generateGeminiImage(prompt, data.model);
         }
-
-        const json = (await res.json()) as {
-          choices?: Array<{
-            message?: { images?: Array<{ image_url?: { url?: string } }> };
-          }>;
-        };
-        const url = json.choices?.[0]?.message?.images?.[0]?.image_url?.url;
-        if (!url) throw new Error("No image returned from gateway.");
-        return { label: slot.label, role: slot.role, prompt, image: url };
+        return { label: slot.label, role: slot.role, prompt, media, kind };
       }),
     );
 
@@ -110,7 +152,9 @@ export const generateWorkflowAssets = createServerFn({ method: "POST" })
       stylePreset: data.stylePreset,
       styleClause,
       aspectRatio: data.aspectRatio,
-      model: data.model,
+      provider: data.provider,
+      model: data.mediaType === "video" ? "fal-ai/kling-video/v2.5-turbo/pro" : data.model,
+      mediaType: data.mediaType,
       slides,
     };
   });
