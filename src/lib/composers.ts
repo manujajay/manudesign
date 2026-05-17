@@ -8,6 +8,7 @@
 
 import { z } from "zod";
 import type { AspectRatio } from "./slide-types";
+import { EMBEDDED_FONT_CSS } from "./fonts";
 
 export const COMPOSE_TEMPLATES = [
   "hero_light",
@@ -84,7 +85,12 @@ function esc(s: string) {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/"/g, "&quot;")
+    // Preserve leading/trailing spaces across <tspan> boundaries — many SVG
+    // rasterizers (librsvg, resvg) collapse them otherwise, so "in weeks"
+    // renders as "inweeks" when split into pre+accent tspans.
+    .replace(/^ /, "\u00A0")
+    .replace(/ $/, "\u00A0");
 }
 
 function splitHeadline(
@@ -127,7 +133,7 @@ async function fetchAsDataUrl(url: string): Promise<string> {
 }
 
 const FONT_DEFS = `<defs><style type="text/css"><![CDATA[
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&amp;family=Instrument+Serif:ital@0;1&amp;display=swap');
+${EMBEDDED_FONT_CSS}
 ]]></style></defs>`;
 
 function brandMark(x: number, y: number, t: ComposeTemplate, lead: string, label: string) {
