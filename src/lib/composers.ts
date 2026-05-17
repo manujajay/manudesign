@@ -85,7 +85,12 @@ function esc(s: string) {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/"/g, "&quot;")
+    // Preserve leading/trailing spaces across <tspan> boundaries — many SVG
+    // rasterizers (librsvg, resvg) collapse them otherwise, so "in weeks"
+    // renders as "inweeks" when split into pre+accent tspans.
+    .replace(/^ /, "\u00A0")
+    .replace(/ $/, "\u00A0");
 }
 
 function splitHeadline(
