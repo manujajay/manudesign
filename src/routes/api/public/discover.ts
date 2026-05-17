@@ -169,14 +169,14 @@ export const Route = createFileRoute("/api/public/discover")({
           captionFont: s.captionFont,
         }));
 
-        const archiveSummary = (archive as { id: string; label: string; assets: { id: string; composer: string; format: string }[] }[])
-          .map((batch) => ({
-            id: batch.id,
-            label: batch.label,
-            assetCount: batch.assets.length,
-            assetIds: batch.assets.map((a) => a.id),
-            composers: Array.from(new Set(batch.assets.map((a) => a.composer))),
-          }));
+        const archiveBatches = (archive as { batches: { id: string; name?: string; assets: { id: string; composer: string; format: string }[] }[] }).batches;
+        const archiveSummary = archiveBatches.map((batch) => ({
+          id: batch.id,
+          label: batch.name ?? batch.id,
+          assetCount: batch.assets.length,
+          assetIds: batch.assets.map((a) => a.id),
+          composers: Array.from(new Set(batch.assets.map((a) => a.composer))),
+        }));
 
         const body = {
           ok: true,
