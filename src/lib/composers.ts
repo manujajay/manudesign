@@ -275,17 +275,16 @@ export function renderCompositionSvg(
   const HEAD_Y = PAD + 22;
   const EYE_Y = HEAD_Y + 60;
   const HEAD_TOP = EYE_Y + (isStory ? 80 : 70);
-  // Big archive-grade headline. We wrap rather than shrink, so the size stays
-  // near the base regardless of copy length. Cap at 3 lines tall — if it
-  // overflows, drop the size in 8px steps until it fits.
-  const LINE_HEIGHT = 1.05;
-  const HEAD_MAX_LINES = 3;
-  const HEAD_SIZE_BASE = isStory ? 140 : 150;
+  // Archive-calibrated headline: ~88px on a 1080px canvas, 2-line wrap, shrink
+  // in 6px steps if the copy genuinely overflows. Matches warm_analog_02 etc.
+  const LINE_HEIGHT = 1.08;
+  const HEAD_MAX_LINES = isStory ? 3 : 2;
+  const HEAD_SIZE_BASE = isStory ? 96 : 88;
   const innerW = w - PAD * 2;
   let trySize = HEAD_SIZE_BASE;
   let headOut = headlineBlock(PAD, HEAD_TOP, template, copy.headline, copy.accent, trySize, innerW, LINE_HEIGHT);
-  while (headOut.lineCount > HEAD_MAX_LINES && trySize > 72) {
-    trySize -= 8;
+  while (headOut.lineCount > HEAD_MAX_LINES && trySize > 56) {
+    trySize -= 6;
     headOut = headlineBlock(PAD, HEAD_TOP, template, copy.headline, copy.accent, trySize, innerW, LINE_HEIGHT);
   }
   const HEAD_SIZE = headOut.sizePx;
@@ -301,8 +300,9 @@ export function renderCompositionSvg(
   switch (template) {
     case "hero_light":
     case "problem_dark": {
-      // Archive: sub sits right under the headline, not pinned to the bottom.
-      if (copy.sub) extra += subText(PAD, headlineEndY + 36, template, copy.sub, 26);
+      // Archive: small caption sub pinned near the bottom (above footer URL),
+      // not under the headline. Keeps the hero image breathing room.
+      if (copy.sub) extra += subText(PAD, h - (copy.footerUrl ? 110 : 70), template, copy.sub, 22);
       if (copy.footerUrl) extra += footerUrl(PAD, h - 60, template, copy.footerUrl);
       break;
     }
