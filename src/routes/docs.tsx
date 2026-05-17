@@ -1273,7 +1273,7 @@ function TemplateExampleCard({ template }: { template: string }) {
         </h3>
         <span className="text-[11px] text-muted-foreground">batch: {batch.name}</span>
       </div>
-      <p className="mt-1 text-xs text-muted-foreground">{COMPOSE_TEMPLATE_DESCRIPTIONS[template]}</p>
+      <p className="mt-1 text-xs text-muted-foreground">{COMPOSE_TEMPLATE_DESCRIPTIONS[template as keyof typeof COMPOSE_TEMPLATE_DESCRIPTIONS]}</p>
       <CopyBlock label={`POST ${BASE}/api/public/generate`} json={generateBody} />
       <CopyBlock label={`POST ${BASE}/api/public/replicate`} json={replicateBody} />
     </div>
