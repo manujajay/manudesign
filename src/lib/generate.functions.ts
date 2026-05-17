@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { STYLE_MAP, type MarketingStyleId } from "./marketing-styles";
 
 const InputSchema = z.object({
   workflow: z.string().min(2).max(160),
@@ -9,6 +10,23 @@ const InputSchema = z.object({
   model: z.string(),
   slotCount: z.number().int().min(1).max(4),
   mediaType: z.enum(["image", "video"]),
+  marketingStyle: z
+    .enum([
+      "none",
+      "mobile-editing-club",
+      "jordi-colin-samir",
+      "tiktok-native",
+      "hormozi-yellow",
+      "gary-vee-hustle",
+      "bartlett-editorial",
+      "apple-minimal",
+      "nike-bold",
+      "liquid-death",
+      "mrbeast-thumbnail",
+      "linear-vercel-saas",
+      "aesop-jacquemus",
+    ])
+    .default("none"),
 });
 
 export type GenerateInput = z.infer<typeof InputSchema>;
