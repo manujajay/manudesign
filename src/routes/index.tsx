@@ -152,6 +152,26 @@ function Studio() {
   const [slides, setSlides] = useState<SlideSpec[]>([]);
   const generate = useServerFn(generateSlide);
 
+  // prompt variants
+  const variantsFn = useServerFn(generatePromptVariants);
+  const [variants, setVariants] = useState<string[]>([]);
+  const [variantsLoading, setVariantsLoading] = useState(false);
+  const [variantsError, setVariantsError] = useState<string | null>(null);
+
+  async function suggestVariants() {
+    if (!prompt.trim()) return;
+    setVariantsLoading(true);
+    setVariantsError(null);
+    try {
+      const r = await variantsFn({ data: { prompt: prompt.trim(), count: 4 } });
+      setVariants(r.variants);
+    } catch (e) {
+      setVariantsError(e instanceof Error ? e.message : "Failed");
+    } finally {
+      setVariantsLoading(false);
+    }
+  }
+
   useEffect(() => {
     function onPrefill(e: Event) {
       const d = (e as CustomEvent<PrefillDetail>).detail;
