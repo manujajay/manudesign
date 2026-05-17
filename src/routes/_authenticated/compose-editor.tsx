@@ -16,6 +16,23 @@ import {
 } from "@/lib/composers";
 import type { AutoComposeTrace } from "@/lib/generate.core";
 import { previewCompose } from "@/lib/compose-preview.functions";
+import { analyzeContrast, type ContrastReport, type ZoneReport } from "@/lib/contrast-check";
+
+// Suggested template to flip to when contrast against the current theme fails.
+// Most light templates fall back to problem_dark (the only general-purpose
+// dark template); story_* and quote_card have their own natural pairs.
+const THEME_FLIP: Record<ComposeTemplate, ComposeTemplate> = {
+  hero_light: "problem_dark",
+  problem_dark: "hero_light",
+  modules_grid: "problem_dark",
+  cta_light: "problem_dark",
+  story_light: "story_dark",
+  story_dark: "story_light",
+  stat_card: "problem_dark",
+  trusted_by: "problem_dark",
+  quote_card: "hero_light",
+  linkedin_wide: "problem_dark",
+};
 
 export const Route = createFileRoute("/_authenticated/compose-editor")({
   component: ComposeEditorPage,
@@ -71,6 +88,29 @@ function ComposeEditorPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
+  const [contrast, setContrast] = useState<ContrastReport | null>(null);
+  const [contrastLoading, setContrastLoading] = useState(false);
+
+  // Run the contrast checker whenever the bg, template, or aspect changes.
+  // This is the "before I preview" guardrail: it samples the bg image under
+  // each text zone and flags low-contrast regions with concrete fixes.
+  useEffect(() => {
+    if (!bgImageUrl) {
+      setContrast(null);
+      return;
+    }
+    let cancelled = false;
+    setContrastLoading(true);
+    void analyzeContrast(bgImageUrl, template, aspect).then((report) => {
+      if (cancelled) return;
+      setContrast(report);
+      setContrastLoading(false);
+    });
+    return () => {
+      cancelled = true;
+      setContrastLoading(false);
+    };
+  }, [bgImageUrl, template, aspect]);
 
   const theme: "light" | "dark" =
     template === "quote_card" || template.endsWith("_dark") ? "dark" : "light";
@@ -368,6 +408,17 @@ function ComposeEditorPage() {
             </div>
           </div>
 
+          <ContrastPanel
+            report={contrast}
+            loading={contrastLoading}
+            hasBg={!!bgImageUrl}
+            currentTemplate={template}
+            onFlipTheme={() => {
+              setTemplate(THEME_FLIP[template]);
+              markDirty();
+            }}
+          />
+
           <DebugPanel
             autoFilled={autoFilled}
             trace={autoTrace}
@@ -642,5 +693,110 @@ function DebugRow({
       <p className="text-xs text-foreground/80">{rule}</p>
       {extra}
     </div>
+  );
+}
+
+// ContrastPanel — surfaces the WCAG contrast checker. Runs in the browser
+// against the bg image whenever bg/template/aspect change, and shows per-zone
+// ratios + concrete suggestions (flip theme / apply scrim) BEFORE the user
+// commits to a preview.
+function ContrastPanel({
+  report,
+  loading,
+  hasBg,
+  currentTemplate,
+  onFlipTheme,
+}: {
+  report: ContrastReport | null;
+  loading: boolean;
+  hasBg: boolean;
+  currentTemplate: ComposeTemplate;
+  onFlipTheme: () => void;
+}) {
+  if (!hasBg) return null;
+
+  const flipTarget = THEME_FLIP[currentTemplate];
+  const globalBadge =
+    !report || loading
+      ? { label: "Checking…", cls: "bg-muted text-muted-foreground" }
+      : report.error
+        ? { label: "Skipped", cls: "bg-amber-500/15 text-amber-700 dark:text-amber-400" }
+        : report.ok
+          ? { label: "PASS", cls: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400" }
+          : { label: "FAIL", cls: "bg-destructive/15 text-destructive" };
+
+  const anyFail = !!report?.zones.some((z) => z.status === "FAIL");
+
+  return (
+    <section className="space-y-3 rounded-xl border border-border bg-muted/20 p-4 text-sm">
+      <header className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Readability check
+          </h3>
+          <span
+            className={`rounded px-2 py-0.5 text-[10px] font-medium ${globalBadge.cls}`}
+          >
+            {globalBadge.label}
+          </span>
+        </div>
+        {anyFail && report?.themeFlipWouldFix && (
+          <button
+            onClick={onFlipTheme}
+            className="rounded-md border border-input px-2 py-1 text-xs hover:bg-accent"
+            title={`Switch ${currentTemplate} → ${flipTarget}`}
+          >
+            Flip to {flipTarget}
+          </button>
+        )}
+      </header>
+
+      {report?.error && (
+        <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
+          {report.error}
+        </p>
+      )}
+
+      {report && !report.error && (
+        <ul className="space-y-2">
+          {report.zones.map((z) => (
+            <ZoneRow key={z.name} zone={z} />
+          ))}
+        </ul>
+      )}
+
+      {report && !report.error && !report.ok && (
+        <p className="text-xs text-muted-foreground">
+          Targets: ≥ 4.5:1 for body text, ≥ 3.0:1 for large headlines (WCAG AA).
+        </p>
+      )}
+    </section>
+  );
+}
+
+function ZoneRow({ zone }: { zone: ZoneReport }) {
+  const statusCls =
+    zone.status === "PASS"
+      ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+      : zone.status === "AA"
+        ? "bg-amber-500/15 text-amber-700 dark:text-amber-400"
+        : "bg-destructive/15 text-destructive";
+  return (
+    <li className="flex items-start gap-3 rounded-md border border-border/60 bg-background/40 px-3 py-2">
+      <span
+        className="mt-0.5 inline-block h-5 w-5 shrink-0 rounded border border-border"
+        style={{ background: zone.bgAvg }}
+        title={`avg bg ${zone.bgAvg}`}
+      />
+      <div className="min-w-0 flex-1 space-y-0.5">
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-medium">{zone.name}</span>
+          <span className={`rounded px-1.5 py-0.5 text-[10px] ${statusCls}`}>
+            {zone.status} · {zone.ratio.toFixed(1)}:1
+          </span>
+        </div>
+        <p className="text-xs text-muted-foreground">{zone.message}</p>
+      </div>
+    </li>
   );
 }
