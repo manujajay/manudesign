@@ -228,9 +228,27 @@ function headlineBlock(
   };
 }
 
-function subText(x: number, y: number, t: ComposeTemplate, text: string, sizePx = 22) {
+function subText(
+  x: number,
+  y: number,
+  t: ComposeTemplate,
+  text: string,
+  sizePx = 22,
+  lines?: string[],
+) {
   const th = themeFor(t);
-  return `<text x="${x}" y="${y}" font-family="Inter, system-ui, sans-serif" font-size="${sizePx}" font-weight="400" fill="${th.sub}" fill-opacity="${th.subOpacity}">${esc(text)}</text>`;
+  // Multi-line aware. When the caller (renderCompositionSvg, fed by
+  // planAndFit) hands us pre-wrapped lines, render each as a <tspan> stacked
+  // 1.25× line-height. Falls back to single-line for backward compatibility.
+  const ls = lines && lines.length ? lines : [text];
+  if (ls.length === 1) {
+    return `<text x="${x}" y="${y}" font-family="Inter, system-ui, sans-serif" font-size="${sizePx}" font-weight="400" fill="${th.sub}" fill-opacity="${th.subOpacity}">${esc(ls[0])}</text>`;
+  }
+  const lh = sizePx * 1.25;
+  const tspans = ls
+    .map((l, i) => `<tspan x="${x}" dy="${i === 0 ? 0 : lh}">${esc(l)}</tspan>`)
+    .join("");
+  return `<text x="${x}" y="${y}" font-family="Inter, system-ui, sans-serif" font-size="${sizePx}" font-weight="400" fill="${th.sub}" fill-opacity="${th.subOpacity}">${tspans}</text>`;
 }
 
 function footerUrl(x: number, y: number, t: ComposeTemplate, text: string) {
