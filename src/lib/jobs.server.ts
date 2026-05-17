@@ -20,7 +20,7 @@ export async function createJob(args: {
     .insert({
       kind: args.kind,
       source: args.source,
-      input: args.input as object,
+      input: args.input as never,
       status: "running",
       progress: 0,
       started_at: new Date().toISOString(),
@@ -44,7 +44,7 @@ export async function completeJob(id: string, result: unknown, totalMs: number) 
     .update({
       status: "succeeded",
       progress: 100,
-      result: result as object,
+      result: result as never,
       total_ms: totalMs,
       finished_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
