@@ -744,20 +744,40 @@ done`}</Pre>
         <Endpoint
           method="POST"
           path="/api/public/recompose"
-          summary="Re-text an existing image with no AI spend. Slimmer than /generate — only takes bgImageUrl + compose + aspect. Returns SVG + PNG data URI."
+          summary={`"Update text only" — re-render the composed SVG/PNG using edited copy while keeping the original AI-generated background. Two ways to call:
+
+1) BY jobId (recommended): pass the jobId from your previous /generate (or /replicate, /carousel) response plus a partial copyPatch. The server reuses the prior bg image, template, aspect, and full copy, and only overrides the fields you patch. No need to remember the bgImageUrl or rebuild the compose block.
+
+2) Manual: pass bgImageUrl + aspect + a full compose block. Works without a prior job.
+
+Either way: zero AI spend, ~300 ms.`}
           body={{
-            bgImageUrl: "string url — the existing asset to re-text",
-            aspect: "enum (default '4:5') — must match the source image's aspect",
-            compose: "object — { template, copy } — same shape as /generate",
+            jobId: "uuid (optional) — prior /generate jobId. When set, bgImageUrl / aspect / compose are auto-filled from that job's result.",
+            copyPatch: "object (optional) — partial compose.copy merged onto the prior job's copy. E.g. { headline: 'New headline' } changes ONLY the headline.",
+            bgImageUrl: "string url (required when jobId is omitted) — the existing asset to re-text",
+            aspect: "enum (optional) — 4:5 | 1:1 | 16:9 | 9:16 | 3:4. Defaults to the prior job's aspect when jobId is set, otherwise 4:5.",
+            compose: "object (optional when jobId is set) — { template, copy } same shape as /generate. Used as the base copy that copyPatch merges into; required when jobId is omitted.",
             renderPng: "boolean (default: true) — server returns base64 PNG data URI",
           }}
           response={{
             ok: "true",
-            media: "string — echoes bgImageUrl",
+            media: "string — bg image URL used",
+            sourceJobId: "string | null — the jobId you chained off, if any",
+            aspect: "string — aspect used",
             composed: "{ template, copy, svg, dataUrl, pngDataUrl }",
             timing: "{ totalMs }",
           }}
-          curl={`curl -X POST ${BASE}/api/public/recompose \\
+          curl={`# 1) Update text only — by jobId (easiest)
+curl -X POST ${BASE}/api/public/recompose \\
+  -H "Authorization: Bearer $MAVEY_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "jobId": "8b3c…ce",
+    "copyPatch": { "headline": "Same image, new headline." }
+  }'
+
+# 2) Manual — full control over bg, template, and copy
+curl -X POST ${BASE}/api/public/recompose \\
   -H "Authorization: Bearer $MAVEY_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{

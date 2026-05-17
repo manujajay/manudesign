@@ -316,8 +316,42 @@ function buildSpec(origin: string) {
       },
       "/api/public/recompose": {
         post: {
-          summary: "Re-compose text on an existing image without re-spending on the model",
-          responses: { "200": { description: "OK" } },
+          summary: "Update text only — re-render the composed SVG/PNG over an existing background",
+          description:
+            "Two modes:\n\n1) **By jobId (recommended)** — pass `jobId` from a prior /generate or /replicate response plus a partial `copyPatch`. The server reuses the original bg image, template, aspect, and copy, and only overrides the fields you supply. Zero AI spend.\n\n2) **Manual** — pass `bgImageUrl`, `aspect`, and a full `compose` block.",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    jobId: { type: "string", format: "uuid", description: "Prior job id to re-use as the source." },
+                    bgImageUrl: { type: "string", format: "uri", description: "Required when jobId is omitted." },
+                    aspect: { type: "string", enum: ["4:5", "1:1", "16:9", "9:16", "3:4"] },
+                    compose: { description: "Full compose block. Required when jobId is omitted; otherwise overrides the prior job's compose." },
+                    copyPatch: { type: "object", description: "Partial copy override merged onto the prior job's compose.copy. Use this to change ONLY headline / sub / etc." },
+                    renderPng: { type: "boolean", default: true },
+                  },
+                },
+                examples: {
+                  updateHeadlineOnly: {
+                    summary: "Update text only (by jobId)",
+                    value: { jobId: "8b…ce", copyPatch: { headline: "New headline only" } },
+                  },
+                  manual: {
+                    summary: "Manual compose over an existing image",
+                    value: {
+                      bgImageUrl: "https://…/bg.jpg",
+                      aspect: "4:5",
+                      compose: { template: "hero_light", copy: { headline: "Hello" } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          responses: { "200": { description: "OK" }, "404": { description: "jobId not found" }, "409": { description: "Job not succeeded or missing media/compose" } },
         },
       },
       "/api/public/variants": {
