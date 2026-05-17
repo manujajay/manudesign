@@ -88,6 +88,29 @@ function ComposeEditorPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
+  const [contrast, setContrast] = useState<ContrastReport | null>(null);
+  const [contrastLoading, setContrastLoading] = useState(false);
+
+  // Run the contrast checker whenever the bg, template, or aspect changes.
+  // This is the "before I preview" guardrail: it samples the bg image under
+  // each text zone and flags low-contrast regions with concrete fixes.
+  useEffect(() => {
+    if (!bgImageUrl) {
+      setContrast(null);
+      return;
+    }
+    let cancelled = false;
+    setContrastLoading(true);
+    void analyzeContrast(bgImageUrl, template, aspect).then((report) => {
+      if (cancelled) return;
+      setContrast(report);
+      setContrastLoading(false);
+    });
+    return () => {
+      cancelled = true;
+      setContrastLoading(false);
+    };
+  }, [bgImageUrl, template, aspect]);
 
   const theme: "light" | "dark" =
     template === "quote_card" || template.endsWith("_dark") ? "dark" : "light";
