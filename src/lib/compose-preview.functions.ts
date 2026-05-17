@@ -14,6 +14,7 @@ import {
   composeFromImageUrl,
   type ComposeInput,
 } from "./composers";
+import type { AutoComposeTrace } from "./generate.core";
 import { getJob } from "./jobs.server";
 
 const InputSchema = z.object({
@@ -40,6 +41,11 @@ export const previewCompose = createServerFn({ method: "POST" })
       aspect: string;
       compose: ComposeInput;
     } | null = null;
+    // Auto-compose decision trace, persisted in the original /generate result.
+    // Surfaced here so the Compose Editor's Debug panel can explain why each
+    // template/theme/headline source was picked.
+    let autoComposeTrace: AutoComposeTrace | null = null;
+    let autoFilled = false;
 
     if (data.jobId) {
       const job = await getJob(data.jobId);
@@ -49,13 +55,20 @@ export const previewCompose = createServerFn({ method: "POST" })
       const r = (job.result ?? {}) as {
         media?: string;
         aspect?: string;
-        composed?: { template?: string; copy?: Record<string, unknown> } | null;
+        composed?: {
+          template?: string;
+          copy?: Record<string, unknown>;
+          autoFilled?: boolean;
+          autoComposeTrace?: unknown;
+        } | null;
       };
       if (!r.media) throw new Error(`Job ${data.jobId} has no media`);
       const priorCompose =
         r.composed && r.composed.template && r.composed.copy
           ? ({ template: r.composed.template, copy: r.composed.copy } as ComposeInput)
           : null;
+      autoComposeTrace = (r.composed?.autoComposeTrace ?? null) as AutoComposeTrace | null;
+      autoFilled = !!r.composed?.autoFilled;
       bg = bg ?? r.media;
       aspect = (data.aspect ?? (r.aspect as typeof aspect | undefined) ?? aspect);
       const baseCompose = data.compose ?? priorCompose;
@@ -104,6 +117,8 @@ export const previewCompose = createServerFn({ method: "POST" })
         svg: out.svg,
         dataUrl: out.dataUrl,
         pngDataUrl,
+        autoFilled,
+        autoComposeTrace,
       },
       timing: { totalMs: Date.now() - started },
     };

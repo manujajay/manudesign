@@ -165,41 +165,93 @@ function resolveProviderAndModel(data: SlideInput): { provider: "fal-seedream" |
 // from role/roleDescription/prompt + aspect so every response includes a
 // text-rendered slide by default. Hermes/WhatsApp callers no longer need to
 // know about composers to get the archive look.
+//
+// AutoComposeTrace is the structured "why" behind every decision — surfaced
+// on `composed.autoComposeTrace` and rendered in the Compose Editor's Debug
+// panel so it's instantly visible why a template / theme / headline was
+// chosen vs. the archive defaults.
+export type AutoComposeTrace = {
+  template: {
+    value: import("./composers").ComposeTemplate;
+    rule: string; // human-readable rule that fired
+    inputs: { aspect: string; marketingStyle: string; role: string; themeMode: string };
+  };
+  theme: {
+    value: "light" | "dark";
+    rule: string;
+    mode: "auto" | "light" | "dark";
+    darkSignals: string[]; // which signals voted "dark"
+  };
+  headline: { value: string; source: "roleDescription" | "prompt" | "role" | "fallback"; truncated: boolean };
+  eyebrow: { value: string | undefined; source: "role-uppercased" | "omitted-hero" | "omitted-empty" };
+  brand: { brandLead: string; brandLabel: string; source: "default" };
+  footerUrl: { value: string; source: "default" };
+};
+
 function inferDefaultTemplate(
   aspect: (typeof ASPECTS)[number],
   marketingStyle: string,
   role: string,
   theme: "auto" | "light" | "dark",
-): import("./composers").ComposeTemplate {
-  const dark =
-    theme === "dark" ||
-    (theme === "auto" &&
-      (marketingStyle === "warm-analog-film" ||
-        /dark|problem|night|noir/i.test(role)));
-  if (aspect === "9:16") return dark ? "story_dark" : "story_light";
-  if (aspect === "16:9") return "linkedin_wide";
-  if (aspect === "1:1") return /quote|testim/i.test(role) ? "quote_card" : "hero_light";
-  return dark ? "problem_dark" : "hero_light";
+): { template: import("./composers").ComposeTemplate; rule: string; darkSignals: string[]; isDark: boolean } {
+  const darkSignals: string[] = [];
+  if (theme === "dark") darkSignals.push("autoComposeTheme=dark (forced)");
+  if (theme === "auto" && marketingStyle === "warm-analog-film")
+    darkSignals.push("marketingStyle=warm-analog-film");
+  if (theme === "auto" && /dark|problem|night|noir/i.test(role))
+    darkSignals.push(`role matches /dark|problem|night|noir/i ("${role}")`);
+  const dark = darkSignals.length > 0 && theme !== "light";
+
+  if (aspect === "9:16") {
+    const template = dark ? "story_dark" : "story_light";
+    return { template, rule: `aspect=9:16 → ${template} (theme=${dark ? "dark" : "light"})`, darkSignals, isDark: dark };
+  }
+  if (aspect === "16:9")
+    return { template: "linkedin_wide", rule: "aspect=16:9 → linkedin_wide (theme-agnostic)", darkSignals, isDark: dark };
+  if (aspect === "1:1") {
+    if (/quote|testim/i.test(role))
+      return { template: "quote_card", rule: `aspect=1:1 + role matches /quote|testim/i ("${role}") → quote_card`, darkSignals, isDark: dark };
+    return { template: "hero_light", rule: "aspect=1:1 (non-quote role) → hero_light", darkSignals, isDark: dark };
+  }
+  const template = dark ? "problem_dark" : "hero_light";
+  return {
+    template,
+    rule: `aspect=${aspect} (default branch) → ${template} (theme=${dark ? "dark" : "light"})`,
+    darkSignals,
+    isDark: dark,
+  };
 }
 
 function buildDefaultCompose(
   data: SlideInput,
   resolvedAspect: (typeof ASPECTS)[number],
-): import("./composers").ComposeInput {
-  const template = inferDefaultTemplate(
+): { compose: import("./composers").ComposeInput; trace: AutoComposeTrace } {
+  const t = inferDefaultTemplate(
     resolvedAspect,
     data.marketingStyle,
     data.role,
     data.autoComposeTheme,
   );
+
+  const headSrc: AutoComposeTrace["headline"]["source"] = data.roleDescription
+    ? "roleDescription"
+    : data.prompt
+      ? "prompt"
+      : data.role
+        ? "role"
+        : "fallback";
   const rawHead = (data.roleDescription || data.prompt || data.role || "Built with AI").trim();
   const headline = rawHead.slice(0, 200);
-  const eyebrow =
-    data.role && data.role.toLowerCase() !== "hero"
-      ? data.role.toUpperCase().slice(0, 60)
-      : undefined;
-  return {
-    template,
+
+  const eyeSrc: AutoComposeTrace["eyebrow"]["source"] = !data.role
+    ? "omitted-empty"
+    : data.role.toLowerCase() === "hero"
+      ? "omitted-hero"
+      : "role-uppercased";
+  const eyebrow = eyeSrc === "role-uppercased" ? data.role.toUpperCase().slice(0, 60) : undefined;
+
+  const compose: import("./composers").ComposeInput = {
+    template: t.template,
     copy: {
       brandLead: "the/",
       brandLabel: "AI INTERNSHIP",
@@ -208,6 +260,36 @@ function buildDefaultCompose(
       footerUrl: "theaiinternship.com",
     },
   };
+
+  const trace: AutoComposeTrace = {
+    template: {
+      value: t.template,
+      rule: t.rule,
+      inputs: {
+        aspect: resolvedAspect,
+        marketingStyle: data.marketingStyle,
+        role: data.role,
+        themeMode: data.autoComposeTheme,
+      },
+    },
+    theme: {
+      value: t.isDark ? "dark" : "light",
+      mode: data.autoComposeTheme,
+      darkSignals: t.darkSignals,
+      rule:
+        data.autoComposeTheme === "auto"
+          ? t.darkSignals.length
+            ? `auto → dark (signals: ${t.darkSignals.join("; ")})`
+            : "auto → light (no dark signals matched)"
+          : `forced via autoComposeTheme=${data.autoComposeTheme}`,
+    },
+    headline: { value: headline, source: headSrc, truncated: rawHead.length > 200 },
+    eyebrow: { value: eyebrow, source: eyeSrc },
+    brand: { brandLead: "the/", brandLabel: "AI INTERNSHIP", source: "default" },
+    footerUrl: { value: "theaiinternship.com", source: "default" },
+  };
+
+  return { compose, trace };
 }
 
 const FAL_IMAGE_SIZE: Record<(typeof ASPECTS)[number], string> = {
@@ -341,8 +423,11 @@ export async function runSlideGeneration(data: SlideInput) {
   // from role/prompt + aspect so text-on-image is the DEFAULT, not opt-in.
   const resolvedAspectForCompose =
     (marketing?.suggestedAspect ?? data.aspect) as (typeof ASPECTS)[number];
-  const effectiveCompose: ComposeInput | undefined =
-    data.compose ?? (data.autoCompose ? buildDefaultCompose(data, resolvedAspectForCompose) : undefined);
+  const autoBuilt = !data.compose && data.autoCompose
+    ? buildDefaultCompose(data, resolvedAspectForCompose)
+    : null;
+  const effectiveCompose: ComposeInput | undefined = data.compose ?? autoBuilt?.compose;
+  const autoComposeTrace: AutoComposeTrace | null = autoBuilt?.trace ?? null;
   const composeAutoFilled = !data.compose && !!effectiveCompose;
   const tmpl = effectiveCompose?.template;
   const compositionHint = tmpl ? TEMPLATE_COMPOSITION_HINT[tmpl] : undefined;
@@ -563,6 +648,7 @@ export async function runSlideGeneration(data: SlideInput) {
           template: effectiveCompose.template,
           copy: effectiveCompose.copy,
           autoFilled: composeAutoFilled,
+          autoComposeTrace,
           svg: best.composedSvg,
           dataUrl: best.composedDataUrl,
           pngDataUrl: best.composedPngDataUrl,
@@ -595,6 +681,7 @@ export async function runSlideGeneration(data: SlideInput) {
         overlay: data.overlay ?? null,
         compose: effectiveCompose ?? null,
         composeAutoFilled,
+        autoComposeTrace,
         typographyHint: compositionHint ?? null,
       },
       provider: providerUsed,

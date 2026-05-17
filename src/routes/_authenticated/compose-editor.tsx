@@ -14,6 +14,7 @@ import {
   type ComposeCopy,
   type ComposeTemplate,
 } from "@/lib/composers";
+import type { AutoComposeTrace } from "@/lib/generate.core";
 import { previewCompose } from "@/lib/compose-preview.functions";
 
 export const Route = createFileRoute("/_authenticated/compose-editor")({
@@ -61,6 +62,11 @@ function ComposeEditorPage() {
     copy: ComposeCopy;
     bgImageUrl: string;
   } | null>(null);
+  // autoComposeTrace is only present when the slide was auto-filled
+  // (server-side) — surfaces in the Debug panel so the user can see which
+  // rule fired for the template/theme and where the headline came from.
+  const [autoTrace, setAutoTrace] = useState<AutoComposeTrace | null>(null);
+  const [autoFilled, setAutoFilled] = useState(false);
   const [autoRender, setAutoRender] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -112,6 +118,8 @@ function ComposeEditorPage() {
       });
       setPngUrl(res.composed.pngDataUrl);
       setSvg(res.composed.svg);
+      setAutoTrace(res.composed.autoComposeTrace ?? null);
+      setAutoFilled(!!res.composed.autoFilled);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load job");
     } finally {
@@ -360,6 +368,14 @@ function ComposeEditorPage() {
             </div>
           </div>
 
+          <DebugPanel
+            autoFilled={autoFilled}
+            trace={autoTrace}
+            currentCopy={copy}
+            currentTemplate={template}
+            hydrated={hydratedSnapshot}
+          />
+
           <details className="rounded-xl border border-border bg-muted/20 p-4 text-sm">
             <summary className="cursor-pointer font-medium">
               Equivalent <code>POST /api/public/recompose</code> body
@@ -426,4 +442,205 @@ function diffCopy(base: ComposeCopy, edited: ComposeCopy): Partial<ComposeCopy> 
     }
   });
   return out as Partial<ComposeCopy>;
+}
+
+// DebugPanel — surfaces server-side auto-compose decisions. Explains which
+// rule fired for the template/theme and where each copy field came from, so
+// it's instantly visible why a slide deviates from the archive look.
+function DebugPanel({
+  autoFilled,
+  trace,
+  currentCopy,
+  currentTemplate,
+  hydrated,
+}: {
+  autoFilled: boolean;
+  trace: AutoComposeTrace | null;
+  currentCopy: ComposeCopy;
+  currentTemplate: ComposeTemplate;
+  hydrated: { template: ComposeTemplate; copy: ComposeCopy } | null;
+}) {
+  if (!trace) {
+    return (
+      <div className="rounded-xl border border-border bg-muted/20 p-4 text-sm">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          AutoCompose debug
+        </h3>
+        <p className="mt-2 text-xs text-muted-foreground">
+          Load a job (or generate one with <code>autoCompose:true</code> and no manual
+          <code> compose</code> block) to see why each template / theme / headline source
+          was picked.
+        </p>
+      </div>
+    );
+  }
+
+  const templateChanged = hydrated && hydrated.template !== currentTemplate;
+  const editedKeys: (keyof ComposeCopy)[] = hydrated
+    ? (Object.keys(currentCopy) as (keyof ComposeCopy)[]).filter(
+        (k) => JSON.stringify(currentCopy[k]) !== JSON.stringify(hydrated.copy[k]),
+      )
+    : [];
+
+  return (
+    <section className="space-y-4 rounded-xl border border-border bg-muted/20 p-4 text-sm">
+      <header className="flex items-center justify-between">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          AutoCompose debug
+        </h3>
+        <span
+          className={`rounded px-2 py-0.5 text-xs ${
+            autoFilled
+              ? "bg-amber-500/15 text-amber-700 dark:text-amber-400"
+              : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+          }`}
+        >
+          {autoFilled ? "auto-filled by server" : "caller-supplied compose"}
+        </span>
+      </header>
+
+      <DebugRow
+        label="Template"
+        value={trace.template.value}
+        rule={trace.template.rule}
+        extra={
+          <div className="grid grid-cols-2 gap-x-4 text-xs text-muted-foreground">
+            <span>aspect = {trace.template.inputs.aspect}</span>
+            <span>marketingStyle = {trace.template.inputs.marketingStyle}</span>
+            <span>role = {trace.template.inputs.role || "(empty)"}</span>
+            <span>themeMode = {trace.template.inputs.themeMode}</span>
+          </div>
+        }
+        badge={
+          templateChanged
+            ? `you changed: ${hydrated.template} → ${currentTemplate}`
+            : undefined
+        }
+      />
+
+      <DebugRow
+        label="Theme"
+        value={trace.theme.value}
+        rule={trace.theme.rule}
+        extra={
+          trace.theme.darkSignals.length > 0 ? (
+            <ul className="list-disc pl-5 text-xs text-muted-foreground">
+              {trace.theme.darkSignals.map((s) => (
+                <li key={s}>{s}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              No dark signals matched. autoComposeTheme = {trace.theme.mode}.
+            </p>
+          )
+        }
+      />
+
+      <DebugRow
+        label="Headline source"
+        value={trace.headline.source}
+        rule={
+          trace.headline.truncated
+            ? `Truncated at 200 chars — original was longer.`
+            : `Taken verbatim from input.${trace.headline.source}`
+        }
+        extra={
+          <pre className="overflow-x-auto rounded bg-background p-2 text-xs">
+            {trace.headline.value}
+          </pre>
+        }
+        badge={
+          hydrated && currentCopy.headline !== hydrated.copy.headline
+            ? "you edited the headline"
+            : undefined
+        }
+      />
+
+      <DebugRow
+        label="Eyebrow source"
+        value={trace.eyebrow.source}
+        rule={
+          trace.eyebrow.source === "role-uppercased"
+            ? "Uppercased role, capped at 60 chars."
+            : trace.eyebrow.source === "omitted-hero"
+              ? "Omitted because role === 'hero' (default)."
+              : "Omitted because role is empty."
+        }
+        extra={
+          <p className="text-xs text-muted-foreground">
+            value: <code>{trace.eyebrow.value ?? "(none)"}</code>
+          </p>
+        }
+        badge={
+          hydrated && currentCopy.eyebrow !== hydrated.copy.eyebrow
+            ? "you edited the eyebrow"
+            : undefined
+        }
+      />
+
+      <DebugRow
+        label="Brand"
+        value={`${trace.brand.brandLead} ${trace.brand.brandLabel}`}
+        rule="Hard-coded brand mark — change in code or via compose.copy.brandLead/brandLabel."
+      />
+
+      <DebugRow
+        label="Footer URL"
+        value={trace.footerUrl.value}
+        rule="Hard-coded default — override via compose.copy.footerUrl."
+      />
+
+      {editedKeys.length > 0 && (
+        <div className="rounded-md border border-amber-500/30 bg-amber-500/5 p-2 text-xs">
+          You have unsaved edits on:{" "}
+          <span className="font-mono">{editedKeys.join(", ")}</span>. The next render
+          will use your edits instead of the auto-filled values above.
+        </div>
+      )}
+
+      <details>
+        <summary className="cursor-pointer text-xs text-muted-foreground">
+          Raw autoComposeTrace JSON
+        </summary>
+        <pre className="mt-2 overflow-x-auto rounded bg-background p-2 text-xs">
+          {JSON.stringify(trace, null, 2)}
+        </pre>
+      </details>
+    </section>
+  );
+}
+
+function DebugRow({
+  label,
+  value,
+  rule,
+  extra,
+  badge,
+}: {
+  label: string;
+  value: string;
+  rule: string;
+  extra?: React.ReactNode;
+  badge?: string;
+}) {
+  return (
+    <div className="space-y-1 border-l-2 border-border pl-3">
+      <div className="flex flex-wrap items-baseline gap-2">
+        <span className="text-xs uppercase tracking-wider text-muted-foreground">
+          {label}
+        </span>
+        <code className="rounded bg-background px-1.5 py-0.5 text-xs font-medium">
+          {value}
+        </code>
+        {badge && (
+          <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] text-amber-700 dark:text-amber-400">
+            {badge}
+          </span>
+        )}
+      </div>
+      <p className="text-xs text-foreground/80">{rule}</p>
+      {extra}
+    </div>
+  );
 }
