@@ -8,14 +8,6 @@ import appleMinimal from "@/assets/showcase/apple-minimal.jpg";
 import nikeBold from "@/assets/showcase/nike-bold.jpg";
 import aesopJacquemus from "@/assets/showcase/aesop-jacquemus.jpg";
 import bartlettEditorial from "@/assets/showcase/bartlett-editorial.jpg";
-import mobileEditingClub from "@/assets/showcase/mobile-editing-club.jpg";
-import jordiColinSamir from "@/assets/showcase/jordi-colin-samir.jpg";
-import tiktokNative from "@/assets/showcase/tiktok-native.jpg";
-import hormoziYellow from "@/assets/showcase/hormozi-yellow.jpg";
-import garyVeeHustle from "@/assets/showcase/gary-vee-hustle.jpg";
-import liquidDeath from "@/assets/showcase/liquid-death.jpg";
-import mrbeastThumbnail from "@/assets/showcase/mrbeast-thumbnail.jpg";
-import linearVercelSaas from "@/assets/showcase/linear-vercel-saas.jpg";
 
 export const Route = createFileRoute("/")({
   component: Landing,
@@ -43,14 +35,6 @@ const SHOWCASE: { label: string; hint: string; src: string }[] = [
   { label: "Aesop · Jacquemus", hint: "Plaster, sun, daily ritual", src: aesopJacquemus },
   { label: "Apple Minimal", hint: "Quiet product, perfect light", src: appleMinimal },
   { label: "Nike Bold", hint: "Heroic athlete, hard rim light", src: nikeBold },
-  { label: "Liquid Death", hint: "Heavy metal product theatre", src: liquidDeath },
-  { label: "Linear · Vercel SaaS", hint: "Premium developer product glow", src: linearVercelSaas },
-  { label: "Mobile Editing Club", hint: "Creator pop, ring-light energy", src: mobileEditingClub },
-  { label: "Jordi · Colin · Samir", hint: "Tech-doc duo thumbnail", src: jordiColinSamir },
-  { label: "TikTok Native", hint: "Intimate handheld 9:16 vibe", src: tiktokNative },
-  { label: "Hormozi Yellow", hint: "Bald, black tee, hard rim", src: hormoziYellow },
-  { label: "Gary Vee Hustle", hint: "Mid-rant, red-lit warehouse", src: garyVeeHustle },
-  { label: "MrBeast Thumbnail", hint: "Wide-eyed, money pile, viral", src: mrbeastThumbnail },
 ];
 
 function Landing() {
