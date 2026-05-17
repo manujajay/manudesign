@@ -14,6 +14,7 @@ import {
   type ComposeCopy,
   type ComposeTemplate,
 } from "@/lib/composers";
+import type { AutoComposeTrace } from "@/lib/generate.core";
 import { previewCompose } from "@/lib/compose-preview.functions";
 
 export const Route = createFileRoute("/_authenticated/compose-editor")({
