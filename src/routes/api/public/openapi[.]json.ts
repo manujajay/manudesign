@@ -605,8 +605,24 @@ function buildSpec(origin: string) {
           responses: { "200": { description: "OK" }, "404": { description: "Unknown id" }, "422": { description: "Validation failed" } },
         },
       },
+      "/api/public/jobs": {
+        get: {
+          tags: ["Jobs"],
+          summary: "List recent API runs (filter by kind / status / source)",
+          parameters: [
+            { name: "limit", in: "query", required: false, schema: { type: "integer", minimum: 1, maximum: 100, default: 25 } },
+            { name: "kind", in: "query", required: false, schema: { type: "string", enum: ["generate", "carousel", "replicate", "recompose"] } },
+            { name: "status", in: "query", required: false, schema: { type: "string", enum: ["queued", "running", "succeeded", "failed"] } },
+            { name: "source", in: "query", required: false, schema: { type: "string" } },
+            { name: "before", in: "query", required: false, schema: { type: "string", format: "date-time" } },
+            { name: "slim", in: "query", required: false, schema: { type: "integer", enum: [0, 1] }, description: "1 = omit input/result payloads." },
+          ],
+          responses: { "200": { description: "OK" } },
+        },
+      },
       "/api/public/jobs/{id}": {
         get: {
+          tags: ["Jobs"],
           summary: "Fetch the persisted status + result of a previous API run",
           parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
           responses: {
