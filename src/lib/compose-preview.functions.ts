@@ -67,7 +67,7 @@ export const previewCompose = createServerFn({ method: "POST" })
         r.composed && r.composed.template && r.composed.copy
           ? ({ template: r.composed.template, copy: r.composed.copy } as ComposeInput)
           : null;
-      autoComposeTrace = r.composed?.autoComposeTrace ?? null;
+      autoComposeTrace = (r.composed?.autoComposeTrace ?? null) as AutoComposeTrace | null;
       autoFilled = !!r.composed?.autoFilled;
       bg = bg ?? r.media;
       aspect = (data.aspect ?? (r.aspect as typeof aspect | undefined) ?? aspect);
