@@ -308,16 +308,10 @@ export function renderCompositionSvgWithPlan(
   copy: ComposeCopy,
   aspect: AspectRatio,
   bgDataUrl: string,
-): {
-  svg: string;
-  plan: import("./layout-fit").LayoutPlan;
-  adjustments: import("./layout-fit").FitViolation[];
-} {
+): { svg: string; plan: LayoutPlan; adjustments: FitViolation[] } {
   // Pre-flight: wrap / shrink / truncate every text block. The composer
   // below then renders the *adjusted* copy and uses the plan's measured
   // headline/sub sizes — no more "fixed Y, hope it fits" overflow.
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { planAndFit } = require("./layout-fit") as typeof import("./layout-fit");
   const fit = planAndFit(template, copy, aspect);
   const adjusted = fit.adjustedCopy;
 
