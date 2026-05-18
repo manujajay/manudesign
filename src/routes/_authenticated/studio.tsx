@@ -28,6 +28,7 @@ function batchIdToStyleId(id: string): MarketingStyleId {
 
 import data from "@/data/assets.json";
 import { generateSlide } from "@/lib/generate.functions";
+import { editImage } from "@/lib/edit-image.functions";
 import { generatePromptVariants } from "@/lib/prompt-variants.functions";
 import { PROMPT_STARTERS } from "@/lib/prompt-starters";
 import {
@@ -190,6 +191,15 @@ function Studio() {
   const [variantsLoading, setVariantsLoading] = useState(false);
   const [variantsError, setVariantsError] = useState<string | null>(null);
 
+  // advanced create-time settings
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [bestOf, setBestOf] = useState<number>(1);
+  const [referenceImagesText, setReferenceImagesText] = useState("");
+  const [bgImageUrl, setBgImageUrl] = useState("");
+  const [provider, setProvider] = useState<ProviderId>("fal-seedream");
+  const [model, setModel] = useState<string>(MODELS_BY_PROVIDER["fal-seedream"][0].id);
+  const [videoModel, setVideoModel] = useState<string>(VIDEO_MODELS[0].id);
+
   async function suggestVariants() {
     if (!prompt.trim()) return;
     setVariantsLoading(true);
@@ -245,6 +255,9 @@ function Studio() {
           model: spec.model,
           mediaType: spec.mediaType,
           videoModel: spec.videoModel,
+          bestOf: spec.bestOf ?? 1,
+          referenceImages: spec.referenceImages?.filter((u) => u.trim()),
+          bgImageUrl: spec.bgImageUrl?.trim() || undefined,
         },
       });
       update(spec.id, {
@@ -263,25 +276,34 @@ function Studio() {
   }
 
   async function handleGenerate() {
-    if (!prompt.trim()) return;
-    const base = {
+    if (!prompt.trim() && !bgImageUrl.trim()) return;
+    const refs = referenceImagesText
+      .split(/[\s,]+/)
+      .map((s) => s.trim())
+      .filter((s) => /^https?:\/\//i.test(s));
+    const baseAdv = {
       prompt: prompt.trim(),
       marketingStyle: styleId,
       aspect,
+      bestOf,
+      referenceImages: refs.length ? refs : undefined,
+      bgImageUrl: bgImageUrl.trim() || undefined,
+      provider,
+      model,
+      videoModel,
     };
     let toAdd: SlideSpec[] = [];
     if (mode === "single") {
-      toAdd = [newSlideSpec({ ...base, role: "Hero", mediaType: "image" })];
+      toAdd = [newSlideSpec({ ...baseAdv, role: "Hero", mediaType: "image" })];
     } else if (mode === "carousel") {
       toAdd = [
-        newSlideSpec({ ...base, role: "Hook", mediaType: "image" }),
-        newSlideSpec({ ...base, role: "Body", mediaType: "image" }),
-        newSlideSpec({ ...base, role: "Call to action", mediaType: "image" }),
+        newSlideSpec({ ...baseAdv, role: "Hook", mediaType: "image" }),
+        newSlideSpec({ ...baseAdv, role: "Body", mediaType: "image" }),
+        newSlideSpec({ ...baseAdv, role: "Call to action", mediaType: "image" }),
       ];
     } else {
-      toAdd = [newSlideSpec({ ...base, role: "Hero", mediaType: "video", aspect: aspect === "1:1" ? "16:9" : aspect })];
+      toAdd = [newSlideSpec({ ...baseAdv, role: "Hero", mediaType: "video", aspect: aspect === "1:1" ? "16:9" : aspect })];
     }
-    // prepend newest first
     setSlides((arr) => [...toAdd, ...arr]);
     await Promise.all(toAdd.map(runOne));
   }
@@ -464,10 +486,110 @@ function Studio() {
             </div>
           </div>
 
+          {/* Advanced (collapsed by default — keeps the form clean) */}
+          <div className="rounded-lg border border-white/5 bg-black/20">
+            <button
+              onClick={() => setShowAdvanced((v) => !v)}
+              className="w-full flex items-center justify-between px-3 py-2 text-[10px] uppercase tracking-[0.2em] text-white/50 hover:text-white"
+            >
+              <span>⚙ Advanced — quality, references, model</span>
+              <span>{showAdvanced ? "−" : "+"}</span>
+            </button>
+            {showAdvanced && (
+              <div className="px-3 pb-3 space-y-3 border-t border-white/5 pt-3">
+                {/* Quality / bestOf */}
+                <div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] uppercase tracking-[0.18em] text-white/50">Quality</span>
+                    <HelpTip text="Generate N candidates in parallel and auto-pick the sharpest, most on-prompt one. Higher = better but slower + more cost." />
+                  </div>
+                  <div className="mt-1.5 flex gap-1.5">
+                    {[1, 2, 3, 4].map((n) => (
+                      <Pill key={n} active={bestOf === n} onClick={() => setBestOf(n)}>
+                        {n === 1 ? "Fast (×1)" : `Best of ${n}`}
+                      </Pill>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Model / provider */}
+                {mode === "video" ? (
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] uppercase tracking-[0.18em] text-white/50">Video model</span>
+                      <HelpTip text="Which text-to-video model. Kling 2.5 = best motion. Seedance / Veo / Hailuo are alternative looks." />
+                    </div>
+                    <div className="mt-1.5">
+                      <PillRow items={VIDEO_MODELS} activeId={videoModel} onSelect={setVideoModel} />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] uppercase tracking-[0.18em] text-white/50">Provider</span>
+                        <HelpTip text="fal · Seedream = photoreal. Lovable · Gemini = Nano Banana, best for in-image text + edits." />
+                      </div>
+                      <div className="mt-1.5">
+                        <PillRow
+                          items={PROVIDER_OPTIONS}
+                          activeId={provider}
+                          onSelect={(id) => {
+                            const p = id as ProviderId;
+                            setProvider(p);
+                            setModel(MODELS_BY_PROVIDER[p][0].id);
+                          }}
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] uppercase tracking-[0.18em] text-white/50">Model</span>
+                        <HelpTip text="Specific model within the provider. Defaults marked 'Rec' are tuned for this app." />
+                      </div>
+                      <div className="mt-1.5">
+                        <PillRow items={MODELS_BY_PROVIDER[provider]} activeId={model} onSelect={setModel} />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Reference images */}
+                <div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] uppercase tracking-[0.18em] text-white/50">Reference images</span>
+                    <HelpTip text="Paste image URLs (one per line) — the model uses them as style/subject reference. Up to 6. Drop a previous generation URL here to keep the look." />
+                  </div>
+                  <textarea
+                    value={referenceImagesText}
+                    onChange={(e) => setReferenceImagesText(e.target.value)}
+                    rows={2}
+                    placeholder="https://… (one URL per line)"
+                    className="mt-1.5 w-full bg-black/30 border border-white/10 rounded-md px-3 py-2 text-xs font-mono text-white/85 focus:outline-none focus:border-[#c9b8ff] resize-none"
+                  />
+                </div>
+
+                {/* Background passthrough */}
+                <div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] uppercase tracking-[0.18em] text-white/50">Background image (text-only)</span>
+                    <HelpTip text="Skip AI generation entirely. Renders your text overlay on top of this image. Cheapest, fastest path for re-captioning existing photos." />
+                  </div>
+                  <input
+                    value={bgImageUrl}
+                    onChange={(e) => setBgImageUrl(e.target.value)}
+                    placeholder="https://… (optional — overrides AI generation)"
+                    className="mt-1.5 w-full bg-black/30 border border-white/10 rounded-md px-3 py-2 text-xs font-mono text-white/85 focus:outline-none focus:border-[#c9b8ff]"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* Generate */}
           <button
             onClick={handleGenerate}
-            disabled={!prompt.trim() || anyLoading}
+            disabled={(!prompt.trim() && !bgImageUrl.trim()) || anyLoading}
             className="w-full py-4 rounded-xl bg-[#ff5a3d] text-[#0d0a1f] text-base font-semibold hover:bg-[#ff7a5d] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           >
             {anyLoading
@@ -476,6 +598,10 @@ function Studio() {
               ? "✦ Generate 3-slide carousel"
               : mode === "video"
               ? "✦ Generate 5s video"
+              : bgImageUrl.trim()
+              ? "✦ Render text on image"
+              : bestOf > 1
+              ? `✦ Generate image · best of ${bestOf}`
               : "✦ Generate image"}
           </button>
         </div>
@@ -539,6 +665,7 @@ function ResultCard({
   onRemove: () => void;
 }) {
   const style = MARKETING_STYLES.find((m) => m.id === spec.marketingStyle);
+  const [aiEditOpen, setAiEditOpen] = useState(false);
   return (
     <div
       className={`rounded-xl border bg-black/30 overflow-hidden transition-colors ${
@@ -576,6 +703,18 @@ function ResultCard({
               ↻ Regen
             </button>
             <button
+              onClick={() => setAiEditOpen((v) => !v)}
+              disabled={!spec.media || spec.kind === "video"}
+              className={`flex-1 text-[10px] uppercase tracking-[0.15em] px-2 py-1.5 rounded border transition-colors ${
+                aiEditOpen
+                  ? "border-[#c9b8ff] text-[#c9b8ff] bg-[#c9b8ff]/10"
+                  : "border-white/15 hover:border-[#c9b8ff] hover:text-[#c9b8ff]"
+              } disabled:opacity-40`}
+              title="Edit this image with AI — 'remove the logo', 'make it sunset', 'add neon sign'"
+            >
+              ✦ AI edit
+            </button>
+            <button
               onClick={onToggleEdit}
               className={`flex-1 text-[10px] uppercase tracking-[0.15em] px-2 py-1.5 rounded border transition-colors ${
                 expanded
@@ -593,6 +732,15 @@ function ResultCard({
               ✕
             </button>
           </div>
+          {aiEditOpen && spec.media && spec.kind !== "video" && (
+            <AiEditPanel
+              imageUrl={spec.media}
+              onApply={(newUrl) => {
+                onUpdate({ media: newUrl, generatedAt: Date.now() });
+                setAiEditOpen(false);
+              }}
+            />
+          )}
           {expanded && (
             <div className="pt-3 space-y-3">
               <SlideToolbar spec={spec} onRun={onRun} />
@@ -626,6 +774,89 @@ function StatusDot({ status }: { status: SlideSpec["status"] }) {
       ? "bg-red-400"
       : "bg-white/20";
   return <span className={`inline-block w-1.5 h-1.5 rounded-full ${color}`} />;
+}
+
+const EDIT_QUICK_PROMPTS = [
+  "Remove text + logos",
+  "Make it golden hour",
+  "Brighter, more contrast",
+  "Cinematic teal & orange grade",
+  "Add subtle film grain",
+  "Replace background with seamless studio gradient",
+];
+
+function AiEditPanel({
+  imageUrl,
+  onApply,
+}: {
+  imageUrl: string;
+  onApply: (newUrl: string) => void;
+}) {
+  const edit = useServerFn(editImage);
+  const [editPrompt, setEditPrompt] = useState("");
+  const [editProvider, setEditProvider] = useState<"lovable-gemini" | "fal-seedream">("lovable-gemini");
+  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function run() {
+    if (!editPrompt.trim()) return;
+    setLoading(true);
+    setErr(null);
+    try {
+      const r = await edit({
+        data: { imageUrl, prompt: editPrompt.trim(), provider: editProvider },
+      });
+      const url = (r as { imageUrl?: string }).imageUrl;
+      if (!url) throw new Error("No image returned");
+      onApply(url);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Edit failed");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="mt-2 rounded-lg border border-[#c9b8ff]/30 bg-[#c9b8ff]/[0.05] p-3 space-y-2">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <span className="text-[10px] uppercase tracking-[0.18em] text-[#c9b8ff]">✦ AI edit this image</span>
+        <PillRow
+          items={[
+            { id: "lovable-gemini", name: "Nano Banana", hint: "Text + small edits", recommended: true },
+            { id: "fal-seedream", name: "Seedream", hint: "Photoreal compositing" },
+          ]}
+          activeId={editProvider}
+          onSelect={(id) => setEditProvider(id as "lovable-gemini" | "fal-seedream")}
+        />
+      </div>
+      <textarea
+        value={editPrompt}
+        onChange={(e) => setEditPrompt(e.target.value)}
+        rows={2}
+        placeholder="What should change? e.g. 'remove the text in the corner', 'change shirt to red', 'sunset lighting'"
+        className="w-full bg-black/40 border border-white/10 rounded-md px-3 py-2 text-xs text-white placeholder:text-white/30 focus:outline-none focus:border-[#c9b8ff] resize-none"
+      />
+      <div className="flex flex-wrap gap-1">
+        {EDIT_QUICK_PROMPTS.map((p) => (
+          <button
+            key={p}
+            onClick={() => setEditPrompt(p)}
+            className="text-[9px] px-1.5 py-0.5 rounded-full border border-white/10 text-white/60 hover:border-[#c9b8ff]/60 hover:text-white"
+          >
+            {p}
+          </button>
+        ))}
+      </div>
+      {err && <p className="text-[10px] text-red-300">{err}</p>}
+      <button
+        onClick={run}
+        disabled={!editPrompt.trim() || loading}
+        className="w-full py-2 rounded-md bg-[#c9b8ff] text-[#0d0a1f] text-xs font-semibold hover:bg-white disabled:opacity-40 transition-colors"
+      >
+        {loading ? "Editing…" : "Apply AI edit"}
+      </button>
+    </div>
+  );
 }
 
 function MetaRow({ label, value }: { label: string; value: string }) {
