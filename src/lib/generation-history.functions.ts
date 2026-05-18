@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { isAllowed } from "./auth-allowlist";
+import { isAdmin } from "./auth-allowlist";
 
 export type GenerationLogRow = {
   id: string;
@@ -30,8 +30,8 @@ export const listGenerationLogs = createServerFn({ method: "GET" })
   )
   .handler(async ({ data, context }) => {
     const email = (context.claims.email as string | undefined) ?? null;
-    if (!isAllowed(email)) {
-      throw new Error("Forbidden");
+    if (!isAdmin(email)) {
+      throw new Error("Forbidden: admin only");
     }
     const { data: rows, error } = await supabaseAdmin
       .from("generation_logs")

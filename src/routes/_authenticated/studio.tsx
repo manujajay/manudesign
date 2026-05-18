@@ -110,11 +110,25 @@ const OVERLAY_POSITIONS: OverlayPosition[] = [
 ];
 
 function Page() {
+  const [admin, setAdmin] = useState(false);
+  useEffect(() => {
+    let mounted = true;
+    import("@/integrations/supabase/client").then(({ supabase }) =>
+      import("@/lib/auth-allowlist").then(({ isAdmin }) =>
+        supabase.auth.getSession().then(({ data }) => {
+          if (mounted) setAdmin(isAdmin(data.session?.user?.email));
+        }),
+      ),
+    );
+    return () => {
+      mounted = false;
+    };
+  }, []);
   return (
     <div className="min-h-screen bg-[#0d0a1f] text-[#f1eef8]">
       <Studio />
       <Gallery />
-      <HistoryPanel />
+      {admin && <HistoryPanel />}
     </div>
   );
 }
