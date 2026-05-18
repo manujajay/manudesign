@@ -36,6 +36,7 @@ import {
 } from "@/lib/marketing-styles";
 import { StyleGrid, StyleThumb, HelpTip } from "@/components/studio/StyleThumb";
 import { HistoryPanel } from "@/components/studio/HistoryPanel";
+import { QuickChat } from "@/components/studio/QuickChat";
 import {
   DEFAULT_OVERLAY,
   FONT_OPTIONS,
