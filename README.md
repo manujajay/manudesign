@@ -2,8 +2,6 @@
 
 > Brand-locked AI marketing image API. Bring a FAL key, generate on-brand carousels, hero shots, and stat cards with legible text overlays — agent-ready.
 
-![hero](docs/hero.png)
-
 Most AI image wrappers can't keep text legible or brand-consistent. Manu Design is a thin server on top of FAL (Seedream v4) + Lovable AI Gateway that adds:
 
 - **SVG compose layer** — typography, brand marks, and CTA overlays rendered server-side, not by the model. Text is always crisp.

@@ -16,6 +16,11 @@ dist-ssr
 .nitro
 *.local
 
+# Env files — never commit secrets
+.env
+.env.*
+!.env.example
+
 # Wrangler / Cloudflare
 .wrangler/
 .dev.vars
