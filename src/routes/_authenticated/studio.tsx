@@ -275,25 +275,34 @@ function Studio() {
   }
 
   async function handleGenerate() {
-    if (!prompt.trim()) return;
-    const base = {
+    if (!prompt.trim() && !bgImageUrl.trim()) return;
+    const refs = referenceImagesText
+      .split(/[\s,]+/)
+      .map((s) => s.trim())
+      .filter((s) => /^https?:\/\//i.test(s));
+    const baseAdv = {
       prompt: prompt.trim(),
       marketingStyle: styleId,
       aspect,
+      bestOf,
+      referenceImages: refs.length ? refs : undefined,
+      bgImageUrl: bgImageUrl.trim() || undefined,
+      provider,
+      model,
+      videoModel,
     };
     let toAdd: SlideSpec[] = [];
     if (mode === "single") {
-      toAdd = [newSlideSpec({ ...base, role: "Hero", mediaType: "image" })];
+      toAdd = [newSlideSpec({ ...baseAdv, role: "Hero", mediaType: "image" })];
     } else if (mode === "carousel") {
       toAdd = [
-        newSlideSpec({ ...base, role: "Hook", mediaType: "image" }),
-        newSlideSpec({ ...base, role: "Body", mediaType: "image" }),
-        newSlideSpec({ ...base, role: "Call to action", mediaType: "image" }),
+        newSlideSpec({ ...baseAdv, role: "Hook", mediaType: "image" }),
+        newSlideSpec({ ...baseAdv, role: "Body", mediaType: "image" }),
+        newSlideSpec({ ...baseAdv, role: "Call to action", mediaType: "image" }),
       ];
     } else {
-      toAdd = [newSlideSpec({ ...base, role: "Hero", mediaType: "video", aspect: aspect === "1:1" ? "16:9" : aspect })];
+      toAdd = [newSlideSpec({ ...baseAdv, role: "Hero", mediaType: "video", aspect: aspect === "1:1" ? "16:9" : aspect })];
     }
-    // prepend newest first
     setSlides((arr) => [...toAdd, ...arr]);
     await Promise.all(toAdd.map(runOne));
   }
