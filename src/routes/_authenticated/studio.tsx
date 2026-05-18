@@ -895,30 +895,43 @@ function SettingsEditor({
         </Field>
       </div>
 
-      <div className="grid sm:grid-cols-2 gap-3">
+      {spec.mediaType === "video" ? (
         <Field
-          label="Provider"
-          tip="Which AI service generates the image. fal · Seedream matches the gallery look. Lovable · Gemini is Google's Nano Banana."
+          label="Video model"
+          tip="Which text-to-video model to use. Kling 2.5 Turbo Pro gives the best motion + adherence. Seedance / Veo / Hailuo are alternative looks."
         >
           <PillRow
-            items={PROVIDER_OPTIONS}
-            activeId={spec.provider}
-            onSelect={(id) =>
-              onUpdate({ provider: id as ProviderId, model: MODELS_BY_PROVIDER[id as ProviderId][0].id })
-            }
+            items={VIDEO_MODELS}
+            activeId={spec.videoModel ?? VIDEO_MODELS[0].id}
+            onSelect={(id) => onUpdate({ videoModel: id })}
           />
         </Field>
-        <Field
-          label="Model"
-          tip="The specific model from the provider. Defaults are usually best — try others if results look off."
-        >
-          <PillRow
-            items={MODELS_BY_PROVIDER[spec.provider]}
-            activeId={spec.model}
-            onSelect={(id) => onUpdate({ model: id })}
-          />
-        </Field>
-      </div>
+      ) : (
+        <div className="grid sm:grid-cols-2 gap-3">
+          <Field
+            label="Provider"
+            tip="Which AI service generates the image. fal · Seedream matches the gallery look. Lovable · Gemini is Google's Nano Banana."
+          >
+            <PillRow
+              items={PROVIDER_OPTIONS}
+              activeId={spec.provider}
+              onSelect={(id) =>
+                onUpdate({ provider: id as ProviderId, model: MODELS_BY_PROVIDER[id as ProviderId][0].id })
+              }
+            />
+          </Field>
+          <Field
+            label="Model"
+            tip="The specific model from the provider. Defaults are usually best — try others if results look off."
+          >
+            <PillRow
+              items={MODELS_BY_PROVIDER[spec.provider]}
+              activeId={spec.model}
+              onSelect={(id) => onUpdate({ model: id })}
+            />
+          </Field>
+        </div>
+      )}
     </div>
   );
 }
