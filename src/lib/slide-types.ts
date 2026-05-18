@@ -101,6 +101,9 @@ export type SlideSpec = {
   model: string;
   mediaType: MediaType;
   videoModel?: string;
+  bestOf?: number; // 1-4, generate N candidates and keep best
+  referenceImages?: string[]; // image URLs to guide composition / subject
+  bgImageUrl?: string; // skip AI and overlay text on this image
   overlay: Overlay;
   // runtime
   status: "idle" | "loading" | "done" | "error";
