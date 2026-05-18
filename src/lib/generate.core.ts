@@ -341,21 +341,32 @@ async function generateFalImage(
   return url;
 }
 
-async function generateFalVideo(prompt: string, aspect: (typeof ASPECTS)[number]) {
+async function generateFalVideo(
+  prompt: string,
+  aspect: (typeof ASPECTS)[number],
+  model: string = "fal-ai/kling-video/v2.5-turbo/pro/text-to-video",
+) {
   const key = process.env.FAL_KEY;
   if (!key) throw new Error("Missing FAL_KEY");
   const ar = aspect === "9:16" || aspect === "3:4" || aspect === "4:5" ? "9:16" : "16:9";
-  const res = await fetch("https://fal.run/fal-ai/kling-video/v2.5-turbo/pro/text-to-video", {
+  // Different fal video models accept slightly different body shapes; build a
+  // permissive payload that works across Kling, Seedance, and Veo families.
+  const body: Record<string, unknown> = {
+    prompt,
+    aspect_ratio: ar,
+    duration: "5",
+  };
+  const res = await fetch(`https://fal.run/${model}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Key ${key}` },
-    body: JSON.stringify({ prompt, duration: "5", aspect_ratio: ar }),
+    body: JSON.stringify(body),
   });
   if (!res.ok) {
     const text = await res.text();
     throw new Error(`fal video (${res.status}): ${text.slice(0, 200)}`);
   }
-  const json = (await res.json()) as { video?: { url?: string } };
-  const url = json.video?.url;
+  const json = (await res.json()) as { video?: { url?: string }; videos?: Array<{ url?: string }> };
+  const url = json.video?.url ?? json.videos?.[0]?.url;
   if (!url) throw new Error("fal returned no video");
   return url;
 }
