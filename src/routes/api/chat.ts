@@ -195,6 +195,7 @@ export const Route = createFileRoute("/api/chat")({
                 return { variants: [], error: "Malformed JSON" };
               }
             },
+          }),
 
           edit_image: tool({
             description:
