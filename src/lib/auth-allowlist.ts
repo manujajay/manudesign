@@ -2,6 +2,7 @@ export const ALLOWED_EMAILS = [
   "contact@example.com",
   "owner@example.com",
   "admin@example.com",
+  "member@example.com",
 ];
 
 export function isAllowed(email?: string | null): boolean {
