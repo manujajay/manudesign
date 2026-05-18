@@ -14,6 +14,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as DocsRouteImport } from './routes/docs'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as AuthenticatedStudioRouteImport } from './routes/_authenticated/studio'
 import { Route as AuthenticatedComposeEditorRouteImport } from './routes/_authenticated/compose-editor'
 import { Route as ApiPublicVariantsRouteImport } from './routes/api/public/variants'
@@ -58,6 +59,11 @@ const AuthenticatedRoute = AuthenticatedRouteImport.update({
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiChatRoute = ApiChatRouteImport.update({
+  id: '/api/chat',
+  path: '/api/chat',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedStudioRoute = AuthenticatedStudioRouteImport.update({
@@ -176,6 +182,7 @@ export interface FileRoutesByFullPath {
   '/templates-history': typeof TemplatesHistoryRoute
   '/compose-editor': typeof AuthenticatedComposeEditorRoute
   '/studio': typeof AuthenticatedStudioRoute
+  '/api/chat': typeof ApiChatRoute
   '/api/public/archive': typeof ApiPublicArchiveRoute
   '/api/public/carousel': typeof ApiPublicCarouselRoute
   '/api/public/discover': typeof ApiPublicDiscoverRoute
@@ -203,6 +210,7 @@ export interface FileRoutesByTo {
   '/templates-history': typeof TemplatesHistoryRoute
   '/compose-editor': typeof AuthenticatedComposeEditorRoute
   '/studio': typeof AuthenticatedStudioRoute
+  '/api/chat': typeof ApiChatRoute
   '/api/public/archive': typeof ApiPublicArchiveRoute
   '/api/public/carousel': typeof ApiPublicCarouselRoute
   '/api/public/discover': typeof ApiPublicDiscoverRoute
@@ -232,6 +240,7 @@ export interface FileRoutesById {
   '/templates-history': typeof TemplatesHistoryRoute
   '/_authenticated/compose-editor': typeof AuthenticatedComposeEditorRoute
   '/_authenticated/studio': typeof AuthenticatedStudioRoute
+  '/api/chat': typeof ApiChatRoute
   '/api/public/archive': typeof ApiPublicArchiveRoute
   '/api/public/carousel': typeof ApiPublicCarouselRoute
   '/api/public/discover': typeof ApiPublicDiscoverRoute
@@ -261,6 +270,7 @@ export interface FileRouteTypes {
     | '/templates-history'
     | '/compose-editor'
     | '/studio'
+    | '/api/chat'
     | '/api/public/archive'
     | '/api/public/carousel'
     | '/api/public/discover'
@@ -288,6 +298,7 @@ export interface FileRouteTypes {
     | '/templates-history'
     | '/compose-editor'
     | '/studio'
+    | '/api/chat'
     | '/api/public/archive'
     | '/api/public/carousel'
     | '/api/public/discover'
@@ -316,6 +327,7 @@ export interface FileRouteTypes {
     | '/templates-history'
     | '/_authenticated/compose-editor'
     | '/_authenticated/studio'
+    | '/api/chat'
     | '/api/public/archive'
     | '/api/public/carousel'
     | '/api/public/discover'
@@ -343,6 +355,7 @@ export interface RootRouteChildren {
   DocsRoute: typeof DocsRoute
   LoginRoute: typeof LoginRoute
   TemplatesHistoryRoute: typeof TemplatesHistoryRoute
+  ApiChatRoute: typeof ApiChatRoute
   ApiPublicArchiveRoute: typeof ApiPublicArchiveRoute
   ApiPublicCarouselRoute: typeof ApiPublicCarouselRoute
   ApiPublicDiscoverRoute: typeof ApiPublicDiscoverRoute
@@ -397,6 +410,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/chat': {
+      id: '/api/chat'
+      path: '/api/chat'
+      fullPath: '/api/chat'
+      preLoaderRoute: typeof ApiChatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/studio': {
@@ -592,6 +612,7 @@ const rootRouteChildren: RootRouteChildren = {
   DocsRoute: DocsRoute,
   LoginRoute: LoginRoute,
   TemplatesHistoryRoute: TemplatesHistoryRoute,
+  ApiChatRoute: ApiChatRoute,
   ApiPublicArchiveRoute: ApiPublicArchiveRoute,
   ApiPublicCarouselRoute: ApiPublicCarouselRoute,
   ApiPublicDiscoverRoute: ApiPublicDiscoverRoute,
