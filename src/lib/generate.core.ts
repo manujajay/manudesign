@@ -513,7 +513,7 @@ export async function runSlideGeneration(data: SlideInput) {
       const motion = motionHint ?? "Subtle cinematic motion, slow push-in.";
       finalPrompt = `${composedPrompt} ${motion}`;
       kind = "video";
-      return generateFalVideo(finalPrompt, resolvedAspect);
+      return generateFalVideo(finalPrompt, resolvedAspect, data.videoModel);
     }
     if (resolvedProvider === "fal-seedream") {
       return generateFalImage(composedPrompt, resolvedAspect, resolvedModel, negativePrompt, data.referenceImages);
@@ -522,11 +522,11 @@ export async function runSlideGeneration(data: SlideInput) {
   }
 
   // Resolve provider/model labels for the response.
+  const resolvedVideoModel = data.videoModel ?? "fal-ai/kling-video/v2.5-turbo/pro/text-to-video";
   if (data.bgImageUrl) {
     providerUsed = "bg-passthrough"; modelUsed = "n/a";
   } else if (data.mediaType === "video") {
-    providerUsed = "fal-ai/kling-video/v2.5-turbo/pro/text-to-video";
-    modelUsed = "kling-v2.5-turbo-pro";
+    providerUsed = "fal"; modelUsed = resolvedVideoModel;
   } else if (resolvedProvider === "fal-seedream") {
     providerUsed = "fal"; modelUsed = resolvedModel;
   } else {
