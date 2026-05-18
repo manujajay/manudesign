@@ -42,8 +42,8 @@ function StatusDot({ status }: { status: GenerationLogRow["status"] }) {
   );
 }
 
-export function HistoryPanel() {
-  const list = useServerFn(listGenerationLogs);
+export function HistoryPanel({ scope = "all" }: { scope?: "all" | "mine" } = {}) {
+  const list = useServerFn(scope === "mine" ? listMyGenerationLogs : listGenerationLogs);
   const [rows, setRows] = useState<GenerationLogRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -66,7 +66,16 @@ export function HistoryPanel() {
     refresh();
     const t = setInterval(refresh, 15_000);
     return () => clearInterval(t);
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scope]);
+
+  const title = scope === "mine" ? "Your generations" : "API requests & history";
+  const subtitle =
+    scope === "mine"
+      ? "Every image and video you've generated. Tap any item for prompt, model and asset URL."
+      : "Every generation from this studio and from Mavey via the public API. Auto-refreshes every 15s.";
+  const emptyMsg =
+    scope === "mine" ? "No generations yet — create your first above." : "No generations yet.";
 
   return (
     <section className="border-t border-white/10 bg-[#0a0818]">
