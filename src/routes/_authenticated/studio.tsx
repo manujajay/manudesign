@@ -104,6 +104,13 @@ const MODELS_BY_PROVIDER: Record<
   ],
 };
 
+const VIDEO_MODELS: { id: string; name: string; hint?: string; recommended?: boolean }[] = [
+  { id: "fal-ai/kling-video/v2.5-turbo/pro/text-to-video", name: "Kling 2.5 Turbo Pro", hint: "Best motion", recommended: true },
+  { id: "fal-ai/bytedance/seedance/v1/pro/text-to-video", name: "Seedance v1 Pro", hint: "Cinematic" },
+  { id: "fal-ai/veo3/fast", name: "Veo 3 Fast", hint: "Google · fastest" },
+  { id: "fal-ai/minimax/hailuo-02/standard/text-to-video", name: "Hailuo 02", hint: "Stylized" },
+];
+
 const OVERLAY_POSITIONS: OverlayPosition[] = [
   "top-left",
   "top-center",
@@ -237,6 +244,7 @@ function Studio() {
           provider: spec.provider,
           model: spec.model,
           mediaType: spec.mediaType,
+          videoModel: spec.videoModel,
         },
       });
       update(spec.id, {
@@ -887,30 +895,43 @@ function SettingsEditor({
         </Field>
       </div>
 
-      <div className="grid sm:grid-cols-2 gap-3">
+      {spec.mediaType === "video" ? (
         <Field
-          label="Provider"
-          tip="Which AI service generates the image. fal · Seedream matches the gallery look. Lovable · Gemini is Google's Nano Banana."
+          label="Video model"
+          tip="Which text-to-video model to use. Kling 2.5 Turbo Pro gives the best motion + adherence. Seedance / Veo / Hailuo are alternative looks."
         >
           <PillRow
-            items={PROVIDER_OPTIONS}
-            activeId={spec.provider}
-            onSelect={(id) =>
-              onUpdate({ provider: id as ProviderId, model: MODELS_BY_PROVIDER[id as ProviderId][0].id })
-            }
+            items={VIDEO_MODELS}
+            activeId={spec.videoModel ?? VIDEO_MODELS[0].id}
+            onSelect={(id) => onUpdate({ videoModel: id })}
           />
         </Field>
-        <Field
-          label="Model"
-          tip="The specific model from the provider. Defaults are usually best — try others if results look off."
-        >
-          <PillRow
-            items={MODELS_BY_PROVIDER[spec.provider]}
-            activeId={spec.model}
-            onSelect={(id) => onUpdate({ model: id })}
-          />
-        </Field>
-      </div>
+      ) : (
+        <div className="grid sm:grid-cols-2 gap-3">
+          <Field
+            label="Provider"
+            tip="Which AI service generates the image. fal · Seedream matches the gallery look. Lovable · Gemini is Google's Nano Banana."
+          >
+            <PillRow
+              items={PROVIDER_OPTIONS}
+              activeId={spec.provider}
+              onSelect={(id) =>
+                onUpdate({ provider: id as ProviderId, model: MODELS_BY_PROVIDER[id as ProviderId][0].id })
+              }
+            />
+          </Field>
+          <Field
+            label="Model"
+            tip="The specific model from the provider. Defaults are usually best — try others if results look off."
+          >
+            <PillRow
+              items={MODELS_BY_PROVIDER[spec.provider]}
+              activeId={spec.model}
+              onSelect={(id) => onUpdate({ model: id })}
+            />
+          </Field>
+        </div>
+      )}
     </div>
   );
 }

@@ -68,6 +68,8 @@ export const SlideInputSchema = z.object({
   // (e.g. editorial-chromatic / warm-analog-film → fal Seedream v4).
   provider: z.enum(["fal-seedream", "lovable-gemini"]).optional(),
   model: z.string().min(1).max(160).optional(),
+  // Optional override of the text-to-video model (fal). Defaults to Kling v2.5 Turbo Pro.
+  videoModel: z.string().min(1).max(200).optional(),
   mediaType: z.enum(["image", "video"]).default("image"),
   overlay: OverlaySchema.optional(),
   compose: ComposeSchema.optional(),
@@ -339,21 +341,32 @@ async function generateFalImage(
   return url;
 }
 
-async function generateFalVideo(prompt: string, aspect: (typeof ASPECTS)[number]) {
+async function generateFalVideo(
+  prompt: string,
+  aspect: (typeof ASPECTS)[number],
+  model: string = "fal-ai/kling-video/v2.5-turbo/pro/text-to-video",
+) {
   const key = process.env.FAL_KEY;
   if (!key) throw new Error("Missing FAL_KEY");
   const ar = aspect === "9:16" || aspect === "3:4" || aspect === "4:5" ? "9:16" : "16:9";
-  const res = await fetch("https://fal.run/fal-ai/kling-video/v2.5-turbo/pro/text-to-video", {
+  // Different fal video models accept slightly different body shapes; build a
+  // permissive payload that works across Kling, Seedance, and Veo families.
+  const body: Record<string, unknown> = {
+    prompt,
+    aspect_ratio: ar,
+    duration: "5",
+  };
+  const res = await fetch(`https://fal.run/${model}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Key ${key}` },
-    body: JSON.stringify({ prompt, duration: "5", aspect_ratio: ar }),
+    body: JSON.stringify(body),
   });
   if (!res.ok) {
     const text = await res.text();
     throw new Error(`fal video (${res.status}): ${text.slice(0, 200)}`);
   }
-  const json = (await res.json()) as { video?: { url?: string } };
-  const url = json.video?.url;
+  const json = (await res.json()) as { video?: { url?: string }; videos?: Array<{ url?: string }> };
+  const url = json.video?.url ?? json.videos?.[0]?.url;
   if (!url) throw new Error("fal returned no video");
   return url;
 }
@@ -500,7 +513,7 @@ export async function runSlideGeneration(data: SlideInput) {
       const motion = motionHint ?? "Subtle cinematic motion, slow push-in.";
       finalPrompt = `${composedPrompt} ${motion}`;
       kind = "video";
-      return generateFalVideo(finalPrompt, resolvedAspect);
+      return generateFalVideo(finalPrompt, resolvedAspect, data.videoModel);
     }
     if (resolvedProvider === "fal-seedream") {
       return generateFalImage(composedPrompt, resolvedAspect, resolvedModel, negativePrompt, data.referenceImages);
@@ -509,11 +522,11 @@ export async function runSlideGeneration(data: SlideInput) {
   }
 
   // Resolve provider/model labels for the response.
+  const resolvedVideoModel = data.videoModel ?? "fal-ai/kling-video/v2.5-turbo/pro/text-to-video";
   if (data.bgImageUrl) {
     providerUsed = "bg-passthrough"; modelUsed = "n/a";
   } else if (data.mediaType === "video") {
-    providerUsed = "fal-ai/kling-video/v2.5-turbo/pro/text-to-video";
-    modelUsed = "kling-v2.5-turbo-pro";
+    providerUsed = "fal"; modelUsed = resolvedVideoModel;
   } else if (resolvedProvider === "fal-seedream") {
     providerUsed = "fal"; modelUsed = resolvedModel;
   } else {
