@@ -37,7 +37,7 @@ import {
 } from "@/lib/marketing-styles";
 import { StyleGrid, StyleThumb, HelpTip } from "@/components/studio/StyleThumb";
 import { HistoryPanel } from "@/components/studio/HistoryPanel";
-import { QuickChat } from "@/components/studio/QuickChat";
+import { appendGeneration } from "@/lib/generation-history";
 import {
   DEFAULT_OVERLAY,
   FONT_OPTIONS,
@@ -125,27 +125,11 @@ const OVERLAY_POSITIONS: OverlayPosition[] = [
 ];
 
 function Page() {
-  const [admin, setAdmin] = useState(false);
-  useEffect(() => {
-    let mounted = true;
-    import("@/integrations/supabase/client").then(({ supabase }) =>
-      import("@/lib/auth-allowlist").then(({ isAdmin }) =>
-        supabase.auth.getSession().then(({ data }) => {
-          if (mounted) setAdmin(isAdmin(data.session?.user?.email));
-        }),
-      ),
-    );
-    return () => {
-      mounted = false;
-    };
-  }, []);
   return (
     <div className="min-h-screen bg-[#0d0a1f] text-[#f1eef8]">
-      <QuickChat />
       <Studio />
-      <HistoryPanel scope="mine" />
+      <HistoryPanel />
       <Gallery />
-      {admin && <HistoryPanel scope="all" />}
     </div>
   );
 }
@@ -241,6 +225,7 @@ function Studio() {
 
   async function runOne(spec: SlideSpec) {
     update(spec.id, { status: "loading", error: undefined });
+    const started = Date.now();
     try {
       const r = await generate({
         data: {
@@ -267,11 +252,37 @@ function Studio() {
         composedPrompt: r.composedPrompt,
         generatedAt: r.generatedAt,
       });
-    } catch (e) {
-      update(spec.id, {
-        status: "error",
-        error: e instanceof Error ? e.message : "Generation failed",
+      appendGeneration({
+        prompt: spec.prompt,
+        style_preset: spec.stylePreset ?? null,
+        marketing_style: spec.marketingStyle ?? null,
+        aspect: spec.aspect,
+        provider: r.settings?.provider ?? spec.provider ?? null,
+        model: r.settings?.model ?? spec.model ?? null,
+        media_type: spec.mediaType,
+        status: "ok",
+        error: null,
+        total_ms: r.timing?.totalMs ?? Date.now() - started,
+        media_url: r.media,
       });
+      window.dispatchEvent(new CustomEvent("studio:generated"));
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Generation failed";
+      update(spec.id, { status: "error", error: msg });
+      appendGeneration({
+        prompt: spec.prompt,
+        style_preset: spec.stylePreset ?? null,
+        marketing_style: spec.marketingStyle ?? null,
+        aspect: spec.aspect,
+        provider: spec.provider ?? null,
+        model: spec.model ?? null,
+        media_type: spec.mediaType,
+        status: "error",
+        error: msg,
+        total_ms: Date.now() - started,
+        media_url: null,
+      });
+      window.dispatchEvent(new CustomEvent("studio:generated"));
     }
   }
 

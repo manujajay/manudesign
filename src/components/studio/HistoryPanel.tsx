@@ -1,10 +1,9 @@
-import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import {
-  listGenerationLogs,
-  listMyGenerationLogs,
+  listGenerations,
+  clearGenerations,
   type GenerationLogRow,
-} from "@/lib/generation-history.functions";
+} from "@/lib/generation-history";
 
 function fmtTime(iso: string) {
   const d = new Date(iso);
@@ -14,21 +13,6 @@ function fmtTime(iso: string) {
     hour: "2-digit",
     minute: "2-digit",
   });
-}
-
-function SourceBadge({ source }: { source: GenerationLogRow["source"] }) {
-  const isApi = source === "mavey-api";
-  return (
-    <span
-      className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium ${
-        isApi
-          ? "bg-[#c9b8ff]/15 text-[#c9b8ff] border border-[#c9b8ff]/30"
-          : "bg-white/5 text-white/70 border border-white/10"
-      }`}
-    >
-      {isApi ? "Mavey API" : "Studio"}
-    </span>
-  );
 }
 
 function StatusDot({ status }: { status: GenerationLogRow["status"] }) {
@@ -42,40 +26,30 @@ function StatusDot({ status }: { status: GenerationLogRow["status"] }) {
   );
 }
 
-export function HistoryPanel({ scope = "all" }: { scope?: "all" | "mine" } = {}) {
-  const list = useServerFn(scope === "mine" ? listMyGenerationLogs : listGenerationLogs);
+export function HistoryPanel() {
   const [rows, setRows] = useState<GenerationLogRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
 
-  async function refresh() {
-    setLoading(true);
-    setError(null);
-    try {
-      const r = await list({ data: { limit: 30 } });
-      setRows(r.rows);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load history");
-    } finally {
-      setLoading(false);
-    }
+  function refresh() {
+    setRows(listGenerations(30));
   }
 
   useEffect(() => {
     refresh();
-    const t = setInterval(refresh, 15_000);
-    return () => clearInterval(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scope]);
+    const onStudioEvent = () => refresh();
+    window.addEventListener("studio:generated", onStudioEvent);
+    const t = setInterval(refresh, 5_000);
+    return () => {
+      window.removeEventListener("studio:generated", onStudioEvent);
+      clearInterval(t);
+    };
+  }, []);
 
-  const title = scope === "mine" ? "Your generations" : "API requests & history";
-  const subtitle =
-    scope === "mine"
-      ? "Every image and video you've generated. Tap any item for prompt, model and asset URL."
-      : "Every generation from this studio and from Mavey via the public API. Auto-refreshes every 15s.";
-  const emptyMsg =
-    scope === "mine" ? "No generations yet — create your first above." : "No generations yet.";
+  function onClear() {
+    if (!confirm("Clear all local history? This can't be undone.")) return;
+    clearGenerations();
+    refresh();
+  }
 
   return (
     <section className="border-t border-white/10 bg-[#0a0818]">
@@ -83,55 +57,56 @@ export function HistoryPanel({ scope = "all" }: { scope?: "all" | "mine" } = {})
         <div className="mb-6 flex items-end justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-lg sm:text-xl font-semibold tracking-tight">
-              {title}
+              Your generations
             </h2>
             <p className="mt-1 text-[11px] sm:text-xs text-white/50">
-              {subtitle}
+              Stored locally in this browser. Tap any item for prompt, model, and asset URL.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={refresh}
-            className="shrink-0 rounded-md border border-white/15 px-3 py-1.5 text-xs text-white/80 hover:bg-white/5"
-          >
-            {loading ? "…" : "Refresh"}
-          </button>
+          <div className="flex shrink-0 gap-2">
+            <button
+              type="button"
+              onClick={refresh}
+              className="rounded-md border border-white/15 px-3 py-1.5 text-xs text-white/80 hover:bg-white/5"
+            >
+              Refresh
+            </button>
+            {rows.length > 0 && (
+              <button
+                type="button"
+                onClick={onClear}
+                className="rounded-md border border-white/10 px-3 py-1.5 text-xs text-white/50 hover:bg-white/5"
+              >
+                Clear
+              </button>
+            )}
+          </div>
         </div>
 
-        {error && (
-          <div className="mb-4 rounded-md border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-200">
-            {error}
-          </div>
-        )}
-
         <div className="overflow-hidden rounded-lg border border-white/10">
-          {/* Desktop header */}
-          <div className="hidden md:grid grid-cols-[110px_70px_1fr_110px_90px_60px_70px] gap-3 border-b border-white/10 bg-white/[0.03] px-4 py-2 text-[10px] uppercase tracking-wider text-white/40">
+          <div className="hidden md:grid grid-cols-[110px_1fr_110px_90px_60px_70px] gap-3 border-b border-white/10 bg-white/[0.03] px-4 py-2 text-[10px] uppercase tracking-wider text-white/40">
             <div>When</div>
-            <div>Source</div>
             <div>Prompt</div>
             <div>Style</div>
             <div>Model</div>
             <div>Time</div>
             <div>Status</div>
           </div>
-          {!loading && rows.length === 0 && (
+          {rows.length === 0 && (
             <div className="px-4 py-8 text-center text-sm text-white/40">
-              {emptyMsg}
+              No generations yet — create your first above.
             </div>
           )}
           {rows.map((r) => {
             const open = openId === r.id;
             return (
               <div key={r.id} className="border-b border-white/5 last:border-b-0">
-                {/* Desktop row */}
                 <button
                   type="button"
                   onClick={() => setOpenId(open ? null : r.id)}
-                  className="hidden md:grid w-full grid-cols-[110px_70px_1fr_110px_90px_60px_70px] gap-3 px-4 py-2.5 text-left text-xs hover:bg-white/[0.03]"
+                  className="hidden md:grid w-full grid-cols-[110px_1fr_110px_90px_60px_70px] gap-3 px-4 py-2.5 text-left text-xs hover:bg-white/[0.03]"
                 >
                   <div className="text-white/60">{fmtTime(r.created_at)}</div>
-                  <div><SourceBadge source={r.source} /></div>
                   <div className="truncate text-white/90">{r.prompt}</div>
                   <div className="truncate text-white/60">
                     {r.marketing_style && r.marketing_style !== "none"
@@ -148,7 +123,6 @@ export function HistoryPanel({ scope = "all" }: { scope?: "all" | "mine" } = {})
                   </div>
                 </button>
 
-                {/* Mobile row card */}
                 <button
                   type="button"
                   onClick={() => setOpenId(open ? null : r.id)}
@@ -168,13 +142,9 @@ export function HistoryPanel({ scope = "all" }: { scope?: "all" | "mine" } = {})
                     <div className="flex items-center gap-1.5 text-[10px] text-white/50">
                       <StatusDot status={r.status} />
                       <span>{fmtTime(r.created_at)}</span>
-                      <span className="text-white/30">·</span>
-                      <SourceBadge source={r.source} />
                     </div>
                     <p className="mt-1 text-xs text-white/90 line-clamp-2">{r.prompt}</p>
-                    <p className="mt-0.5 text-[10px] text-white/40 truncate">
-                      {(r.user_email ?? "—") + " · " + (r.model ?? "—")}
-                    </p>
+                    <p className="mt-0.5 text-[10px] text-white/40 truncate">{r.model ?? "—"}</p>
                   </div>
                   <div className="shrink-0 self-center text-white/40 text-xs">
                     {open ? "▴" : "▾"}
@@ -204,16 +174,21 @@ export function HistoryPanel({ scope = "all" }: { scope?: "all" | "mine" } = {})
                       )}
                     </div>
                     <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11px]">
-                      <Field k="ID" v={r.id} mono />
-                      <Field k="User" v={r.user_email ?? "—"} />
                       <Field k="Provider" v={r.provider ?? "—"} />
                       <Field k="Model" v={r.model ?? "—"} />
                       <Field k="Aspect" v={r.aspect ?? "—"} />
                       <Field k="Media type" v={r.media_type ?? "—"} />
-                      <Field k="Role" v={r.role ?? "—"} />
-                      <Field k="Style" v={(r.marketing_style && r.marketing_style !== "none" ? r.marketing_style : r.style_preset) ?? "—"} />
+                      <Field
+                        k="Style"
+                        v={(r.marketing_style && r.marketing_style !== "none"
+                          ? r.marketing_style
+                          : r.style_preset) ?? "—"}
+                      />
                       <Field k="When" v={new Date(r.created_at).toLocaleString()} />
-                      <Field k="Duration" v={r.total_ms != null ? `${(r.total_ms / 1000).toFixed(2)}s` : "—"} />
+                      <Field
+                        k="Duration"
+                        v={r.total_ms != null ? `${(r.total_ms / 1000).toFixed(2)}s` : "—"}
+                      />
                       <div className="col-span-2">
                         <Field k="Prompt" v={r.prompt} wrap />
                       </div>

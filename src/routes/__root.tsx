@@ -72,18 +72,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Manu Design - TAI" },
-      { name: "description", content: "Design Assets for TAI" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Manu Design - TAI" },
-      { property: "og:description", content: "Design Assets for TAI" },
+      { title: "Manu Design — Open-source AI design studio" },
+      {
+        name: "description",
+        content:
+          "Generate cinematic, on-brand marketing images and videos. Edit text overlays in the browser. Powered by fal.ai. MIT licensed.",
+      },
+      { property: "og:title", content: "Manu Design — Open-source AI design studio" },
+      {
+        property: "og:description",
+        content:
+          "Self-hosted studio for AI marketing imagery and video. Bring your own fal.ai key.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { name: "twitter:site", content: "@Lovable" },
-      { name: "twitter:title", content: "Manu Design - TAI" },
-      { name: "twitter:description", content: "Design Assets for TAI" },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/284214d0-7795-44b1-b821-d60a6a58e064/id-preview-9f122cf0--249f67fc-54d6-4468-b4c3-e7629222ce8c.lovable.app-1779024721533.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/284214d0-7795-44b1-b821-d60a6a58e064/id-preview-9f122cf0--249f67fc-54d6-4468-b4c3-e7629222ce8c.lovable.app-1779024721533.png" },
     ],
     links: [
       {

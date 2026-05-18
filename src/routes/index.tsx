@@ -1,7 +1,4 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { isAllowed } from "@/lib/auth-allowlist";
 import editorialChromatic from "@/assets/showcase/editorial-chromatic.jpg";
 import warmAnalogFilm from "@/assets/showcase/warm-analog-film.jpg";
 import appleMinimal from "@/assets/showcase/apple-minimal.jpg";
@@ -13,16 +10,17 @@ export const Route = createFileRoute("/")({
   component: Landing,
   head: () => ({
     meta: [
-      { title: "Manu Design — The AI Internship" },
+      { title: "Manu Design — Open-source AI design studio" },
       {
         name: "description",
         content:
-          "A private design studio for The AI Internship. Cinematic AI-generated marketing assets, on brand, on demand.",
+          "Generate cinematic, on-brand marketing images and videos. Edit text overlays in the browser. Powered by fal.ai. MIT licensed.",
       },
-      { property: "og:title", content: "Manu Design — The AI Internship" },
+      { property: "og:title", content: "Manu Design — Open-source AI design studio" },
       {
         property: "og:description",
-        content: "Private design studio for The AI Internship.",
+        content:
+          "Generate cinematic, on-brand marketing images and videos. Edit text overlays in the browser. Powered by fal.ai. MIT licensed.",
       },
     ],
   }),
@@ -38,66 +36,70 @@ const SHOWCASE: { label: string; hint: string; src: string }[] = [
 ];
 
 function Landing() {
-  const [signedIn, setSignedIn] = useState(false);
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSignedIn(isAllowed(data.session?.user?.email));
-    });
-  }, []);
-
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
         <div className="font-semibold tracking-tight">Manu Design</div>
         <nav className="flex items-center gap-3 text-sm">
-          {signedIn ? (
-            <>
-              <Link to="/chat" className="rounded-md border border-input px-3 py-1.5 hover:bg-accent">
-                Chat
-              </Link>
-              <Link
-                to="/studio"
-                className="rounded-md bg-primary px-3 py-1.5 text-primary-foreground hover:bg-primary/90"
-              >
-                Open Studio
-              </Link>
-            </>
-          ) : (
-            <Link
-              to="/login"
-              className="rounded-md bg-primary px-3 py-1.5 text-primary-foreground hover:bg-primary/90"
-            >
-              Sign in
-            </Link>
-          )}
+          <a
+            href="https://github.com/manujajay/manudesign"
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-md border border-input px-3 py-1.5 hover:bg-accent"
+          >
+            GitHub
+          </a>
+          <Link
+            to="/studio"
+            className="rounded-md bg-primary px-3 py-1.5 text-primary-foreground hover:bg-primary/90"
+          >
+            Open Studio
+          </Link>
         </nav>
       </header>
 
       <main className="mx-auto max-w-5xl px-6 pt-16 pb-24 text-center">
         <p className="mb-4 text-xs uppercase tracking-[0.25em] text-muted-foreground">
-          For The AI Internship
+          Open-source · MIT · Bring your own fal.ai key
         </p>
         <h1 className="text-5xl font-semibold tracking-tight md:text-7xl">
-          Premium AI design,
+          Cinematic AI design,
           <br />
           on brand, on demand.
         </h1>
         <p className="mx-auto mt-6 max-w-xl text-base text-muted-foreground md:text-lg">
-          A private studio crafting cinematic marketing imagery and video for The AI
-          Internship — built by The AI Internship team.
+          A self-hosted studio for generating on-brand marketing images and
+          video, with a built-in text overlay editor. No account, no cloud —
+          just your fal.ai key and your browser.
         </p>
-        <div className="mt-10 flex flex-col items-center gap-3">
+        <div className="mt-10 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+          <Link
+            to="/studio"
+            className="rounded-md bg-primary px-5 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          >
+            Open Studio
+          </Link>
           <a
-            href="mailto:contact@example.com?subject=Manu%20Design%20access"
+            href="https://github.com/manujajay/manudesign#quick-start"
+            target="_blank"
+            rel="noreferrer"
             className="rounded-md border border-input px-5 py-3 text-sm font-medium hover:bg-accent"
           >
-            Contact contact@example.com for access
+            Setup in 60 seconds
           </a>
-          <p className="text-xs text-muted-foreground">
-            Access is invite-only.
-          </p>
         </div>
+        <p className="mt-4 text-xs text-muted-foreground">
+          Star us on{" "}
+          <a
+            href="https://github.com/manujajay/manudesign"
+            target="_blank"
+            rel="noreferrer"
+            className="underline underline-offset-2"
+          >
+            GitHub
+          </a>{" "}
+          if you find it useful.
+        </p>
       </main>
 
       <section className="mx-auto max-w-6xl px-6 pb-24">
@@ -105,7 +107,11 @@ function Landing() {
           <div>
             <h2 className="text-2xl font-semibold tracking-tight">A taste of the system</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Curated style presets baked into the studio.
+              Curated style presets baked into the studio. Add your own in
+              <code className="ml-1 rounded bg-muted px-1 py-0.5 text-xs">
+                src/lib/marketing-styles.ts
+              </code>
+              .
             </p>
           </div>
         </div>
@@ -117,7 +123,7 @@ function Landing() {
       </section>
 
       <footer className="mx-auto max-w-6xl px-6 py-10 text-center text-xs text-muted-foreground">
-        Built by The AI Internship team · © {new Date().getFullYear()}
+        MIT licensed · © {new Date().getFullYear()}
       </footer>
     </div>
   );

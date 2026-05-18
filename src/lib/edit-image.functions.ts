@@ -1,6 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { editImageWithAI } from "./edit-image.server";
 
 export const EditImageSchema = z.object({
@@ -12,8 +11,5 @@ export const EditImageSchema = z.object({
 });
 
 export const editImage = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => EditImageSchema.parse(input))
-  .handler(async ({ data }) => {
-    return editImageWithAI(data);
-  });
+  .handler(async ({ data }) => editImageWithAI(data));
