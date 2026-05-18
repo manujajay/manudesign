@@ -361,12 +361,42 @@ function CanvasPage() {
           placeholder="Background image URL"
           className="ml-2 min-w-[240px] flex-1 rounded bg-white/5 px-2 py-1 text-xs"
         />
-        <button
-          onClick={exportPng}
-          className="ml-auto flex items-center gap-1 rounded-md bg-[#a78bfa] px-3 py-1.5 text-xs font-semibold text-[#0a0814] hover:bg-[#c4b5fd]"
-        >
-          <Download className="size-3.5" /> Export PNG
-        </button>
+        <div className="relative ml-auto">
+          <button
+            onClick={() => setExportMenu((v) => !v)}
+            className="flex items-center gap-1 rounded-md bg-[#a78bfa] px-3 py-1.5 text-xs font-semibold text-[#0a0814] hover:bg-[#c4b5fd]"
+          >
+            <Download className="size-3.5" /> Download <ChevronDown className="size-3" />
+          </button>
+          {exportMenu && (
+            <>
+              <div className="fixed inset-0 z-10" onClick={() => setExportMenu(false)} />
+              <div className="absolute right-0 z-20 mt-1 w-56 overflow-hidden rounded-md border border-white/15 bg-[#140e2d] text-xs shadow-xl">
+                <button
+                  onClick={() => exportPng("composed")}
+                  className="block w-full px-3 py-2 text-left hover:bg-white/10"
+                >
+                  <div className="font-semibold">Image + text</div>
+                  <div className="text-[10px] text-white/50">Final composed PNG</div>
+                </button>
+                <button
+                  onClick={() => exportPng("image-only")}
+                  className="block w-full border-t border-white/10 px-3 py-2 text-left hover:bg-white/10"
+                >
+                  <div className="font-semibold">Image only</div>
+                  <div className="text-[10px] text-white/50">Background, no text overlays</div>
+                </button>
+                <button
+                  onClick={() => exportPng("text-only")}
+                  className="block w-full border-t border-white/10 px-3 py-2 text-left hover:bg-white/10"
+                >
+                  <div className="font-semibold">Text only</div>
+                  <div className="text-[10px] text-white/50">Transparent PNG, text layers only</div>
+                </button>
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
       <div className="flex min-h-0 flex-1">
