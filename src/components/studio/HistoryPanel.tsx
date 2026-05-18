@@ -2,6 +2,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import {
   listGenerationLogs,
+  listMyGenerationLogs,
   type GenerationLogRow,
 } from "@/lib/generation-history.functions";
 
