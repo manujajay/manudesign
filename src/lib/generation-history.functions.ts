@@ -23,6 +23,9 @@ export type GenerationLogRow = {
   media_url: string | null;
 };
 
+const SELECT_COLS =
+  "id,created_at,source,user_email,prompt,role,style_preset,marketing_style,aspect,provider,model,media_type,status,error,total_ms,media_url";
+
 export const listGenerationLogs = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
@@ -35,9 +38,25 @@ export const listGenerationLogs = createServerFn({ method: "GET" })
     }
     const { data: rows, error } = await supabaseAdmin
       .from("generation_logs")
-      .select(
-        "id,created_at,source,user_email,prompt,role,style_preset,marketing_style,aspect,provider,model,media_type,status,error,total_ms,media_url",
-      )
+      .select(SELECT_COLS)
+      .order("created_at", { ascending: false })
+      .limit(data.limit);
+    if (error) throw new Error(error.message);
+    return { rows: (rows ?? []) as GenerationLogRow[] };
+  });
+
+export const listMyGenerationLogs = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({ limit: z.number().int().min(1).max(100).default(25) }).parse(input ?? {}),
+  )
+  .handler(async ({ data, context }) => {
+    const email = (context.claims.email as string | undefined) ?? null;
+    if (!email) return { rows: [] as GenerationLogRow[] };
+    const { data: rows, error } = await supabaseAdmin
+      .from("generation_logs")
+      .select(SELECT_COLS)
+      .eq("user_email", email)
       .order("created_at", { ascending: false })
       .limit(data.limit);
     if (error) throw new Error(error.message);
