@@ -1077,4 +1077,3 @@ function drawWithLetterSpacing(
 }
 
 export { };
-void useMemo;
