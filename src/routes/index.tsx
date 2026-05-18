@@ -10,17 +10,17 @@ export const Route = createFileRoute("/")({
   component: Landing,
   head: () => ({
     meta: [
-      { title: "Manu Design — Open-source AI design studio" },
+      { title: "Manu Design — Open-source AI design workflow engine" },
       {
         name: "description",
         content:
-          "Generate cinematic, on-brand marketing images and videos. Edit text overlays in the browser. Powered by fal.ai. MIT licensed.",
+          "Open-source AI design workflow engine for teams. Generate beautiful, editable, on-brand images, videos, and marketing assets. Brand-aware. Text-overlay-native. Export-ready.",
       },
-      { property: "og:title", content: "Manu Design — Open-source AI design studio" },
+      { property: "og:title", content: "Manu Design — Open-source AI design workflow engine" },
       {
         property: "og:description",
         content:
-          "Generate cinematic, on-brand marketing images and videos. Edit text overlays in the browser. Powered by fal.ai. MIT licensed.",
+          "Open-source AI design workflow engine for teams. Generate beautiful, editable, on-brand images, videos, and marketing assets. Brand-aware. Text-overlay-native. Export-ready.",
       },
     ],
   }),
@@ -63,14 +63,16 @@ function Landing() {
           Open-source · MIT · Bring your own fal.ai key
         </p>
         <h1 className="text-5xl font-semibold tracking-tight md:text-7xl">
-          Cinematic AI design,
+          AI design workflows,
           <br />
           on brand, on demand.
         </h1>
-        <p className="mx-auto mt-6 max-w-xl text-base text-muted-foreground md:text-lg">
-          A self-hosted studio for generating on-brand marketing images and
-          video, with a built-in text overlay editor. No account, no cloud —
-          just your fal.ai key and your browser.
+        <p className="mx-auto mt-6 max-w-2xl text-base text-muted-foreground md:text-lg">
+          The open-source workflow engine for generating beautiful, editable,
+          on-brand business assets — social posts, ads, pitch visuals,
+          thumbnails, short-form video — with brand-aware style presets and
+          a built-in text-overlay editor. No account, no cloud, just your
+          fal.ai key.
         </p>
         <div className="mt-10 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
           <Link

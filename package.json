@@ -1,7 +1,7 @@
 {
   "name": "manudesign",
   "version": "0.1.0",
-  "description": "Open-source AI design studio. Generate cinematic, on-brand marketing images and videos. Edit text overlays in the browser. Powered by fal.ai.",
+  "description": "Open-source AI design workflow engine for teams. Generate beautiful, editable, on-brand images, videos, and marketing assets. Brand-aware. Text-overlay-native. Export-ready.",
   "license": "MIT",
   "author": "Manuja Jayawardana (https://github.com/manujajay)",
   "homepage": "https://github.com/manujajay/manudesign",
