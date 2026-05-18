@@ -776,6 +776,89 @@ function StatusDot({ status }: { status: SlideSpec["status"] }) {
   return <span className={`inline-block w-1.5 h-1.5 rounded-full ${color}`} />;
 }
 
+const EDIT_QUICK_PROMPTS = [
+  "Remove text + logos",
+  "Make it golden hour",
+  "Brighter, more contrast",
+  "Cinematic teal & orange grade",
+  "Add subtle film grain",
+  "Replace background with seamless studio gradient",
+];
+
+function AiEditPanel({
+  imageUrl,
+  onApply,
+}: {
+  imageUrl: string;
+  onApply: (newUrl: string) => void;
+}) {
+  const edit = useServerFn(editImage);
+  const [editPrompt, setEditPrompt] = useState("");
+  const [editProvider, setEditProvider] = useState<"lovable-gemini" | "fal-seedream">("lovable-gemini");
+  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function run() {
+    if (!editPrompt.trim()) return;
+    setLoading(true);
+    setErr(null);
+    try {
+      const r = await edit({
+        data: { imageUrl, prompt: editPrompt.trim(), provider: editProvider },
+      });
+      const url = (r as { media?: string; url?: string }).media ?? (r as { url?: string }).url;
+      if (!url) throw new Error("No image returned");
+      onApply(url);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Edit failed");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="mt-2 rounded-lg border border-[#c9b8ff]/30 bg-[#c9b8ff]/[0.05] p-3 space-y-2">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <span className="text-[10px] uppercase tracking-[0.18em] text-[#c9b8ff]">✦ AI edit this image</span>
+        <PillRow
+          items={[
+            { id: "lovable-gemini", name: "Nano Banana", hint: "Text + small edits", recommended: true },
+            { id: "fal-seedream", name: "Seedream", hint: "Photoreal compositing" },
+          ]}
+          activeId={editProvider}
+          onSelect={(id) => setEditProvider(id as "lovable-gemini" | "fal-seedream")}
+        />
+      </div>
+      <textarea
+        value={editPrompt}
+        onChange={(e) => setEditPrompt(e.target.value)}
+        rows={2}
+        placeholder="What should change? e.g. 'remove the text in the corner', 'change shirt to red', 'sunset lighting'"
+        className="w-full bg-black/40 border border-white/10 rounded-md px-3 py-2 text-xs text-white placeholder:text-white/30 focus:outline-none focus:border-[#c9b8ff] resize-none"
+      />
+      <div className="flex flex-wrap gap-1">
+        {EDIT_QUICK_PROMPTS.map((p) => (
+          <button
+            key={p}
+            onClick={() => setEditPrompt(p)}
+            className="text-[9px] px-1.5 py-0.5 rounded-full border border-white/10 text-white/60 hover:border-[#c9b8ff]/60 hover:text-white"
+          >
+            {p}
+          </button>
+        ))}
+      </div>
+      {err && <p className="text-[10px] text-red-300">{err}</p>}
+      <button
+        onClick={run}
+        disabled={!editPrompt.trim() || loading}
+        className="w-full py-2 rounded-md bg-[#c9b8ff] text-[#0d0a1f] text-xs font-semibold hover:bg-white disabled:opacity-40 transition-colors"
+      >
+        {loading ? "Editing…" : "Apply AI edit"}
+      </button>
+    </div>
+  );
+}
+
 function MetaRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center gap-1 min-w-0">
