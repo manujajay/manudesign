@@ -36,6 +36,7 @@ import {
 } from "@/lib/marketing-styles";
 import { StyleGrid, StyleThumb, HelpTip } from "@/components/studio/StyleThumb";
 import { HistoryPanel } from "@/components/studio/HistoryPanel";
+import { QuickChat } from "@/components/studio/QuickChat";
 import {
   DEFAULT_OVERLAY,
   FONT_OPTIONS,
@@ -126,6 +127,7 @@ function Page() {
   }, []);
   return (
     <div className="min-h-screen bg-[#0d0a1f] text-[#f1eef8]">
+      <QuickChat />
       <Studio />
       <HistoryPanel scope="mine" />
       <Gallery />
@@ -1316,6 +1318,12 @@ function AssetCard({ a, batch, styleId }: { a: Asset; batch: Batch; styleId: Mar
             className="flex-1 min-w-[100px] text-center text-[10px] uppercase tracking-[0.15em] px-2 py-1.5 rounded border border-[#c9b8ff]/40 text-[#c9b8ff] hover:bg-[#c9b8ff]/10 transition-colors"
           >
             ✎ Edit text
+          </a>
+          <a
+            href={`/canvas?bg=${encodeURIComponent(a.image)}&aspect=${encodeURIComponent(aspect)}`}
+            className="flex-1 min-w-[100px] text-center text-[10px] uppercase tracking-[0.15em] px-2 py-1.5 rounded border border-[#a78bfa]/40 text-[#a78bfa] hover:bg-[#a78bfa]/10 transition-colors"
+          >
+            ✦ Canvas
           </a>
           <a
             href={a.image}

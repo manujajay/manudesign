@@ -18,6 +18,7 @@ import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as AuthenticatedStudioRouteImport } from './routes/_authenticated/studio'
 import { Route as AuthenticatedComposeEditorRouteImport } from './routes/_authenticated/compose-editor'
 import { Route as AuthenticatedChatRouteImport } from './routes/_authenticated/chat'
+import { Route as AuthenticatedCanvasRouteImport } from './routes/_authenticated/canvas'
 import { Route as AuthenticatedChatIndexRouteImport } from './routes/_authenticated/chat.index'
 import { Route as ApiPublicVariantsRouteImport } from './routes/api/public/variants'
 import { Route as ApiPublicUploadRouteImport } from './routes/api/public/upload'
@@ -83,6 +84,11 @@ const AuthenticatedComposeEditorRoute =
 const AuthenticatedChatRoute = AuthenticatedChatRouteImport.update({
   id: '/chat',
   path: '/chat',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedCanvasRoute = AuthenticatedCanvasRouteImport.update({
+  id: '/canvas',
+  path: '/canvas',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedChatIndexRoute = AuthenticatedChatIndexRouteImport.update({
@@ -199,6 +205,7 @@ export interface FileRoutesByFullPath {
   '/docs': typeof DocsRoute
   '/login': typeof LoginRoute
   '/templates-history': typeof TemplatesHistoryRoute
+  '/canvas': typeof AuthenticatedCanvasRoute
   '/chat': typeof AuthenticatedChatRouteWithChildren
   '/compose-editor': typeof AuthenticatedComposeEditorRoute
   '/studio': typeof AuthenticatedStudioRoute
@@ -230,6 +237,7 @@ export interface FileRoutesByTo {
   '/docs': typeof DocsRoute
   '/login': typeof LoginRoute
   '/templates-history': typeof TemplatesHistoryRoute
+  '/canvas': typeof AuthenticatedCanvasRoute
   '/compose-editor': typeof AuthenticatedComposeEditorRoute
   '/studio': typeof AuthenticatedStudioRoute
   '/api/chat': typeof ApiChatRoute
@@ -262,6 +270,7 @@ export interface FileRoutesById {
   '/docs': typeof DocsRoute
   '/login': typeof LoginRoute
   '/templates-history': typeof TemplatesHistoryRoute
+  '/_authenticated/canvas': typeof AuthenticatedCanvasRoute
   '/_authenticated/chat': typeof AuthenticatedChatRouteWithChildren
   '/_authenticated/compose-editor': typeof AuthenticatedComposeEditorRoute
   '/_authenticated/studio': typeof AuthenticatedStudioRoute
@@ -295,6 +304,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/login'
     | '/templates-history'
+    | '/canvas'
     | '/chat'
     | '/compose-editor'
     | '/studio'
@@ -326,6 +336,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/login'
     | '/templates-history'
+    | '/canvas'
     | '/compose-editor'
     | '/studio'
     | '/api/chat'
@@ -357,6 +368,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/login'
     | '/templates-history'
+    | '/_authenticated/canvas'
     | '/_authenticated/chat'
     | '/_authenticated/compose-editor'
     | '/_authenticated/studio'
@@ -473,6 +485,13 @@ declare module '@tanstack/react-router' {
       path: '/chat'
       fullPath: '/chat'
       preLoaderRoute: typeof AuthenticatedChatRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/canvas': {
+      id: '/_authenticated/canvas'
+      path: '/canvas'
+      fullPath: '/canvas'
+      preLoaderRoute: typeof AuthenticatedCanvasRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/chat/': {
@@ -639,12 +658,14 @@ const AuthenticatedChatRouteWithChildren =
   AuthenticatedChatRoute._addFileChildren(AuthenticatedChatRouteChildren)
 
 interface AuthenticatedRouteChildren {
+  AuthenticatedCanvasRoute: typeof AuthenticatedCanvasRoute
   AuthenticatedChatRoute: typeof AuthenticatedChatRouteWithChildren
   AuthenticatedComposeEditorRoute: typeof AuthenticatedComposeEditorRoute
   AuthenticatedStudioRoute: typeof AuthenticatedStudioRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedCanvasRoute: AuthenticatedCanvasRoute,
   AuthenticatedChatRoute: AuthenticatedChatRouteWithChildren,
   AuthenticatedComposeEditorRoute: AuthenticatedComposeEditorRoute,
   AuthenticatedStudioRoute: AuthenticatedStudioRoute,
