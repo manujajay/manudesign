@@ -1,7 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   listGenerations,
   clearGenerations,
+  exportHistory,
+  importHistory,
+  downloadMedia,
   type GenerationLogRow,
 } from "@/lib/generation-history";
 
@@ -29,6 +32,7 @@ function StatusDot({ status }: { status: GenerationLogRow["status"] }) {
 export function HistoryPanel() {
   const [rows, setRows] = useState<GenerationLogRow[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   function refresh() {
     setRows(listGenerations(30));
@@ -51,6 +55,20 @@ export function HistoryPanel() {
     refresh();
   }
 
+  async function onImport(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const n = await importHistory(file);
+      alert(`Imported ${n} rows.`);
+      refresh();
+    } catch (err) {
+      alert(`Import failed: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      e.target.value = "";
+    }
+  }
+
   return (
     <section className="border-t border-white/10 bg-[#0a0818]">
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
@@ -63,7 +81,7 @@ export function HistoryPanel() {
               Stored locally in this browser. Tap any item for prompt, model, and asset URL.
             </p>
           </div>
-          <div className="flex shrink-0 gap-2">
+          <div className="flex shrink-0 flex-wrap gap-2">
             <button
               type="button"
               onClick={refresh}
@@ -71,6 +89,29 @@ export function HistoryPanel() {
             >
               Refresh
             </button>
+            <button
+              type="button"
+              onClick={() => exportHistory()}
+              className="rounded-md border border-white/15 px-3 py-1.5 text-xs text-white/80 hover:bg-white/5"
+              title="Download all history metadata as JSON"
+            >
+              Export JSON
+            </button>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="rounded-md border border-white/15 px-3 py-1.5 text-xs text-white/80 hover:bg-white/5"
+              title="Restore history from a previously exported JSON file"
+            >
+              Import JSON
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json"
+              className="hidden"
+              onChange={onImport}
+            />
             {rows.length > 0 && (
               <button
                 type="button"
@@ -265,6 +306,16 @@ function RowActions({ row }: { row: GenerationLogRow }) {
 
   return (
     <>
+      {row.media_url && (
+        <button
+          type="button"
+          onClick={() => downloadMedia(row)}
+          className="text-[10px] uppercase tracking-[0.15em] px-2 py-1.5 rounded border border-emerald-400/40 text-emerald-300 hover:bg-emerald-400/10 transition-colors"
+          title="Save the asset to your Downloads folder"
+        >
+          ↓ Download
+        </button>
+      )}
       <button
         type="button"
         onClick={copyPrompt}

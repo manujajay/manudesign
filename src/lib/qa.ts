@@ -127,8 +127,7 @@ export function analyzeComposition(input: QaInput) {
     },
     canvas: { w, h, padPx: PAD, maxTextWidth: maxWidth },
     // Full structured layout-fit report — used by the Compose Editor's
-    // bleed panel and by /api/public/qa consumers to know exactly which
-    // fields the renderer modified vs. the input copy.
+    // bleed panel to show which fields the renderer modified vs. the input.
     layoutFit: {
       plan: fit.plan,
       adjustments: fit.adjustments,

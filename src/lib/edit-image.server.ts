@@ -1,6 +1,5 @@
 // Image-edit helper. Takes an existing image URL + edit prompt and returns
-// a new image URL with the edit applied. Used by /api/public/edit, the
-// `edit_image` chat tool, and the in-studio "Edit" action.
+// a new image URL with the edit applied. Used by the in-studio "Edit" action.
 //
 // Two providers supported:
 //  - "lovable-gemini" (default) → Nano Banana 2 (google/gemini-3.1-flash-image-preview)

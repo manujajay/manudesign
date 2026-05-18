@@ -37,7 +37,12 @@ import {
 } from "@/lib/marketing-styles";
 import { StyleGrid, StyleThumb, HelpTip } from "@/components/studio/StyleThumb";
 import { HistoryPanel } from "@/components/studio/HistoryPanel";
-import { appendGeneration } from "@/lib/generation-history";
+import {
+  appendGeneration,
+  downloadMedia,
+  getAutoDownload,
+  setAutoDownload,
+} from "@/lib/generation-history";
 import {
   DEFAULT_OVERLAY,
   FONT_OPTIONS,
@@ -84,6 +89,7 @@ const ASPECT_OPTIONS: AspectRatio[] = ["4:5", "1:1", "16:9", "9:16", "3:4"];
 
 const PROVIDER_OPTIONS: { id: ProviderId; name: string; hint?: string; recommended?: boolean }[] = [
   { id: "fal-seedream", name: "fal · Seedream", hint: "Photoreal", recommended: true },
+  { id: "replicate", name: "Replicate · Flux", hint: "Wide model catalog" },
   { id: "lovable-gemini", name: "Lovable · Gemini", hint: "Nano Banana" },
 ];
 
@@ -97,6 +103,12 @@ const MODELS_BY_PROVIDER: Record<
     { id: "fal-ai/flux/dev", name: "Flux Dev", hint: "Fast" },
     { id: "fal-ai/recraft-v3", name: "Recraft v3", hint: "Design / vector" },
     { id: "fal-ai/ideogram/v2", name: "Ideogram v2", hint: "Text in image" },
+  ],
+  "replicate": [
+    { id: "black-forest-labs/flux-1.1-pro", name: "Flux 1.1 Pro", hint: "Photoreal · default", recommended: true },
+    { id: "black-forest-labs/flux-1.1-pro-ultra", name: "Flux 1.1 Pro Ultra", hint: "Max detail" },
+    { id: "black-forest-labs/flux-schnell", name: "Flux Schnell", hint: "Cheapest + fastest" },
+    { id: "ideogram-ai/ideogram-v2", name: "Ideogram v2", hint: "Text-in-image" },
   ],
   "lovable-gemini": [
     { id: "google/gemini-3.1-flash-image-preview", name: "Nano Banana 2", hint: "Fast + best edits", recommended: true },
@@ -183,6 +195,10 @@ function Studio() {
   const [provider, setProvider] = useState<ProviderId>("fal-seedream");
   const [model, setModel] = useState<string>(MODELS_BY_PROVIDER["fal-seedream"][0].id);
   const [videoModel, setVideoModel] = useState<string>(VIDEO_MODELS[0].id);
+  const [autoDownload, setAutoDownloadState] = useState(false);
+  useEffect(() => {
+    setAutoDownloadState(getAutoDownload());
+  }, []);
 
   async function suggestVariants() {
     if (!prompt.trim()) return;
@@ -252,7 +268,7 @@ function Studio() {
         composedPrompt: r.composedPrompt,
         generatedAt: r.generatedAt,
       });
-      appendGeneration({
+      const logged = appendGeneration({
         prompt: spec.prompt,
         style_preset: spec.stylePreset ?? null,
         marketing_style: spec.marketingStyle ?? null,
@@ -266,6 +282,9 @@ function Studio() {
         media_url: r.media,
       });
       window.dispatchEvent(new CustomEvent("studio:generated"));
+      if (getAutoDownload()) {
+        void downloadMedia(logged);
+      }
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Generation failed";
       update(spec.id, { status: "error", error: msg });
@@ -596,6 +615,22 @@ function Studio() {
               </div>
             )}
           </div>
+
+          {/* Auto-download toggle — keeps assets on disk, since generated
+              URLs at fal.ai / replicate expire eventually. */}
+          <label className="flex items-center gap-2 text-[11px] text-white/60 select-none cursor-pointer">
+            <input
+              type="checkbox"
+              checked={autoDownload}
+              onChange={(e) => {
+                setAutoDownloadState(e.target.checked);
+                setAutoDownload(e.target.checked);
+              }}
+              className="h-3.5 w-3.5 accent-[#ff5a3d]"
+            />
+            Auto-download every generation to my computer
+            <span className="ml-1 text-white/30">(URLs expire over time — this keeps assets permanent)</span>
+          </label>
 
           {/* Generate */}
           <button

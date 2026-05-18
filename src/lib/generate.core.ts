@@ -66,7 +66,7 @@ export const SlideInputSchema = z.object({
   aspect: z.enum(ASPECTS).default("4:5"),
   // When omitted, archive-grade defaults are auto-selected per marketingStyle
   // (e.g. editorial-chromatic / warm-analog-film → fal Seedream v4).
-  provider: z.enum(["fal-seedream", "lovable-gemini"]).optional(),
+  provider: z.enum(["fal-seedream", "lovable-gemini", "replicate"]).optional(),
   model: z.string().min(1).max(160).optional(),
   // Optional override of the text-to-video model (fal). Defaults to Kling v2.5 Turbo Pro.
   videoModel: z.string().min(1).max(200).optional(),
@@ -150,7 +150,7 @@ const ARCHIVE_REPLICATION_STYLES = new Set([
 const ARCHIVE_DEFAULT_MODEL = "fal-ai/bytedance/seedream/v4/text-to-image";
 const GEMINI_DEFAULT_MODEL = "google/gemini-2.5-flash-image";
 
-function resolveProviderAndModel(data: SlideInput): { provider: "fal-seedream" | "lovable-gemini"; model: string } {
+function resolveProviderAndModel(data: SlideInput): { provider: "fal-seedream" | "lovable-gemini" | "replicate"; model: string } {
   const wantsArchive = ARCHIVE_REPLICATION_STYLES.has(data.marketingStyle);
   const provider = data.provider ?? (wantsArchive ? "fal-seedream" : "lovable-gemini");
   const model =
@@ -337,6 +337,57 @@ async function generateFalImage(
   return url;
 }
 
+// Replicate provider — single-call REST endpoint. Most modern Replicate models
+// use the prefer=wait header so the request blocks until a final image URL
+// is returned (no separate polling loop). Aspect ratio + dimensions are
+// passed through the model's `input` payload.
+async function generateReplicateImage(
+  prompt: string,
+  aspect: (typeof ASPECTS)[number],
+  model: string,
+) {
+  const key = process.env.REPLICATE_API_TOKEN;
+  if (!key) throw new Error("Missing REPLICATE_API_TOKEN");
+  // Replicate accepts model slugs like "black-forest-labs/flux-1.1-pro".
+  // The URL form is /v1/models/<owner>/<name>/predictions for hosted models.
+  // For versioned predictions, callers can pass "<owner>/<name>:<version>".
+  const [slug, version] = model.includes(":") ? model.split(":", 2) : [model, undefined];
+  const url = version
+    ? "https://api.replicate.com/v1/predictions"
+    : `https://api.replicate.com/v1/models/${slug}/predictions`;
+  const body = {
+    ...(version ? { version } : {}),
+    input: {
+      prompt,
+      aspect_ratio: aspect,
+      output_format: "png",
+      safety_tolerance: 2,
+    },
+  };
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${key}`,
+      Prefer: "wait",
+    },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`replicate (${res.status}): ${text.slice(0, 200)}`);
+  }
+  const json = (await res.json()) as {
+    output?: string | string[];
+    status?: string;
+    error?: string;
+  };
+  if (json.error) throw new Error(`replicate: ${json.error}`);
+  const out = Array.isArray(json.output) ? json.output[0] : json.output;
+  if (!out) throw new Error("replicate returned no image");
+  return out;
+}
+
 async function generateFalVideo(
   prompt: string,
   aspect: (typeof ASPECTS)[number],
@@ -514,6 +565,9 @@ export async function runSlideGeneration(data: SlideInput) {
     if (resolvedProvider === "fal-seedream") {
       return generateFalImage(composedPrompt, resolvedAspect, resolvedModel, negativePrompt, data.referenceImages);
     }
+    if (resolvedProvider === "replicate") {
+      return generateReplicateImage(composedPrompt, resolvedAspect, resolvedModel);
+    }
     return generateGeminiImage(composedPrompt, resolvedModel, data.referenceImages);
   }
 
@@ -525,6 +579,8 @@ export async function runSlideGeneration(data: SlideInput) {
     providerUsed = "fal"; modelUsed = resolvedVideoModel;
   } else if (resolvedProvider === "fal-seedream") {
     providerUsed = "fal"; modelUsed = resolvedModel;
+  } else if (resolvedProvider === "replicate") {
+    providerUsed = "replicate"; modelUsed = resolvedModel;
   } else {
     providerUsed = "lovable-gateway"; modelUsed = resolvedModel;
   }

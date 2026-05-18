@@ -10,7 +10,7 @@ export type StylePresetId =
 
 export type AspectRatio = "4:5" | "1:1" | "16:9" | "9:16" | "3:4";
 
-export type ProviderId = "fal-seedream" | "lovable-gemini";
+export type ProviderId = "fal-seedream" | "lovable-gemini" | "replicate";
 
 export type MediaType = "image" | "video";
 
