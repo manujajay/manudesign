@@ -213,7 +213,7 @@ Default behavior:
 - Never put text/words/logos in the image prompt itself
 
 Be concise and direct. Show, don't tell.`,
-          messages: convertToModelMessages(body.messages),
+          messages: await convertToModelMessages(body.messages),
           tools,
           stopWhen: stepCountIs(50),
         });
