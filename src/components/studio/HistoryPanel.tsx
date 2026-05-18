@@ -117,7 +117,7 @@ export function HistoryPanel({ scope = "all" }: { scope?: "all" | "mine" } = {})
           </div>
           {!loading && rows.length === 0 && (
             <div className="px-4 py-8 text-center text-sm text-white/40">
-              No generations yet.
+              {emptyMsg}
             </div>
           )}
           {rows.map((r) => {
