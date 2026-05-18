@@ -190,6 +190,15 @@ function Studio() {
   const [variantsLoading, setVariantsLoading] = useState(false);
   const [variantsError, setVariantsError] = useState<string | null>(null);
 
+  // advanced create-time settings
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [bestOf, setBestOf] = useState<number>(1);
+  const [referenceImagesText, setReferenceImagesText] = useState("");
+  const [bgImageUrl, setBgImageUrl] = useState("");
+  const [provider, setProvider] = useState<ProviderId>("fal-seedream");
+  const [model, setModel] = useState<string>(MODELS_BY_PROVIDER["fal-seedream"][0].id);
+  const [videoModel, setVideoModel] = useState<string>(VIDEO_MODELS[0].id);
+
   async function suggestVariants() {
     if (!prompt.trim()) return;
     setVariantsLoading(true);
