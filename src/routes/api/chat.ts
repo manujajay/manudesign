@@ -195,6 +195,33 @@ export const Route = createFileRoute("/api/chat")({
                 return { variants: [], error: "Malformed JSON" };
               }
             },
+
+          edit_image: tool({
+            description:
+              "AI-edit an existing image. Use for typo fixes ('change wekks to weeks'), object removal, retouching, lighting tweaks, style changes, or any 'fix this small thing' request on a prior result. Preserves composition. Pass the imageUrl from a previous generate_image / edit_image result.",
+            inputSchema: z.object({
+              imageUrl: z.string().url().describe("Image to edit (from a previous result or upload)"),
+              prompt: z
+                .string()
+                .min(2)
+                .max(2000)
+                .describe("Plain-language edit instruction, e.g. 'fix the spelling of weeks' or 'remove the person in the background'"),
+              provider: z
+                .enum(["lovable-gemini", "fal-seedream"]).optional()
+                .describe("lovable-gemini (Nano Banana 2, default, best for text/small edits) or fal-seedream (Seedream v4 edit, better for photoreal compositing)"),
+              extraImages: z
+                .array(z.string().url()).max(3).optional()
+                .describe("Optional extra reference images (style/identity)"),
+            }),
+            execute: async (args) => {
+              const out = await editImageWithAI(args);
+              return {
+                imageUrl: out.imageUrl,
+                provider: out.provider,
+                model: out.model,
+                ms: out.ms,
+              };
+            },
           }),
         };
 
