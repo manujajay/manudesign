@@ -81,20 +81,26 @@ const STYLE_OPTIONS: { id: StylePresetId; name: string; hint: string }[] = [
 
 const ASPECT_OPTIONS: AspectRatio[] = ["4:5", "1:1", "16:9", "9:16", "3:4"];
 
-const PROVIDER_OPTIONS: { id: ProviderId; name: string; hint: string }[] = [
-  { id: "fal-seedream", name: "fal · Seedream", hint: "Default" },
+const PROVIDER_OPTIONS: { id: ProviderId; name: string; hint?: string; recommended?: boolean }[] = [
+  { id: "fal-seedream", name: "fal · Seedream", hint: "Photoreal", recommended: true },
   { id: "lovable-gemini", name: "Lovable · Gemini", hint: "Nano Banana" },
 ];
 
-const MODELS_BY_PROVIDER: Record<ProviderId, { id: string; name: string }[]> = {
+const MODELS_BY_PROVIDER: Record<
+  ProviderId,
+  { id: string; name: string; hint?: string; recommended?: boolean }[]
+> = {
   "fal-seedream": [
-    { id: "fal-ai/bytedance/seedream/v4/text-to-image", name: "Seedream v4" },
-    { id: "fal-ai/flux-pro/v1.1-ultra", name: "Flux Pro 1.1 Ultra" },
+    { id: "fal-ai/bytedance/seedream/v4/text-to-image", name: "Seedream v4", hint: "Photoreal", recommended: true },
+    { id: "fal-ai/flux-pro/v1.1-ultra", name: "Flux Pro 1.1 Ultra", hint: "Ultra detail" },
+    { id: "fal-ai/flux/dev", name: "Flux Dev", hint: "Fast" },
+    { id: "fal-ai/recraft-v3", name: "Recraft v3", hint: "Design / vector" },
+    { id: "fal-ai/ideogram/v2", name: "Ideogram v2", hint: "Text in image" },
   ],
   "lovable-gemini": [
-    { id: "google/gemini-3.1-flash-image-preview", name: "Nano Banana 2" },
-    { id: "google/gemini-3-pro-image-preview", name: "Gemini 3 Pro" },
-    { id: "google/gemini-2.5-flash-image", name: "Nano Banana" },
+    { id: "google/gemini-3.1-flash-image-preview", name: "Nano Banana 2", hint: "Fast + best edits", recommended: true },
+    { id: "google/gemini-3-pro-image-preview", name: "Gemini 3 Pro", hint: "Highest quality" },
+    { id: "google/gemini-2.5-flash-image", name: "Nano Banana", hint: "Legacy" },
   ],
 };
 
@@ -1148,7 +1154,7 @@ function Pill({
   );
 }
 
-function PillRow<T extends { id: string; name: string; hint?: string }>({
+function PillRow<T extends { id: string; name: string; hint?: string; recommended?: boolean }>({
   items,
   activeId,
   onSelect,
@@ -1161,8 +1167,15 @@ function PillRow<T extends { id: string; name: string; hint?: string }>({
     <div className="flex flex-wrap gap-1.5">
       {items.map((it) => (
         <Pill key={it.id} active={activeId === it.id} onClick={() => onSelect(it.id)}>
-          {it.name}
-          {it.hint ? <span className="opacity-50 ml-1.5">{it.hint}</span> : null}
+          <span className="inline-flex items-center gap-1.5">
+            {it.name}
+            {it.hint ? <span className="opacity-50">{it.hint}</span> : null}
+            {it.recommended ? (
+              <span className="ml-0.5 rounded-full border border-emerald-400/40 bg-emerald-400/10 px-1.5 py-[1px] text-[9px] uppercase tracking-wider text-emerald-300">
+                Rec
+              </span>
+            ) : null}
+          </span>
         </Pill>
       ))}
     </div>
