@@ -83,11 +83,10 @@ export function HistoryPanel({ scope = "all" }: { scope?: "all" | "mine" } = {})
         <div className="mb-6 flex items-end justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-lg sm:text-xl font-semibold tracking-tight">
-              API requests & history
+              {title}
             </h2>
             <p className="mt-1 text-[11px] sm:text-xs text-white/50">
-              Every generation from this studio and from Mavey via the public API.
-              Auto-refreshes every 15s.
+              {subtitle}
             </p>
           </div>
           <button
