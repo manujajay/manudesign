@@ -702,6 +702,18 @@ function ResultCard({
               ↻ Regen
             </button>
             <button
+              onClick={() => setAiEditOpen((v) => !v)}
+              disabled={!spec.media || spec.kind === "video"}
+              className={`flex-1 text-[10px] uppercase tracking-[0.15em] px-2 py-1.5 rounded border transition-colors ${
+                aiEditOpen
+                  ? "border-[#c9b8ff] text-[#c9b8ff] bg-[#c9b8ff]/10"
+                  : "border-white/15 hover:border-[#c9b8ff] hover:text-[#c9b8ff]"
+              } disabled:opacity-40`}
+              title="Edit this image with AI — 'remove the logo', 'make it sunset', 'add neon sign'"
+            >
+              ✦ AI edit
+            </button>
+            <button
               onClick={onToggleEdit}
               className={`flex-1 text-[10px] uppercase tracking-[0.15em] px-2 py-1.5 rounded border transition-colors ${
                 expanded
@@ -719,6 +731,15 @@ function ResultCard({
               ✕
             </button>
           </div>
+          {aiEditOpen && spec.media && spec.kind !== "video" && (
+            <AiEditPanel
+              imageUrl={spec.media}
+              onApply={(newUrl) => {
+                onUpdate({ media: newUrl, generatedAt: Date.now() });
+                setAiEditOpen(false);
+              }}
+            />
+          )}
           {expanded && (
             <div className="pt-3 space-y-3">
               <SlideToolbar spec={spec} onRun={onRun} />
