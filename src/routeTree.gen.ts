@@ -32,6 +32,7 @@ import { Route as ApiPublicOpenapiDotjsonRouteImport } from './routes/api/public
 import { Route as ApiPublicJobsRouteImport } from './routes/api/public/jobs'
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
 import { Route as ApiPublicGenerateRouteImport } from './routes/api/public/generate'
+import { Route as ApiPublicEditRouteImport } from './routes/api/public/edit'
 import { Route as ApiPublicDocsRouteImport } from './routes/api/public/docs'
 import { Route as ApiPublicDiscoverRouteImport } from './routes/api/public/discover'
 import { Route as ApiPublicCarouselRouteImport } from './routes/api/public/carousel'
@@ -156,6 +157,11 @@ const ApiPublicGenerateRoute = ApiPublicGenerateRouteImport.update({
   path: '/api/public/generate',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicEditRoute = ApiPublicEditRouteImport.update({
+  id: '/api/public/edit',
+  path: '/api/public/edit',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicDocsRoute = ApiPublicDocsRouteImport.update({
   id: '/api/public/docs',
   path: '/api/public/docs',
@@ -215,6 +221,7 @@ export interface FileRoutesByFullPath {
   '/api/public/carousel': typeof ApiPublicCarouselRoute
   '/api/public/discover': typeof ApiPublicDiscoverRoute
   '/api/public/docs': typeof ApiPublicDocsRoute
+  '/api/public/edit': typeof ApiPublicEditRoute
   '/api/public/generate': typeof ApiPublicGenerateRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/jobs': typeof ApiPublicJobsRouteWithChildren
@@ -246,6 +253,7 @@ export interface FileRoutesByTo {
   '/api/public/carousel': typeof ApiPublicCarouselRoute
   '/api/public/discover': typeof ApiPublicDiscoverRoute
   '/api/public/docs': typeof ApiPublicDocsRoute
+  '/api/public/edit': typeof ApiPublicEditRoute
   '/api/public/generate': typeof ApiPublicGenerateRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/jobs': typeof ApiPublicJobsRouteWithChildren
@@ -280,6 +288,7 @@ export interface FileRoutesById {
   '/api/public/carousel': typeof ApiPublicCarouselRoute
   '/api/public/discover': typeof ApiPublicDiscoverRoute
   '/api/public/docs': typeof ApiPublicDocsRoute
+  '/api/public/edit': typeof ApiPublicEditRoute
   '/api/public/generate': typeof ApiPublicGenerateRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/jobs': typeof ApiPublicJobsRouteWithChildren
@@ -314,6 +323,7 @@ export interface FileRouteTypes {
     | '/api/public/carousel'
     | '/api/public/discover'
     | '/api/public/docs'
+    | '/api/public/edit'
     | '/api/public/generate'
     | '/api/public/health'
     | '/api/public/jobs'
@@ -345,6 +355,7 @@ export interface FileRouteTypes {
     | '/api/public/carousel'
     | '/api/public/discover'
     | '/api/public/docs'
+    | '/api/public/edit'
     | '/api/public/generate'
     | '/api/public/health'
     | '/api/public/jobs'
@@ -378,6 +389,7 @@ export interface FileRouteTypes {
     | '/api/public/carousel'
     | '/api/public/discover'
     | '/api/public/docs'
+    | '/api/public/edit'
     | '/api/public/generate'
     | '/api/public/health'
     | '/api/public/jobs'
@@ -407,6 +419,7 @@ export interface RootRouteChildren {
   ApiPublicCarouselRoute: typeof ApiPublicCarouselRoute
   ApiPublicDiscoverRoute: typeof ApiPublicDiscoverRoute
   ApiPublicDocsRoute: typeof ApiPublicDocsRoute
+  ApiPublicEditRoute: typeof ApiPublicEditRoute
   ApiPublicGenerateRoute: typeof ApiPublicGenerateRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
   ApiPublicJobsRoute: typeof ApiPublicJobsRouteWithChildren
@@ -585,6 +598,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicGenerateRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/edit': {
+      id: '/api/public/edit'
+      path: '/api/public/edit'
+      fullPath: '/api/public/edit'
+      preLoaderRoute: typeof ApiPublicEditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/docs': {
       id: '/api/public/docs'
       path: '/api/public/docs'
@@ -709,6 +729,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCarouselRoute: ApiPublicCarouselRoute,
   ApiPublicDiscoverRoute: ApiPublicDiscoverRoute,
   ApiPublicDocsRoute: ApiPublicDocsRoute,
+  ApiPublicEditRoute: ApiPublicEditRoute,
   ApiPublicGenerateRoute: ApiPublicGenerateRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,
   ApiPublicJobsRoute: ApiPublicJobsRouteWithChildren,

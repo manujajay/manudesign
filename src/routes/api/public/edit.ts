@@ -64,8 +64,8 @@ export const Route = createFileRoute("/api/public/edit")({
         try {
           const out = await editImageWithAI(parsed);
           await logGeneration({
-            source: "public-api",
-            endpoint: "/api/public/edit",
+            source: "mavey-api",
+            endpoint: "mavey-api-edit",
             input: parsed,
             status: "ok",
             statusCode: 200,
@@ -85,8 +85,8 @@ export const Route = createFileRoute("/api/public/edit")({
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err);
           await logGeneration({
-            source: "public-api",
-            endpoint: "/api/public/edit",
+            source: "mavey-api",
+            endpoint: "mavey-api-edit",
             input: parsed,
             status: "error",
             statusCode: 500,
