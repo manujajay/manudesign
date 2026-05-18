@@ -271,7 +271,10 @@ function CanvasPage() {
     if (selectedId === id) setSelectedId(null);
   }
 
-  async function exportPng() {
+  const [exportMenu, setExportMenu] = useState(false);
+
+  async function exportPng(mode: "composed" | "image-only" | "text-only") {
+    setExportMenu(false);
     const exportScale = 2;
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(w * exportScale);
@@ -280,45 +283,41 @@ function CanvasPage() {
     if (!ctx) return;
     ctx.scale(exportScale, exportScale);
 
-    if (state.bg) {
-      try {
-        const img = await loadImage(state.bg);
-        // cover fit
-        const ir = img.width / img.height;
-        const cr = w / h;
-        let dw = w;
-        let dh = h;
-        let dx = 0;
-        let dy = 0;
-        if (ir > cr) {
-          dh = h;
-          dw = h * ir;
-          dx = (w - dw) / 2;
-        } else {
-          dw = w;
-          dh = w / ir;
-          dy = (h - dh) / 2;
+    const drawBg = mode !== "text-only";
+    const drawText = mode !== "image-only";
+
+    if (drawBg) {
+      if (state.bg) {
+        try {
+          const img = await loadImage(state.bg);
+          const ir = img.width / img.height;
+          const cr = w / h;
+          let dw = w, dh = h, dx = 0, dy = 0;
+          if (ir > cr) { dh = h; dw = h * ir; dx = (w - dw) / 2; }
+          else { dw = w; dh = w / ir; dy = (h - dh) / 2; }
+          ctx.drawImage(img, dx, dy, dw, dh);
+        } catch {
+          ctx.fillStyle = "#0d0a1f";
+          ctx.fillRect(0, 0, w, h);
         }
-        ctx.drawImage(img, dx, dy, dw, dh);
-      } catch {
+      } else {
         ctx.fillStyle = "#0d0a1f";
         ctx.fillRect(0, 0, w, h);
       }
-    } else {
-      ctx.fillStyle = "#0d0a1f";
-      ctx.fillRect(0, 0, w, h);
+    }
+    // For text-only: leave canvas transparent (no bg fill).
+
+    if (drawText) {
+      for (const l of state.layers) drawLayer(ctx, l);
     }
 
-    for (const l of state.layers) {
-      drawLayer(ctx, l);
-    }
-
+    const suffix = mode === "image-only" ? "image" : mode === "text-only" ? "text" : "composed";
     canvas.toBlob((blob) => {
       if (!blob) return;
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `canvas-${Date.now()}.png`;
+      a.download = `canvas-${suffix}-${Date.now()}.png`;
       document.body.appendChild(a);
       a.click();
       a.remove();
