@@ -64,19 +64,13 @@ export const getThreadMessages = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => z.object({ threadId: z.string().uuid() }).parse(i))
   .handler(async ({ data, context }) => {
+    type StoredMsg = { id: string; role: string; parts: unknown };
     const { supabase } = context;
     const { data: t } = await supabase
       .from("chat_threads")
       .select("id")
       .eq("id", data.threadId)
       .maybeSingle();
-    if (!t) return { messages: [] as unknown[] };
-    const { data: rows, error } = await supabase
-      .from("chat_messages")
-      .select("ui_message,created_at")
-      .eq("thread_id", data.threadId)
-      .order("created_at", { ascending: true });
-    type StoredMsg = { id: string; role: string; parts: unknown };
     if (!t) return { messages: [] as StoredMsg[] };
     const { data: rows, error } = await supabase
       .from("chat_messages")
