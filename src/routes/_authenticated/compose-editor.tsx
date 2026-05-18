@@ -36,6 +36,11 @@ const THEME_FLIP: Record<ComposeTemplate, ComposeTemplate> = {
 
 export const Route = createFileRoute("/_authenticated/compose-editor")({
   component: ComposeEditorPage,
+  validateSearch: (s: Record<string, unknown>) => ({
+    bg: typeof s.bg === "string" ? s.bg : undefined,
+    aspect: typeof s.aspect === "string" ? (s.aspect as Aspect) : undefined,
+    template: typeof s.template === "string" ? (s.template as ComposeTemplate) : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Compose Editor — Inspect & tweak slide text" },
