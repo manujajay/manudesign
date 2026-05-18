@@ -63,21 +63,19 @@ export const renameThread = createServerFn({ method: "POST" })
 export const getThreadMessages = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => z.object({ threadId: z.string().uuid() }).parse(i))
-  .handler(async ({ data, context }): Promise<{ messages: UIMessage[] }> => {
+  .handler(async ({ data, context }) => {
     const { supabase } = context;
-    // Verify ownership (RLS will also block, but make it explicit)
     const { data: t } = await supabase
       .from("chat_threads")
       .select("id")
       .eq("id", data.threadId)
       .maybeSingle();
-    if (!t) return { messages: [] };
+    if (!t) return { messages: [] as unknown[] };
     const { data: rows, error } = await supabase
       .from("chat_messages")
       .select("ui_message,created_at")
       .eq("thread_id", data.threadId)
       .order("created_at", { ascending: true });
     if (error) throw new Error(error.message);
-    const messages = (rows ?? []).map((r) => r.ui_message as UIMessage);
-    return { messages };
+    return { messages: (rows ?? []).map((r) => r.ui_message) as unknown[] };
   });
