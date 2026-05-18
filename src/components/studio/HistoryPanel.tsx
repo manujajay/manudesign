@@ -312,6 +312,14 @@ function RowActions({ row }: { row: GenerationLogRow }) {
           ✎ Edit text
         </a>
       )}
+      {row.media_url && row.media_type === "image" && (
+        <a
+          href={`/canvas?bg=${encodeURIComponent(row.media_url)}&aspect=${encodeURIComponent(row.aspect ?? "4:5")}`}
+          className="text-[10px] uppercase tracking-[0.15em] px-2 py-1.5 rounded border border-[#a78bfa]/40 text-[#a78bfa] hover:bg-[#a78bfa]/10 transition-colors"
+        >
+          ✦ Canvas
+        </a>
+      )}
     </>
   );
 }
