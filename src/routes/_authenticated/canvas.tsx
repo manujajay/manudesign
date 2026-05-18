@@ -16,6 +16,7 @@ import {
   AlignLeft,
   AlignCenter,
   AlignRight,
+  ChevronDown,
 } from "lucide-react";
 
 const ASPECTS = ["4:5", "1:1", "16:9", "9:16", "3:4"] as const;
