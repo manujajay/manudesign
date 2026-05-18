@@ -2,6 +2,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import {
   listGenerationLogs,
+  listMyGenerationLogs,
   type GenerationLogRow,
 } from "@/lib/generation-history.functions";
 
@@ -41,8 +42,8 @@ function StatusDot({ status }: { status: GenerationLogRow["status"] }) {
   );
 }
 
-export function HistoryPanel() {
-  const list = useServerFn(listGenerationLogs);
+export function HistoryPanel({ scope = "all" }: { scope?: "all" | "mine" } = {}) {
+  const list = useServerFn(scope === "mine" ? listMyGenerationLogs : listGenerationLogs);
   const [rows, setRows] = useState<GenerationLogRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -65,7 +66,16 @@ export function HistoryPanel() {
     refresh();
     const t = setInterval(refresh, 15_000);
     return () => clearInterval(t);
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scope]);
+
+  const title = scope === "mine" ? "Your generations" : "API requests & history";
+  const subtitle =
+    scope === "mine"
+      ? "Every image and video you've generated. Tap any item for prompt, model and asset URL."
+      : "Every generation from this studio and from Mavey via the public API. Auto-refreshes every 15s.";
+  const emptyMsg =
+    scope === "mine" ? "No generations yet — create your first above." : "No generations yet.";
 
   return (
     <section className="border-t border-white/10 bg-[#0a0818]">
@@ -73,11 +83,10 @@ export function HistoryPanel() {
         <div className="mb-6 flex items-end justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-lg sm:text-xl font-semibold tracking-tight">
-              API requests & history
+              {title}
             </h2>
             <p className="mt-1 text-[11px] sm:text-xs text-white/50">
-              Every generation from this studio and from Mavey via the public API.
-              Auto-refreshes every 15s.
+              {subtitle}
             </p>
           </div>
           <button
@@ -108,7 +117,7 @@ export function HistoryPanel() {
           </div>
           {!loading && rows.length === 0 && (
             <div className="px-4 py-8 text-center text-sm text-white/40">
-              No generations yet.
+              {emptyMsg}
             </div>
           )}
           {rows.map((r) => {

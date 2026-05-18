@@ -127,8 +127,9 @@ function Page() {
   return (
     <div className="min-h-screen bg-[#0d0a1f] text-[#f1eef8]">
       <Studio />
+      <HistoryPanel scope="mine" />
       <Gallery />
-      {admin && <HistoryPanel />}
+      {admin && <HistoryPanel scope="all" />}
     </div>
   );
 }
