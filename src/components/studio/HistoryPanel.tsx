@@ -192,6 +192,9 @@ export function HistoryPanel() {
                           <Field k="Error" v={r.error} wrap />
                         </div>
                       )}
+                      <div className="col-span-2 pt-2 flex flex-wrap gap-1.5">
+                        <RowActions row={r} />
+                      </div>
                     </dl>
                   </div>
                 )}
