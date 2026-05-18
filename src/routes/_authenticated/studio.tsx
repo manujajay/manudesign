@@ -245,6 +245,9 @@ function Studio() {
           model: spec.model,
           mediaType: spec.mediaType,
           videoModel: spec.videoModel,
+          bestOf: spec.bestOf ?? 1,
+          referenceImages: spec.referenceImages?.filter((u) => u.trim()),
+          bgImageUrl: spec.bgImageUrl?.trim() || undefined,
         },
       });
       update(spec.id, {
