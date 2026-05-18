@@ -806,7 +806,7 @@ function AiEditPanel({
       const r = await edit({
         data: { imageUrl, prompt: editPrompt.trim(), provider: editProvider },
       });
-      const url = (r as { media?: string; url?: string }).media ?? (r as { url?: string }).url;
+      const url = (r as { imageUrl?: string }).imageUrl;
       if (!url) throw new Error("No image returned");
       onApply(url);
     } catch (e) {
