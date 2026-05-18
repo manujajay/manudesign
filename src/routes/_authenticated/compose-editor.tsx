@@ -70,11 +70,12 @@ const EMPTY_COPY: ComposeCopy = {
 
 function ComposeEditorPage() {
   const preview = useServerFn(previewCompose);
+  const search = Route.useSearch();
 
   const [jobId, setJobId] = useState("");
-  const [bgImageUrl, setBgImageUrl] = useState("");
-  const [aspect, setAspect] = useState<Aspect>("4:5");
-  const [template, setTemplate] = useState<ComposeTemplate>("hero_light");
+  const [bgImageUrl, setBgImageUrl] = useState(search.bg ?? "");
+  const [aspect, setAspect] = useState<Aspect>(search.aspect ?? "4:5");
+  const [template, setTemplate] = useState<ComposeTemplate>(search.template ?? "hero_light");
   const [copy, setCopy] = useState<ComposeCopy>(EMPTY_COPY);
   const [pngUrl, setPngUrl] = useState<string | null>(null);
   const [svg, setSvg] = useState<string | null>(null);
