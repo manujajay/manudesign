@@ -104,6 +104,13 @@ const MODELS_BY_PROVIDER: Record<
   ],
 };
 
+const VIDEO_MODELS: { id: string; name: string; hint?: string; recommended?: boolean }[] = [
+  { id: "fal-ai/kling-video/v2.5-turbo/pro/text-to-video", name: "Kling 2.5 Turbo Pro", hint: "Best motion", recommended: true },
+  { id: "fal-ai/bytedance/seedance/v1/pro/text-to-video", name: "Seedance v1 Pro", hint: "Cinematic" },
+  { id: "fal-ai/veo3/fast", name: "Veo 3 Fast", hint: "Google · fastest" },
+  { id: "fal-ai/minimax/hailuo-02/standard/text-to-video", name: "Hailuo 02", hint: "Stylized" },
+];
+
 const OVERLAY_POSITIONS: OverlayPosition[] = [
   "top-left",
   "top-center",
