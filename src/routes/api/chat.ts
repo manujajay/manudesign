@@ -4,6 +4,7 @@ import { convertToModelMessages, streamText, tool, stepCountIs, type UIMessage }
 import { z } from "zod";
 import { createLovableAiGatewayProvider } from "@/lib/ai-gateway";
 import { runSlideGeneration, SlideInputSchema, COMPOSE_TEMPLATES } from "@/lib/generate.core";
+import { editImageWithAI } from "@/lib/edit-image.server";
 import { ASPECT_DIM, composeFromImageUrl, ComposeSchema, ComposeCopySchema } from "@/lib/composers";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
@@ -195,6 +196,34 @@ export const Route = createFileRoute("/api/chat")({
               }
             },
           }),
+
+          edit_image: tool({
+            description:
+              "AI-edit an existing image. Use for typo fixes ('change wekks to weeks'), object removal, retouching, lighting tweaks, style changes, or any 'fix this small thing' request on a prior result. Preserves composition. Pass the imageUrl from a previous generate_image / edit_image result.",
+            inputSchema: z.object({
+              imageUrl: z.string().url().describe("Image to edit (from a previous result or upload)"),
+              prompt: z
+                .string()
+                .min(2)
+                .max(2000)
+                .describe("Plain-language edit instruction, e.g. 'fix the spelling of weeks' or 'remove the person in the background'"),
+              provider: z
+                .enum(["lovable-gemini", "fal-seedream"]).optional()
+                .describe("lovable-gemini (Nano Banana 2, default, best for text/small edits) or fal-seedream (Seedream v4 edit, better for photoreal compositing)"),
+              extraImages: z
+                .array(z.string().url()).max(3).optional()
+                .describe("Optional extra reference images (style/identity)"),
+            }),
+            execute: async (args) => {
+              const out = await editImageWithAI(args);
+              return {
+                imageUrl: out.imageUrl,
+                provider: out.provider,
+                model: out.model,
+                ms: out.ms,
+              };
+            },
+          }),
         };
 
         const result = streamText({
@@ -204,6 +233,7 @@ export const Route = createFileRoute("/api/chat")({
 Tools available:
 - generate_image — make a new branded asset (costs credits, use when committing)
 - recompose_text — change copy/template on a prior jobId (FREE, use liberally to iterate)
+- edit_image — AI-edit an image: fix typos in text, remove objects, retouch, restyle (USE THIS for "fix the spelling of X" or any "tweak this image" ask)
 - generate_prompt_variants — brainstorm prompt directions (cheap, use before generate_image when ambiguous)
 
 Default behavior:
