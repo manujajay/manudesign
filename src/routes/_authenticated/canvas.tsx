@@ -1,7 +1,7 @@
 // Canva-style canvas editor — multi-layer text on top of a background image
 // with drag/resize/rotate, font/color/stroke/shadow/opacity, undo/redo, export PNG.
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Plus,
   Trash2,
