@@ -1154,7 +1154,7 @@ function Pill({
   );
 }
 
-function PillRow<T extends { id: string; name: string; hint?: string }>({
+function PillRow<T extends { id: string; name: string; hint?: string; recommended?: boolean }>({
   items,
   activeId,
   onSelect,
@@ -1167,8 +1167,15 @@ function PillRow<T extends { id: string; name: string; hint?: string }>({
     <div className="flex flex-wrap gap-1.5">
       {items.map((it) => (
         <Pill key={it.id} active={activeId === it.id} onClick={() => onSelect(it.id)}>
-          {it.name}
-          {it.hint ? <span className="opacity-50 ml-1.5">{it.hint}</span> : null}
+          <span className="inline-flex items-center gap-1.5">
+            {it.name}
+            {it.hint ? <span className="opacity-50">{it.hint}</span> : null}
+            {it.recommended ? (
+              <span className="ml-0.5 rounded-full border border-emerald-400/40 bg-emerald-400/10 px-1.5 py-[1px] text-[9px] uppercase tracking-wider text-emerald-300">
+                Rec
+              </span>
+            ) : null}
+          </span>
         </Pill>
       ))}
     </div>
