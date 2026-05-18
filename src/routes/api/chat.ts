@@ -233,6 +233,7 @@ export const Route = createFileRoute("/api/chat")({
 Tools available:
 - generate_image — make a new branded asset (costs credits, use when committing)
 - recompose_text — change copy/template on a prior jobId (FREE, use liberally to iterate)
+- edit_image — AI-edit an image: fix typos in text, remove objects, retouch, restyle (USE THIS for "fix the spelling of X" or any "tweak this image" ask)
 - generate_prompt_variants — brainstorm prompt directions (cheap, use before generate_image when ambiguous)
 
 Default behavior:
