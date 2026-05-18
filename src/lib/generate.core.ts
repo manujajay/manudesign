@@ -68,6 +68,8 @@ export const SlideInputSchema = z.object({
   // (e.g. editorial-chromatic / warm-analog-film → fal Seedream v4).
   provider: z.enum(["fal-seedream", "lovable-gemini"]).optional(),
   model: z.string().min(1).max(160).optional(),
+  // Optional override of the text-to-video model (fal). Defaults to Kling v2.5 Turbo Pro.
+  videoModel: z.string().min(1).max(200).optional(),
   mediaType: z.enum(["image", "video"]).default("image"),
   overlay: OverlaySchema.optional(),
   compose: ComposeSchema.optional(),
