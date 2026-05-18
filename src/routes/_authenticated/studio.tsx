@@ -1320,6 +1320,12 @@ function AssetCard({ a, batch, styleId }: { a: Asset; batch: Batch; styleId: Mar
             ✎ Edit text
           </a>
           <a
+            href={`/canvas?bg=${encodeURIComponent(a.image)}&aspect=${encodeURIComponent(aspect)}`}
+            className="flex-1 min-w-[100px] text-center text-[10px] uppercase tracking-[0.15em] px-2 py-1.5 rounded border border-[#a78bfa]/40 text-[#a78bfa] hover:bg-[#a78bfa]/10 transition-colors"
+          >
+            ✦ Canvas
+          </a>
+          <a
             href={a.image}
             download
             className="text-[10px] px-2 py-1.5 rounded border border-white/15 hover:border-white/40 transition-colors"
