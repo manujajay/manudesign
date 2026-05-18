@@ -6,7 +6,18 @@ export const ALLOWED_EMAILS = [
   "owner@example.com",
 ];
 
+export const ADMIN_EMAILS = ["owner@example.com"];
+
+function norm(email?: string | null): string {
+  return (email ?? "").toLowerCase().trim();
+}
+
 export function isAllowed(email?: string | null): boolean {
-  if (!email) return false;
-  return ALLOWED_EMAILS.includes(email.toLowerCase().trim());
+  const e = norm(email);
+  return !!e && ALLOWED_EMAILS.includes(e);
+}
+
+export function isAdmin(email?: string | null): boolean {
+  const e = norm(email);
+  return !!e && ADMIN_EMAILS.includes(e);
 }
