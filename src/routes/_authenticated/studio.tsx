@@ -244,6 +244,7 @@ function Studio() {
           provider: spec.provider,
           model: spec.model,
           mediaType: spec.mediaType,
+          videoModel: spec.videoModel,
         },
       });
       update(spec.id, {
