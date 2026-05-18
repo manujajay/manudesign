@@ -192,6 +192,9 @@ export function HistoryPanel() {
                           <Field k="Error" v={r.error} wrap />
                         </div>
                       )}
+                      <div className="col-span-2 pt-2 flex flex-wrap gap-1.5">
+                        <RowActions row={r} />
+                      </div>
                     </dl>
                   </div>
                 )}
@@ -201,6 +204,68 @@ export function HistoryPanel() {
         </div>
       </div>
     </section>
+  );
+}
+
+function RowActions({ row }: { row: GenerationLogRow }) {
+  const [copied, setCopied] = useState(false);
+  const [used, setUsed] = useState(false);
+
+  async function copyPrompt() {
+    try {
+      await navigator.clipboard.writeText(row.prompt);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1400);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function useInStudio() {
+    const aspect = row.aspect ?? "4:5";
+    const styleId =
+      (row.marketing_style && row.marketing_style !== "none" ? row.marketing_style : null) ??
+      row.style_preset ??
+      "editorial-chromatic";
+    window.dispatchEvent(
+      new CustomEvent("studio:prefill", {
+        detail: { prompt: row.prompt, styleId, aspect },
+      }),
+    );
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    setUsed(true);
+    setTimeout(() => setUsed(false), 1400);
+  }
+
+  const editHref = row.media_url
+    ? `/compose-editor?bg=${encodeURIComponent(row.media_url)}&aspect=${encodeURIComponent(row.aspect ?? "4:5")}`
+    : null;
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={copyPrompt}
+        className={`text-[10px] uppercase tracking-[0.15em] px-2 py-1.5 rounded border transition-colors ${copied ? "border-emerald-400/60 text-emerald-300 bg-emerald-400/10" : "border-white/15 text-white/80 hover:border-white/40"}`}
+      >
+        {copied ? "✓ Copied" : "⧉ Copy prompt"}
+      </button>
+      <button
+        type="button"
+        onClick={useInStudio}
+        className={`text-[10px] uppercase tracking-[0.15em] px-2 py-1.5 rounded border transition-colors ${used ? "border-emerald-400/60 text-emerald-300 bg-emerald-400/10" : "border-[#ff5a3d]/40 text-[#ff5a3d] hover:bg-[#ff5a3d]/10"}`}
+      >
+        {used ? "✓ Filled" : "↑ Use in Studio"}
+      </button>
+      {editHref && row.media_type === "image" && (
+        <a
+          href={editHref}
+          className="text-[10px] uppercase tracking-[0.15em] px-2 py-1.5 rounded border border-[#c9b8ff]/40 text-[#c9b8ff] hover:bg-[#c9b8ff]/10 transition-colors"
+        >
+          ✎ Edit text
+        </a>
+      )}
+    </>
   );
 }
 

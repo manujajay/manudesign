@@ -1234,6 +1234,34 @@ function BatchSection({ b }: { b: Batch }) {
 function AssetCard({ a, batch, styleId }: { a: Asset; batch: Batch; styleId: MarketingStyleId }) {
   const aspect = deriveAspect(a.width, a.height);
   const copy = (a as Asset & { copy?: { eyebrow?: string; headline?: string; sub?: string } }).copy;
+  const [copied, setCopied] = useState(false);
+  const [filled, setFilled] = useState(false);
+
+  async function handleCopy() {
+    const text = a.prompt ?? "";
+    try {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
+      else {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1400);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function handleUse() {
+    dispatchPrefill({ prompt: a.prompt ?? "", styleId, aspect });
+    setFilled(true);
+    setTimeout(() => setFilled(false), 1400);
+  }
+
   return (
     <div className="rounded-lg overflow-hidden ring-1 ring-white/5 bg-black/30 flex flex-col">
       <a href={a.image} download className="block group relative">
@@ -1267,19 +1295,27 @@ function AssetCard({ a, batch, styleId }: { a: Asset; batch: Batch; styleId: Mar
           <div><span>Prov</span> <span className="font-mono normal-case tracking-normal text-white/65">{batch.provider}</span></div>
           <div className="truncate"><span>Model</span> <span className="font-mono normal-case tracking-normal text-white/65">{batch.model.split("/").pop()}</span></div>
         </div>
-        <div className="flex gap-1.5 pt-1">
+        <div className="flex flex-wrap gap-1.5 pt-1">
           <button
-            onClick={() => navigator.clipboard.writeText(a.prompt ?? "")}
-            className="flex-1 text-[10px] uppercase tracking-[0.15em] px-2 py-1.5 rounded border border-white/15 hover:border-white/40 transition-colors"
+            type="button"
+            onClick={handleCopy}
+            className={`flex-1 min-w-[100px] text-[10px] uppercase tracking-[0.15em] px-2 py-1.5 rounded border transition-colors ${copied ? "border-emerald-400/60 text-emerald-300 bg-emerald-400/10" : "border-white/15 hover:border-white/40"}`}
           >
-            ⧉ Copy prompt
+            {copied ? "✓ Copied" : "⧉ Copy prompt"}
           </button>
           <button
-            onClick={() => dispatchPrefill({ prompt: a.prompt ?? "", styleId, aspect })}
-            className="flex-1 text-[10px] uppercase tracking-[0.15em] px-2 py-1.5 rounded border border-[#ff5a3d]/40 text-[#ff5a3d] hover:bg-[#ff5a3d]/10 transition-colors"
+            type="button"
+            onClick={handleUse}
+            className={`flex-1 min-w-[100px] text-[10px] uppercase tracking-[0.15em] px-2 py-1.5 rounded border transition-colors ${filled ? "border-emerald-400/60 text-emerald-300 bg-emerald-400/10" : "border-[#ff5a3d]/40 text-[#ff5a3d] hover:bg-[#ff5a3d]/10"}`}
           >
-            ↑ Use in Studio
+            {filled ? "✓ Filled" : "↑ Use in Studio"}
           </button>
+          <a
+            href={`/compose-editor?bg=${encodeURIComponent(a.image)}&aspect=${encodeURIComponent(aspect)}`}
+            className="flex-1 min-w-[100px] text-center text-[10px] uppercase tracking-[0.15em] px-2 py-1.5 rounded border border-[#c9b8ff]/40 text-[#c9b8ff] hover:bg-[#c9b8ff]/10 transition-colors"
+          >
+            ✎ Edit text
+          </a>
           <a
             href={a.image}
             download

@@ -36,6 +36,11 @@ const THEME_FLIP: Record<ComposeTemplate, ComposeTemplate> = {
 
 export const Route = createFileRoute("/_authenticated/compose-editor")({
   component: ComposeEditorPage,
+  validateSearch: (s: Record<string, unknown>) => ({
+    bg: typeof s.bg === "string" ? s.bg : undefined,
+    aspect: typeof s.aspect === "string" ? (s.aspect as Aspect) : undefined,
+    template: typeof s.template === "string" ? (s.template as ComposeTemplate) : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Compose Editor — Inspect & tweak slide text" },
@@ -65,11 +70,12 @@ const EMPTY_COPY: ComposeCopy = {
 
 function ComposeEditorPage() {
   const preview = useServerFn(previewCompose);
+  const search = Route.useSearch();
 
   const [jobId, setJobId] = useState("");
-  const [bgImageUrl, setBgImageUrl] = useState("");
-  const [aspect, setAspect] = useState<Aspect>("4:5");
-  const [template, setTemplate] = useState<ComposeTemplate>("hero_light");
+  const [bgImageUrl, setBgImageUrl] = useState(search.bg ?? "");
+  const [aspect, setAspect] = useState<Aspect>(search.aspect ?? "4:5");
+  const [template, setTemplate] = useState<ComposeTemplate>(search.template ?? "hero_light");
   const [copy, setCopy] = useState<ComposeCopy>(EMPTY_COPY);
   const [pngUrl, setPngUrl] = useState<string | null>(null);
   const [svg, setSvg] = useState<string | null>(null);
