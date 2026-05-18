@@ -14,8 +14,11 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as DocsRouteImport } from './routes/docs'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as AuthenticatedStudioRouteImport } from './routes/_authenticated/studio'
 import { Route as AuthenticatedComposeEditorRouteImport } from './routes/_authenticated/compose-editor'
+import { Route as AuthenticatedChatRouteImport } from './routes/_authenticated/chat'
+import { Route as AuthenticatedChatIndexRouteImport } from './routes/_authenticated/chat.index'
 import { Route as ApiPublicVariantsRouteImport } from './routes/api/public/variants'
 import { Route as ApiPublicUploadRouteImport } from './routes/api/public/upload'
 import { Route as ApiPublicTemplatesRouteImport } from './routes/api/public/templates'
@@ -32,6 +35,7 @@ import { Route as ApiPublicDocsRouteImport } from './routes/api/public/docs'
 import { Route as ApiPublicDiscoverRouteImport } from './routes/api/public/discover'
 import { Route as ApiPublicCarouselRouteImport } from './routes/api/public/carousel'
 import { Route as ApiPublicArchiveRouteImport } from './routes/api/public/archive'
+import { Route as AuthenticatedChatThreadIdRouteImport } from './routes/_authenticated/chat.$threadId'
 import { Route as ApiPublicWorkflowsCarouselFromArchiveRouteImport } from './routes/api/public/workflows.carousel-from-archive'
 import { Route as ApiPublicTemplatesHistoryRouteImport } from './routes/api/public/templates.history'
 import { Route as ApiPublicJobsIdRouteImport } from './routes/api/public/jobs.$id'
@@ -60,6 +64,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiChatRoute = ApiChatRouteImport.update({
+  id: '/api/chat',
+  path: '/api/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedStudioRoute = AuthenticatedStudioRouteImport.update({
   id: '/studio',
   path: '/studio',
@@ -71,6 +80,16 @@ const AuthenticatedComposeEditorRoute =
     path: '/compose-editor',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedChatRoute = AuthenticatedChatRouteImport.update({
+  id: '/chat',
+  path: '/chat',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedChatIndexRoute = AuthenticatedChatIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthenticatedChatRoute,
+} as any)
 const ApiPublicVariantsRoute = ApiPublicVariantsRouteImport.update({
   id: '/api/public/variants',
   path: '/api/public/variants',
@@ -151,6 +170,12 @@ const ApiPublicArchiveRoute = ApiPublicArchiveRouteImport.update({
   path: '/api/public/archive',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedChatThreadIdRoute =
+  AuthenticatedChatThreadIdRouteImport.update({
+    id: '/$threadId',
+    path: '/$threadId',
+    getParentRoute: () => AuthenticatedChatRoute,
+  } as any)
 const ApiPublicWorkflowsCarouselFromArchiveRoute =
   ApiPublicWorkflowsCarouselFromArchiveRouteImport.update({
     id: '/api/public/workflows/carousel-from-archive',
@@ -174,8 +199,11 @@ export interface FileRoutesByFullPath {
   '/docs': typeof DocsRoute
   '/login': typeof LoginRoute
   '/templates-history': typeof TemplatesHistoryRoute
+  '/chat': typeof AuthenticatedChatRouteWithChildren
   '/compose-editor': typeof AuthenticatedComposeEditorRoute
   '/studio': typeof AuthenticatedStudioRoute
+  '/api/chat': typeof ApiChatRoute
+  '/chat/$threadId': typeof AuthenticatedChatThreadIdRoute
   '/api/public/archive': typeof ApiPublicArchiveRoute
   '/api/public/carousel': typeof ApiPublicCarouselRoute
   '/api/public/discover': typeof ApiPublicDiscoverRoute
@@ -192,6 +220,7 @@ export interface FileRoutesByFullPath {
   '/api/public/templates': typeof ApiPublicTemplatesRouteWithChildren
   '/api/public/upload': typeof ApiPublicUploadRoute
   '/api/public/variants': typeof ApiPublicVariantsRoute
+  '/chat/': typeof AuthenticatedChatIndexRoute
   '/api/public/jobs/$id': typeof ApiPublicJobsIdRoute
   '/api/public/templates/history': typeof ApiPublicTemplatesHistoryRoute
   '/api/public/workflows/carousel-from-archive': typeof ApiPublicWorkflowsCarouselFromArchiveRoute
@@ -203,6 +232,8 @@ export interface FileRoutesByTo {
   '/templates-history': typeof TemplatesHistoryRoute
   '/compose-editor': typeof AuthenticatedComposeEditorRoute
   '/studio': typeof AuthenticatedStudioRoute
+  '/api/chat': typeof ApiChatRoute
+  '/chat/$threadId': typeof AuthenticatedChatThreadIdRoute
   '/api/public/archive': typeof ApiPublicArchiveRoute
   '/api/public/carousel': typeof ApiPublicCarouselRoute
   '/api/public/discover': typeof ApiPublicDiscoverRoute
@@ -219,6 +250,7 @@ export interface FileRoutesByTo {
   '/api/public/templates': typeof ApiPublicTemplatesRouteWithChildren
   '/api/public/upload': typeof ApiPublicUploadRoute
   '/api/public/variants': typeof ApiPublicVariantsRoute
+  '/chat': typeof AuthenticatedChatIndexRoute
   '/api/public/jobs/$id': typeof ApiPublicJobsIdRoute
   '/api/public/templates/history': typeof ApiPublicTemplatesHistoryRoute
   '/api/public/workflows/carousel-from-archive': typeof ApiPublicWorkflowsCarouselFromArchiveRoute
@@ -230,8 +262,11 @@ export interface FileRoutesById {
   '/docs': typeof DocsRoute
   '/login': typeof LoginRoute
   '/templates-history': typeof TemplatesHistoryRoute
+  '/_authenticated/chat': typeof AuthenticatedChatRouteWithChildren
   '/_authenticated/compose-editor': typeof AuthenticatedComposeEditorRoute
   '/_authenticated/studio': typeof AuthenticatedStudioRoute
+  '/api/chat': typeof ApiChatRoute
+  '/_authenticated/chat/$threadId': typeof AuthenticatedChatThreadIdRoute
   '/api/public/archive': typeof ApiPublicArchiveRoute
   '/api/public/carousel': typeof ApiPublicCarouselRoute
   '/api/public/discover': typeof ApiPublicDiscoverRoute
@@ -248,6 +283,7 @@ export interface FileRoutesById {
   '/api/public/templates': typeof ApiPublicTemplatesRouteWithChildren
   '/api/public/upload': typeof ApiPublicUploadRoute
   '/api/public/variants': typeof ApiPublicVariantsRoute
+  '/_authenticated/chat/': typeof AuthenticatedChatIndexRoute
   '/api/public/jobs/$id': typeof ApiPublicJobsIdRoute
   '/api/public/templates/history': typeof ApiPublicTemplatesHistoryRoute
   '/api/public/workflows/carousel-from-archive': typeof ApiPublicWorkflowsCarouselFromArchiveRoute
@@ -259,8 +295,11 @@ export interface FileRouteTypes {
     | '/docs'
     | '/login'
     | '/templates-history'
+    | '/chat'
     | '/compose-editor'
     | '/studio'
+    | '/api/chat'
+    | '/chat/$threadId'
     | '/api/public/archive'
     | '/api/public/carousel'
     | '/api/public/discover'
@@ -277,6 +316,7 @@ export interface FileRouteTypes {
     | '/api/public/templates'
     | '/api/public/upload'
     | '/api/public/variants'
+    | '/chat/'
     | '/api/public/jobs/$id'
     | '/api/public/templates/history'
     | '/api/public/workflows/carousel-from-archive'
@@ -288,6 +328,8 @@ export interface FileRouteTypes {
     | '/templates-history'
     | '/compose-editor'
     | '/studio'
+    | '/api/chat'
+    | '/chat/$threadId'
     | '/api/public/archive'
     | '/api/public/carousel'
     | '/api/public/discover'
@@ -304,6 +346,7 @@ export interface FileRouteTypes {
     | '/api/public/templates'
     | '/api/public/upload'
     | '/api/public/variants'
+    | '/chat'
     | '/api/public/jobs/$id'
     | '/api/public/templates/history'
     | '/api/public/workflows/carousel-from-archive'
@@ -314,8 +357,11 @@ export interface FileRouteTypes {
     | '/docs'
     | '/login'
     | '/templates-history'
+    | '/_authenticated/chat'
     | '/_authenticated/compose-editor'
     | '/_authenticated/studio'
+    | '/api/chat'
+    | '/_authenticated/chat/$threadId'
     | '/api/public/archive'
     | '/api/public/carousel'
     | '/api/public/discover'
@@ -332,6 +378,7 @@ export interface FileRouteTypes {
     | '/api/public/templates'
     | '/api/public/upload'
     | '/api/public/variants'
+    | '/_authenticated/chat/'
     | '/api/public/jobs/$id'
     | '/api/public/templates/history'
     | '/api/public/workflows/carousel-from-archive'
@@ -343,6 +390,7 @@ export interface RootRouteChildren {
   DocsRoute: typeof DocsRoute
   LoginRoute: typeof LoginRoute
   TemplatesHistoryRoute: typeof TemplatesHistoryRoute
+  ApiChatRoute: typeof ApiChatRoute
   ApiPublicArchiveRoute: typeof ApiPublicArchiveRoute
   ApiPublicCarouselRoute: typeof ApiPublicCarouselRoute
   ApiPublicDiscoverRoute: typeof ApiPublicDiscoverRoute
@@ -399,6 +447,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/chat': {
+      id: '/api/chat'
+      path: '/api/chat'
+      fullPath: '/api/chat'
+      preLoaderRoute: typeof ApiChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/studio': {
       id: '/_authenticated/studio'
       path: '/studio'
@@ -412,6 +467,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/compose-editor'
       preLoaderRoute: typeof AuthenticatedComposeEditorRouteImport
       parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/chat': {
+      id: '/_authenticated/chat'
+      path: '/chat'
+      fullPath: '/chat'
+      preLoaderRoute: typeof AuthenticatedChatRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/chat/': {
+      id: '/_authenticated/chat/'
+      path: '/'
+      fullPath: '/chat/'
+      preLoaderRoute: typeof AuthenticatedChatIndexRouteImport
+      parentRoute: typeof AuthenticatedChatRoute
     }
     '/api/public/variants': {
       id: '/api/public/variants'
@@ -525,6 +594,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicArchiveRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/chat/$threadId': {
+      id: '/_authenticated/chat/$threadId'
+      path: '/$threadId'
+      fullPath: '/chat/$threadId'
+      preLoaderRoute: typeof AuthenticatedChatThreadIdRouteImport
+      parentRoute: typeof AuthenticatedChatRoute
+    }
     '/api/public/workflows/carousel-from-archive': {
       id: '/api/public/workflows/carousel-from-archive'
       path: '/api/public/workflows/carousel-from-archive'
@@ -549,12 +625,27 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedChatRouteChildren {
+  AuthenticatedChatThreadIdRoute: typeof AuthenticatedChatThreadIdRoute
+  AuthenticatedChatIndexRoute: typeof AuthenticatedChatIndexRoute
+}
+
+const AuthenticatedChatRouteChildren: AuthenticatedChatRouteChildren = {
+  AuthenticatedChatThreadIdRoute: AuthenticatedChatThreadIdRoute,
+  AuthenticatedChatIndexRoute: AuthenticatedChatIndexRoute,
+}
+
+const AuthenticatedChatRouteWithChildren =
+  AuthenticatedChatRoute._addFileChildren(AuthenticatedChatRouteChildren)
+
 interface AuthenticatedRouteChildren {
+  AuthenticatedChatRoute: typeof AuthenticatedChatRouteWithChildren
   AuthenticatedComposeEditorRoute: typeof AuthenticatedComposeEditorRoute
   AuthenticatedStudioRoute: typeof AuthenticatedStudioRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedChatRoute: AuthenticatedChatRouteWithChildren,
   AuthenticatedComposeEditorRoute: AuthenticatedComposeEditorRoute,
   AuthenticatedStudioRoute: AuthenticatedStudioRoute,
 }
@@ -592,6 +683,7 @@ const rootRouteChildren: RootRouteChildren = {
   DocsRoute: DocsRoute,
   LoginRoute: LoginRoute,
   TemplatesHistoryRoute: TemplatesHistoryRoute,
+  ApiChatRoute: ApiChatRoute,
   ApiPublicArchiveRoute: ApiPublicArchiveRoute,
   ApiPublicCarouselRoute: ApiPublicCarouselRoute,
   ApiPublicDiscoverRoute: ApiPublicDiscoverRoute,
