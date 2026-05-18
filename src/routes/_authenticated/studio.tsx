@@ -485,10 +485,110 @@ function Studio() {
             </div>
           </div>
 
+          {/* Advanced (collapsed by default — keeps the form clean) */}
+          <div className="rounded-lg border border-white/5 bg-black/20">
+            <button
+              onClick={() => setShowAdvanced((v) => !v)}
+              className="w-full flex items-center justify-between px-3 py-2 text-[10px] uppercase tracking-[0.2em] text-white/50 hover:text-white"
+            >
+              <span>⚙ Advanced — quality, references, model</span>
+              <span>{showAdvanced ? "−" : "+"}</span>
+            </button>
+            {showAdvanced && (
+              <div className="px-3 pb-3 space-y-3 border-t border-white/5 pt-3">
+                {/* Quality / bestOf */}
+                <div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] uppercase tracking-[0.18em] text-white/50">Quality</span>
+                    <HelpTip text="Generate N candidates in parallel and auto-pick the sharpest, most on-prompt one. Higher = better but slower + more cost." />
+                  </div>
+                  <div className="mt-1.5 flex gap-1.5">
+                    {[1, 2, 3, 4].map((n) => (
+                      <Pill key={n} active={bestOf === n} onClick={() => setBestOf(n)}>
+                        {n === 1 ? "Fast (×1)" : `Best of ${n}`}
+                      </Pill>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Model / provider */}
+                {mode === "video" ? (
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] uppercase tracking-[0.18em] text-white/50">Video model</span>
+                      <HelpTip text="Which text-to-video model. Kling 2.5 = best motion. Seedance / Veo / Hailuo are alternative looks." />
+                    </div>
+                    <div className="mt-1.5">
+                      <PillRow items={VIDEO_MODELS} activeId={videoModel} onSelect={setVideoModel} />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] uppercase tracking-[0.18em] text-white/50">Provider</span>
+                        <HelpTip text="fal · Seedream = photoreal. Lovable · Gemini = Nano Banana, best for in-image text + edits." />
+                      </div>
+                      <div className="mt-1.5">
+                        <PillRow
+                          items={PROVIDER_OPTIONS}
+                          activeId={provider}
+                          onSelect={(id) => {
+                            const p = id as ProviderId;
+                            setProvider(p);
+                            setModel(MODELS_BY_PROVIDER[p][0].id);
+                          }}
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] uppercase tracking-[0.18em] text-white/50">Model</span>
+                        <HelpTip text="Specific model within the provider. Defaults marked 'Rec' are tuned for this app." />
+                      </div>
+                      <div className="mt-1.5">
+                        <PillRow items={MODELS_BY_PROVIDER[provider]} activeId={model} onSelect={setModel} />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Reference images */}
+                <div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] uppercase tracking-[0.18em] text-white/50">Reference images</span>
+                    <HelpTip text="Paste image URLs (one per line) — the model uses them as style/subject reference. Up to 6. Drop a previous generation URL here to keep the look." />
+                  </div>
+                  <textarea
+                    value={referenceImagesText}
+                    onChange={(e) => setReferenceImagesText(e.target.value)}
+                    rows={2}
+                    placeholder="https://… (one URL per line)"
+                    className="mt-1.5 w-full bg-black/30 border border-white/10 rounded-md px-3 py-2 text-xs font-mono text-white/85 focus:outline-none focus:border-[#c9b8ff] resize-none"
+                  />
+                </div>
+
+                {/* Background passthrough */}
+                <div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] uppercase tracking-[0.18em] text-white/50">Background image (text-only)</span>
+                    <HelpTip text="Skip AI generation entirely. Renders your text overlay on top of this image. Cheapest, fastest path for re-captioning existing photos." />
+                  </div>
+                  <input
+                    value={bgImageUrl}
+                    onChange={(e) => setBgImageUrl(e.target.value)}
+                    placeholder="https://… (optional — overrides AI generation)"
+                    className="mt-1.5 w-full bg-black/30 border border-white/10 rounded-md px-3 py-2 text-xs font-mono text-white/85 focus:outline-none focus:border-[#c9b8ff]"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* Generate */}
           <button
             onClick={handleGenerate}
-            disabled={!prompt.trim() || anyLoading}
+            disabled={(!prompt.trim() && !bgImageUrl.trim()) || anyLoading}
             className="w-full py-4 rounded-xl bg-[#ff5a3d] text-[#0d0a1f] text-base font-semibold hover:bg-[#ff7a5d] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           >
             {anyLoading
@@ -497,6 +597,10 @@ function Studio() {
               ? "✦ Generate 3-slide carousel"
               : mode === "video"
               ? "✦ Generate 5s video"
+              : bgImageUrl.trim()
+              ? "✦ Render text on image"
+              : bestOf > 1
+              ? `✦ Generate image · best of ${bestOf}`
               : "✦ Generate image"}
           </button>
         </div>
