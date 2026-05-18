@@ -4,6 +4,7 @@ import { convertToModelMessages, streamText, tool, stepCountIs, type UIMessage }
 import { z } from "zod";
 import { createLovableAiGatewayProvider } from "@/lib/ai-gateway";
 import { runSlideGeneration, SlideInputSchema, COMPOSE_TEMPLATES } from "@/lib/generate.core";
+import { editImageWithAI } from "@/lib/edit-image.server";
 import { ASPECT_DIM, composeFromImageUrl, ComposeSchema, ComposeCopySchema } from "@/lib/composers";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
