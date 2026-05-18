@@ -665,6 +665,7 @@ function ResultCard({
   onRemove: () => void;
 }) {
   const style = MARKETING_STYLES.find((m) => m.id === spec.marketingStyle);
+  const [aiEditOpen, setAiEditOpen] = useState(false);
   return (
     <div
       className={`rounded-xl border bg-black/30 overflow-hidden transition-colors ${
