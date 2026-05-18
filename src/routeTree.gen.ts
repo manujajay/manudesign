@@ -35,6 +35,7 @@ import { Route as ApiPublicDocsRouteImport } from './routes/api/public/docs'
 import { Route as ApiPublicDiscoverRouteImport } from './routes/api/public/discover'
 import { Route as ApiPublicCarouselRouteImport } from './routes/api/public/carousel'
 import { Route as ApiPublicArchiveRouteImport } from './routes/api/public/archive'
+import { Route as AuthenticatedChatThreadIdRouteImport } from './routes/_authenticated/chat.$threadId'
 import { Route as ApiPublicWorkflowsCarouselFromArchiveRouteImport } from './routes/api/public/workflows.carousel-from-archive'
 import { Route as ApiPublicTemplatesHistoryRouteImport } from './routes/api/public/templates.history'
 import { Route as ApiPublicJobsIdRouteImport } from './routes/api/public/jobs.$id'
@@ -169,6 +170,12 @@ const ApiPublicArchiveRoute = ApiPublicArchiveRouteImport.update({
   path: '/api/public/archive',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedChatThreadIdRoute =
+  AuthenticatedChatThreadIdRouteImport.update({
+    id: '/$threadId',
+    path: '/$threadId',
+    getParentRoute: () => AuthenticatedChatRoute,
+  } as any)
 const ApiPublicWorkflowsCarouselFromArchiveRoute =
   ApiPublicWorkflowsCarouselFromArchiveRouteImport.update({
     id: '/api/public/workflows/carousel-from-archive',
@@ -196,6 +203,7 @@ export interface FileRoutesByFullPath {
   '/compose-editor': typeof AuthenticatedComposeEditorRoute
   '/studio': typeof AuthenticatedStudioRoute
   '/api/chat': typeof ApiChatRoute
+  '/chat/$threadId': typeof AuthenticatedChatThreadIdRoute
   '/api/public/archive': typeof ApiPublicArchiveRoute
   '/api/public/carousel': typeof ApiPublicCarouselRoute
   '/api/public/discover': typeof ApiPublicDiscoverRoute
@@ -225,6 +233,7 @@ export interface FileRoutesByTo {
   '/compose-editor': typeof AuthenticatedComposeEditorRoute
   '/studio': typeof AuthenticatedStudioRoute
   '/api/chat': typeof ApiChatRoute
+  '/chat/$threadId': typeof AuthenticatedChatThreadIdRoute
   '/api/public/archive': typeof ApiPublicArchiveRoute
   '/api/public/carousel': typeof ApiPublicCarouselRoute
   '/api/public/discover': typeof ApiPublicDiscoverRoute
@@ -257,6 +266,7 @@ export interface FileRoutesById {
   '/_authenticated/compose-editor': typeof AuthenticatedComposeEditorRoute
   '/_authenticated/studio': typeof AuthenticatedStudioRoute
   '/api/chat': typeof ApiChatRoute
+  '/_authenticated/chat/$threadId': typeof AuthenticatedChatThreadIdRoute
   '/api/public/archive': typeof ApiPublicArchiveRoute
   '/api/public/carousel': typeof ApiPublicCarouselRoute
   '/api/public/discover': typeof ApiPublicDiscoverRoute
@@ -289,6 +299,7 @@ export interface FileRouteTypes {
     | '/compose-editor'
     | '/studio'
     | '/api/chat'
+    | '/chat/$threadId'
     | '/api/public/archive'
     | '/api/public/carousel'
     | '/api/public/discover'
@@ -318,6 +329,7 @@ export interface FileRouteTypes {
     | '/compose-editor'
     | '/studio'
     | '/api/chat'
+    | '/chat/$threadId'
     | '/api/public/archive'
     | '/api/public/carousel'
     | '/api/public/discover'
@@ -349,6 +361,7 @@ export interface FileRouteTypes {
     | '/_authenticated/compose-editor'
     | '/_authenticated/studio'
     | '/api/chat'
+    | '/_authenticated/chat/$threadId'
     | '/api/public/archive'
     | '/api/public/carousel'
     | '/api/public/discover'
@@ -581,6 +594,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicArchiveRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/chat/$threadId': {
+      id: '/_authenticated/chat/$threadId'
+      path: '/$threadId'
+      fullPath: '/chat/$threadId'
+      preLoaderRoute: typeof AuthenticatedChatThreadIdRouteImport
+      parentRoute: typeof AuthenticatedChatRoute
+    }
     '/api/public/workflows/carousel-from-archive': {
       id: '/api/public/workflows/carousel-from-archive'
       path: '/api/public/workflows/carousel-from-archive'
@@ -606,10 +626,12 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedChatRouteChildren {
+  AuthenticatedChatThreadIdRoute: typeof AuthenticatedChatThreadIdRoute
   AuthenticatedChatIndexRoute: typeof AuthenticatedChatIndexRoute
 }
 
 const AuthenticatedChatRouteChildren: AuthenticatedChatRouteChildren = {
+  AuthenticatedChatThreadIdRoute: AuthenticatedChatThreadIdRoute,
   AuthenticatedChatIndexRoute: AuthenticatedChatIndexRoute,
 }
 
