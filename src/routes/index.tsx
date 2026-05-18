@@ -52,12 +52,17 @@ function Landing() {
         <div className="font-semibold tracking-tight">Manu Design</div>
         <nav className="flex items-center gap-3 text-sm">
           {signedIn ? (
-            <Link
-              to="/studio"
-              className="rounded-md bg-primary px-3 py-1.5 text-primary-foreground hover:bg-primary/90"
-            >
-              Open Studio
-            </Link>
+            <>
+              <Link to="/chat" className="rounded-md border border-input px-3 py-1.5 hover:bg-accent">
+                Chat
+              </Link>
+              <Link
+                to="/studio"
+                className="rounded-md bg-primary px-3 py-1.5 text-primary-foreground hover:bg-primary/90"
+              >
+                Open Studio
+              </Link>
+            </>
           ) : (
             <Link
               to="/login"
