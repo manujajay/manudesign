@@ -118,14 +118,13 @@ export const Route = createFileRoute("/api/chat")({
               // If template not provided, inject copy via autoCompose by overriding compose minimally
               const finalInput = args.template
                 ? input
-                : { ...input, compose: { template: "hero-serif-accent", copy: { headline: args.headline, sub: args.sub, accent: args.accent } } as never };
+                : { ...input, compose: { template: "hero_light", copy: { headline: args.headline, sub: args.sub, accent: args.accent } } as never };
               const result = await runSlideGeneration(finalInput);
               return {
-                jobId: result.jobId,
                 imageUrl: result.media,
                 composedPng: result.composed?.pngDataUrl ?? null,
                 aspect: args.aspect,
-                template: result.compose?.template ?? null,
+                template: result.composed?.template ?? null,
                 ms: result.timing.totalMs,
               };
             },
@@ -133,49 +132,28 @@ export const Route = createFileRoute("/api/chat")({
 
           recompose_text: tool({
             description:
-              "Re-render text/copy on a previously generated image WITHOUT spending AI credits. Use to tweak headline/sub/accent or try a different template on an existing jobId.",
+              "Re-render text/copy on a previously generated image WITHOUT spending AI credits. Pass the imageUrl from a previous generate_image result and any of headline/sub/accent/template to override.",
             inputSchema: z.object({
-              jobId: z.string().uuid().describe("jobId from a previous generate_image call"),
-              headline: z.string().max(120).optional(),
+              imageUrl: z.string().url().describe("imageUrl from a previous generate_image call"),
+              aspect: z.enum(["4:5", "1:1", "16:9", "9:16", "3:4"]).default("4:5"),
+              headline: z.string().max(120),
               sub: z.string().max(200).optional(),
               accent: z.string().max(80).optional(),
-              template: z.enum(COMPOSE_TEMPLATES).optional(),
+              template: z.enum(COMPOSE_TEMPLATES).default("hero_light"),
             }),
             execute: async (args) => {
-              // Reuse via runSlideGeneration with bgImageUrl pulled from job
-              const { data: jobRow } = await supabase
-                .from("generation_jobs")
-                .select("result,input")
-                .eq("id", args.jobId)
-                .maybeSingle();
-              if (!jobRow?.result) return { error: "Job not found" };
-              const prev = jobRow.result as {
-                media?: string;
-                compose?: { template?: string; copy?: Record<string, string> };
-                aspect?: string;
-              };
-              if (!prev.media) return { error: "Job has no image" };
-              const aspect = (prev.aspect ?? "4:5") as "4:5" | "1:1" | "16:9" | "9:16" | "3:4";
-              const dims = ASPECT_DIM[aspect];
               const compose = ComposeSchema.parse({
-                template: args.template ?? prev.compose?.template ?? "hero-serif-accent",
+                template: args.template,
                 copy: ComposeCopySchema.parse({
-                  ...prev.compose?.copy,
-                  ...(args.headline ? { headline: args.headline } : {}),
-                  ...(args.sub !== undefined ? { sub: args.sub } : {}),
-                  ...(args.accent !== undefined ? { accent: args.accent } : {}),
+                  headline: args.headline,
+                  sub: args.sub,
+                  accent: args.accent,
                 }),
               });
-              const out = await composeFromImageUrl({
-                bgImageUrl: prev.media,
-                width: dims.w,
-                height: dims.h,
-                compose,
-                renderPng: true,
-              });
+              const out = await composeFromImageUrl(args.imageUrl, compose, args.aspect);
               return {
-                imageUrl: prev.media,
-                composedPng: out.pngDataUrl ?? null,
+                imageUrl: args.imageUrl,
+                composedPng: out.dataUrl,
                 template: compose.template,
                 reused: true,
               };
