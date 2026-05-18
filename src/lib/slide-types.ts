@@ -100,6 +100,7 @@ export type SlideSpec = {
   provider: ProviderId;
   model: string;
   mediaType: MediaType;
+  videoModel?: string;
   overlay: Overlay;
   // runtime
   status: "idle" | "loading" | "done" | "error";
@@ -109,6 +110,8 @@ export type SlideSpec = {
   error?: string;
   generatedAt?: number;
 };
+
+export const DEFAULT_VIDEO_MODEL = "fal-ai/kling-video/v2.5-turbo/pro/text-to-video";
 
 export function newSlideSpec(partial?: Partial<SlideSpec>): SlideSpec {
   return {
@@ -121,6 +124,7 @@ export function newSlideSpec(partial?: Partial<SlideSpec>): SlideSpec {
     provider: "fal-seedream",
     model: "fal-ai/bytedance/seedream/v4/text-to-image",
     mediaType: "image",
+    videoModel: DEFAULT_VIDEO_MODEL,
     overlay: { ...DEFAULT_OVERLAY },
     status: "idle",
     ...partial,
