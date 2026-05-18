@@ -76,6 +76,14 @@ export const getThreadMessages = createServerFn({ method: "POST" })
       .select("ui_message,created_at")
       .eq("thread_id", data.threadId)
       .order("created_at", { ascending: true });
+    type StoredMsg = { id: string; role: string; parts: unknown };
+    if (!t) return { messages: [] as StoredMsg[] };
+    const { data: rows, error } = await supabase
+      .from("chat_messages")
+      .select("ui_message,created_at")
+      .eq("thread_id", data.threadId)
+      .order("created_at", { ascending: true });
     if (error) throw new Error(error.message);
-    return { messages: (rows ?? []).map((r) => r.ui_message) as unknown[] };
+    const messages = (rows ?? []).map((r) => r.ui_message as unknown as StoredMsg);
+    return { messages };
   });
