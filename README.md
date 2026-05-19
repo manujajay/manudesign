@@ -72,7 +72,7 @@ Bold, …), type a prompt, hit **Generate**. Behind the scenes the preset
 locks in lighting, lens, mood, *and* picks the recommended composer
 template so the text overlay sits where it should.
 
-- Image · 11 style presets · 5+ models · fal.ai · Replicate · Lovable Gemini
+- Image · 14 style presets · 5+ models · fal.ai · Replicate · Lovable Gemini
 - Video · Kling 2.5 Turbo Pro · Seedance · Veo 3 · Hailuo 02
 - Best-of-N: 1–4 variants in parallel, auto-pick the cleanest layout
 - **Auto-download every result to your computer** (toggle in the Studio) —
@@ -310,7 +310,7 @@ src/
 │   │   ├── compose-editor.tsx   # Edit text overlay on existing image
 │   │   └── canvas.tsx           # Multi-layer Canva-style compositor
 ├── lib/
-│   ├── marketing-styles.ts      # 11 curated style presets — add your own
+│   ├── marketing-styles.ts      # 14 curated style presets — add your own
 │   ├── composers.ts             # SVG overlay templates
 │   ├── generate.core.ts         # Provider-agnostic generation pipeline
 │   ├── generation-history.ts    # localStorage + auto-download + export/import
@@ -384,7 +384,7 @@ for teams that want it managed:
 |  | Open-source core *(this repo)* | Managed / hosted |
 |---|---|---|
 | Single-user studio | ✅ | ✅ |
-| All 11 style presets + composer templates | ✅ | ✅ |
+| All 14 style presets + composer templates | ✅ | ✅ |
 | Bring-your-own provider keys | ✅ | ✅ (managed billing optional) |
 | Local history + JSON export | ✅ | ✅ + synced across devices |
 | Team workspaces & shared brand kits |  | ✅ |

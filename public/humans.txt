@@ -1,0 +1,21 @@
+/* TEAM */
+   Maintainer: Manuja Jayawardana
+   Site:       https://theaiinternship.com
+   GitHub:     @manujajay
+   Twitter:    @manujajay
+
+/* THANKS */
+   Built on TanStack Start (tanstack.com/start)
+   Image + video gen via fal.ai (fal.ai)
+   Bonus models via Replicate (replicate.com) and Lovable AI Gateway
+   Shadcn UI + Radix primitives for the component layer
+   Tailwind CSS v4
+   Resvg for server-side SVG rasterization
+   Bun for the dev runtime
+   Cloudflare Workers for production
+
+/* SITE */
+   Source code:    github.com/manujajay/manudesign
+   Hosted at:      manudesign.theaiinternship.com
+   License:        MIT
+   Made with:      Coffee · cinematic prompts · way too many "best of 4" runs

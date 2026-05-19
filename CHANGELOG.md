@@ -14,7 +14,7 @@ Local-first, single-user AI design studio. No backend, no accounts, no DB.
 Bring a fal.ai key and you're running.
 
 ### Added
-- **Studio** — prompt-driven image and video generation with 11 curated
+- **Studio** — prompt-driven image and video generation with 14 curated
   marketing-style presets (Editorial Chromatic, Warm Analog Film,
   Aesop × Jacquemus, Apple Minimal, Nike Bold, Bartlett Editorial,
   MrBeast Thumbnail, Hormozi Yellow, Linear / Vercel SaaS, Liquid Death,

@@ -170,7 +170,7 @@ const FEATURED_STYLE_IDS: MarketingStyleId[] = [
 
 function Studio() {
   // create form state
-  const [prompt, setPrompt] = useState("mobile editing club kickoff");
+  const [prompt, setPrompt] = useState("founder portrait, golden hour, soft cream backdrop");
   const [mode, setMode] = useState<Mode>("single");
   const [styleId, setStyleId] = useState<MarketingStyleId>("editorial-chromatic");
   const [aspect, setAspect] = useState<AspectRatio>("4:5");
@@ -1097,13 +1097,13 @@ function SettingsEditor({
       <div className="grid sm:grid-cols-2 gap-3">
         <Field
           label="Subject / prompt"
-          tip="What the image is OF. A short description — 'mobile editing club kickoff', 'cohort welcome banner'. Gets combined with the style + role automatically."
+          tip="What the image is OF. A short description — 'founder portrait', 'product hero', 'community event'. Gets combined with the style + role automatically."
         >
           <textarea
             value={spec.prompt}
             onChange={(e) => onUpdate({ prompt: e.target.value })}
             rows={2}
-            placeholder="e.g. mobile editing club kickoff"
+            placeholder="e.g. founder portrait, golden hour"
             className="w-full bg-black/30 border border-white/10 rounded-md px-3 py-2 text-sm text-[#f1eef8] focus:outline-none focus:border-[#c9b8ff] resize-none"
           />
         </Field>
